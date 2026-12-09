@@ -769,11 +769,11 @@
     const primary=()=>{
       const token=tokens[i++];
       if(token==='('){ const value=addSub(); if(tokens[i++]!==')') throw new Error('Missing )'); return value; }
-      if(token==='+'||token==='-'){ const n=primary(); return token==='-'?-n:n; }
       const n=Number(token); if(!Number.isFinite(n)) throw new Error('Invalid number'); return n;
     };
-    const power=()=>{ let left=primary(); if(tokens[i]==='^'){i++; left=Math.pow(left,power());} return left; };
-    const mulDiv=()=>{ let left=power(); while(['*','/','%'].includes(tokens[i])){const op=tokens[i++],right=power(); if((op==='/'||op==='%')&&right===0) throw new Error('Cannot divide by zero'); left=op==='*'?left*right:op==='/'?left/right:left%right;} return left; };
+    const power=()=>{ let left=primary(); if(tokens[i]==='^'){i++; left=Math.pow(left,unary());} return left; };
+    const unary=()=>{ if(tokens[i]==='+'){i++;return unary();} if(tokens[i]==='-'){i++;return -unary();} return power(); };
+    const mulDiv=()=>{ let left=unary(); while(['*','/','%'].includes(tokens[i])){const op=tokens[i++],right=unary(); if((op==='/'||op==='%')&&right===0) throw new Error('Cannot divide by zero'); left=op==='*'?left*right:op==='/'?left/right:left%right;} return left; };
     const addSub=()=>{ let left=mulDiv(); while(tokens[i]==='+'||tokens[i]==='-'){const op=tokens[i++],right=mulDiv(); left=op==='+'?left+right:left-right;} return left; };
     const result=addSub(); if(i!==tokens.length||!Number.isFinite(result)) throw new Error('Check the expression'); return Number.parseFloat(result.toPrecision(12));
   }
@@ -940,7 +940,7 @@
       const res=await googleApi('https://www.googleapis.com/drive/v3/files?fields=id,name',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:'MR. Note',mimeType:'application/vnd.google-apps.folder'})});
       d.folderId=(await res.json()).id;
     }
-    localStorage.setItem(DRIVE_FOLDER_ID_KEY,d.folderId);return d.folderId;
+    try{localStorage.setItem(DRIVE_FOLDER_ID_KEY,d.folderId);}catch{} return d.folderId;
   }
   async function ensureDriveBackupFile(folderId){
     const d=state.drive;if(d.fileId)return d.fileId;
@@ -953,7 +953,7 @@
       const res=await googleApi('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,name,modifiedTime',{method:'POST',headers:{'Content-Type':'multipart/related; boundary='+boundary},body});
       d.fileId=(await res.json()).id;
     }
-    localStorage.setItem(DRIVE_FILE_ID_KEY,d.fileId);return d.fileId;
+    try{localStorage.setItem(DRIVE_FILE_ID_KEY,d.fileId);}catch{} return d.fileId;
   }
   function buildCloudPayload(){return {app:'MR. Note',schemaVersion:2,exportedAt:new Date().toISOString(),notes:state.notes,folders:state.folders};}
   function mergeCloudPayload(payload){
@@ -981,7 +981,7 @@
       }
       await uploadDriveBackup(fileId);renderDriveStatus('synced');
     }catch(err){d.suppressQueue=false;console.error(err);renderDriveStatus('error');throw err;}
-    finally{d.syncing=false;}
+    finally{d.syncing=false;if(d.queueAgain){d.queueAgain=false;queueDriveSync(500);}}
   }
   async function uploadDriveBackup(fileId=null){
     const d=state.drive;if(!d.token||!navigator.onLine)return;
