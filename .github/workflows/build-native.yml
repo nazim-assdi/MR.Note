@@ -1,0 +1,151 @@
+name: Build MR. Note
+on:
+  push:
+    branches: [main]
+    paths: ['.build-bundle/**', 'lib/**', 'test/**', 'pubspec.yaml', 'pubspec.lock', 'tool/**', 'assets/**', 'README.md', '.github/workflows/build-native.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+concurrency:
+  group: mr-note-native-build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  expand-source:
+    if: github.event_name == 'push' && contains(join(github.event.head_commit.added, ','), '.build-bundle/part-00.b64')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+      - name: Expand Flutter source archive
+        run: |
+          set -euo pipefail
+          cat .build-bundle/part-*.b64 | base64 --decode > flutter_source_bundle.zip
+          unzip -o flutter_source_bundle.zip -d .
+          rm -rf .build-bundle flutter_source_bundle.zip
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "chore: publish MR. Note Flutter source [skip ci]"
+          git push origin HEAD:main
+
+  android:
+    needs: expand-source
+    if: always() && (needs.expand-source.result == 'success' || needs.expand-source.result == 'skipped')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.x'
+      - run: python -m pip install --upgrade pillow
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: flutter create --platforms=android --org com.ntech --project-name mr_note .
+      - run: python tool/patch_android.py
+      - run: flutter pub get
+      - name: Analyze and test
+        run: |
+          dart format lib test
+          flutter analyze --no-pub
+          flutter test --no-pub
+      - run: flutter build apk --release
+      - run: mkdir -p dist && cp build/app/outputs/flutter-apk/app-release.apk dist/MR.Note-Android-Universal.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MR.Note-Android-APK
+          path: dist/MR.Note-Android-Universal.apk
+          if-no-files-found: error
+          retention-days: 30
+
+  windows:
+    needs: expand-source
+    if: always() && (needs.expand-source.result == 'success' || needs.expand-source.result == 'skipped')
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: flutter create --platforms=windows --org com.ntech --project-name mr_note .
+      - run: python tool/patch_cpp.py
+      - run: flutter pub get
+      - name: Analyze and test
+        run: |
+          dart format lib test
+          flutter analyze --no-pub
+          flutter test --no-pub
+      - run: flutter build windows --release
+      - name: Package portable Windows build
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force dist | Out-Null
+          Copy-Item build/windows/x64/runner/Release/* dist/ -Recurse -Force
+          Compress-Archive -Path dist/* -DestinationPath MR.Note-Windows-x64.zip -Force
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MR.Note-Windows-x64-EXE
+          path: |
+            MR.Note-Windows-x64.zip
+            dist/mr_note.exe
+          if-no-files-found: error
+          retention-days: 30
+
+  linux:
+    needs: expand-source
+    if: always() && (needs.expand-source.result == 'success' || needs.expand-source.result == 'skipped')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - run: sudo apt-get update && sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev libx11-dev libxi-dev libnotify-dev dpkg-dev
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: flutter create --platforms=linux --org com.ntech --project-name mr_note .
+      - run: python3 tool/patch_cpp.py
+      - run: flutter pub get
+      - name: Analyze and test
+        run: |
+          dart format lib test
+          flutter analyze --no-pub
+          flutter test --no-pub
+      - run: flutter build linux --release
+      - name: Package Linux tarball and Debian package
+        run: |
+          set -euo pipefail
+          mkdir -p dist/MR.Note-Linux-x64
+          cp -a build/linux/x64/release/bundle/. dist/MR.Note-Linux-x64/
+          cp assets/mr_note.png dist/MR.Note-Linux-x64/mr-note.png
+          tar -C dist -czf dist/MR.Note-Linux-x64.tar.gz MR.Note-Linux-x64
+          pkg=dist/mr-note-deb
+          mkdir -p "$pkg/DEBIAN" "$pkg/opt/mr-note" "$pkg/usr/share/applications" "$pkg/usr/share/icons/hicolor/512x512/apps"
+          cp -a build/linux/x64/release/bundle/. "$pkg/opt/mr-note/"
+          cp assets/mr_note.png "$pkg/usr/share/icons/hicolor/512x512/apps/mr-note.png"
+          printf 'Package: mr-note\nVersion: 1.0.0\nSection: office\nPriority: optional\nArchitecture: amd64\nMaintainer: N Tech\nDescription: MR. Note — premium offline-first notes and reminders\n' > "$pkg/DEBIAN/control"
+          printf '[Desktop Entry]\nType=Application\nName=MR. Note\nComment=Private notes, reminders and calculator\nExec=/opt/mr-note/mr_note\nIcon=mr-note\nTerminal=false\nCategories=Office;Utility;\n' > "$pkg/usr/share/applications/mr-note.desktop"
+          dpkg-deb --build "$pkg" dist/MR.Note-Linux-amd64.deb
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MR.Note-Linux-x64
+          path: |
+            dist/MR.Note-Linux-x64.tar.gz
+            dist/MR.Note-Linux-amd64.deb
+          if-no-files-found: error
+          retention-days: 30
