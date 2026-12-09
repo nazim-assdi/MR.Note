@@ -270,7 +270,7 @@
       .google-btn .google-dot { width:9px; height:9px; }
       .tools-btn { width:34px; padding:0; font-size:0; }
     }
-    @media (max-width:460px) { .live-clock { display:none; } .modal-backdrop { padding:8px; } .app-modal { border-radius:13px; } .modal-body { padding:13px; } }
+    @media (max-width:460px) { .live-clock { display:flex; min-width:62px; padding:0 4px; } .live-clock strong { font-size:9px; } .live-clock span { font-size:7px; } #focus-btn { display:none; } .modal-backdrop { padding:8px; } .app-modal { border-radius:13px; } .modal-body { padding:13px; } }
 
     @media print {
       body, .app { height:auto; overflow:visible; background:#fff!important; color:#111!important; }
@@ -841,8 +841,8 @@
         if(reminder.enabled===false||!Number.isFinite(Number(reminder.at))||Number(reminder.at)>now||Number(reminder.lastFiredAt||0)>=Number(reminder.at)) return;
         due.push({note,reminder});
         reminder.lastFiredAt=now;
-        if(reminder.repeat==='daily') reminder.at+=86400000;
-        else if(reminder.repeat==='weekly') reminder.at+=7*86400000;
+        if(reminder.repeat==='daily'){ do{reminder.at+=86400000;}while(reminder.at<=now); }
+        else if(reminder.repeat==='weekly'){ do{reminder.at+=7*86400000;}while(reminder.at<=now); }
         else reminder.enabled=false;
         note.updatedAt=now;
       });
@@ -857,7 +857,7 @@
     if('Notification' in window && Notification.permission==='granted'){
       try{
         const options={body:`${item.note.title||'Untitled note'} — MR. Note`,tag:`mr-note-${item.reminder.id}`,renotify:false};
-        if('serviceWorker' in navigator) navigator.serviceWorker.ready.then(reg=>reg.showNotification(item.reminder.title,options)).catch(()=>new Notification(item.reminder.title,options));
+        if('serviceWorker' in navigator) navigator.serviceWorker.getRegistration().then(reg=>reg?reg.showNotification(item.reminder.title,options):new Notification(item.reminder.title,options)).catch(()=>{});
         else new Notification(item.reminder.title,options);
       }catch{}
     }
