@@ -1,0 +1,2495 @@
+<!DOCTYPE html>
+<html lang="en" class="dark"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Executive Desk OS — Smart Office Notepad</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            brand: {
+              50: '#eef2ff',
+              100: '#e0e7ff',
+              400: '#818cf8',
+              500: '#6366f1',
+              600: '#4f46e5',
+              700: '#4338ca',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    /* Custom scrollbar & editor styling */
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      overflow-x: hidden;
+    }
+
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.35);
+      border-radius: 9999px;
+    }
+
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(148, 163, 184, 0.55);
+    }
+
+    /* Rich Text Editor Styling */
+    .desk-editor:empty:before {
+      content: attr(data-placeholder);
+      color: #94a3b8;
+      pointer-events: none;
+      display: block;
+    }
+
+    .desk-editor h1 {
+      font-size: 1.75rem;
+      font-weight: 700;
+      line-height: 1.25;
+      margin: 0.75rem 0 0.5rem;
+      letter-spacing: -0.02em;
+    }
+
+    .desk-editor h2 {
+      font-size: 1.35rem;
+      font-weight: 700;
+      line-height: 1.35;
+      margin: 0.7rem 0 0.4rem;
+      letter-spacing: -0.015em;
+    }
+
+    .desk-editor h3 {
+      font-size: 1.1rem;
+      font-weight: 600;
+      line-height: 1.4;
+      margin: 0.6rem 0 0.35rem;
+    }
+
+    .desk-editor p {
+      margin: 0.45rem 0;
+      line-height: 1.7;
+    }
+
+    .desk-editor ul {
+      list-style-type: disc;
+      padding-left: 1.5rem;
+      margin: 0.5rem 0;
+    }
+
+    .desk-editor ol {
+      list-style-type: decimal;
+      padding-left: 1.5rem;
+      margin: 0.5rem 0;
+    }
+
+    .desk-editor li {
+      margin: 0.25rem 0;
+      line-height: 1.6;
+    }
+
+    .desk-editor blockquote,
+    .desk-editor .office-callout {
+      border-left: 4px solid #6366f1;
+      background: rgba(99, 102, 241, 0.08);
+      padding: 0.75rem 1rem;
+      margin: 0.75rem 0;
+      border-radius: 0 0.75rem 0.75rem 0;
+    }
+
+    .desk-editor pre,
+    .desk-editor .formula-block {
+      font-family: 'JetBrains Mono', monospace;
+      background: rgba(15, 23, 42, 0.07);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      border-radius: 0.75rem;
+      padding: 0.85rem 1rem;
+      margin: 0.75rem 0;
+      font-size: 0.875rem;
+      overflow-x: auto;
+    }
+
+    .dark .desk-editor pre,
+    .dark .desk-editor .formula-block {
+      background: rgba(2, 6, 23, 0.75);
+      border-color: rgba(148, 163, 184, 0.2);
+      color: #e2e8f0;
+    }
+
+    .desk-editor table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 0.85rem 0;
+      font-size: 0.9rem;
+    }
+
+    .desk-editor th,
+    .desk-editor td {
+      border: 1px solid rgba(148, 163, 184, 0.3);
+      padding: 0.5rem 0.7rem;
+      text-align: left;
+    }
+
+    .desk-editor th {
+      background: rgba(99, 102, 241, 0.12);
+      font-weight: 600;
+    }
+
+    /* Interactive checklist item */
+    .todo-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.55rem;
+      margin: 0.35rem 0;
+      padding: 0.25rem 0.4rem;
+      border-radius: 0.5rem;
+      transition: background 0.15s ease;
+    }
+
+    .todo-item:hover {
+      background: rgba(99, 102, 241, 0.06);
+    }
+
+    .todo-checkbox {
+      width: 1.05rem;
+      height: 1.05rem;
+      margin-top: 0.25rem;
+      accent-color: #4f46e5;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .todo-text.completed {
+      text-decoration: line-through;
+      opacity: 0.58;
+    }
+
+    /* Urgent alarm pulse animation */
+    @keyframes urgentPulse {
+      0%, 100% {
+        box-shadow: 0 0 0 0 rgba(244, 63, 94, 0.45);
+      }
+      50% {
+        box-shadow: 0 0 0 14px rgba(244, 63, 94, 0);
+      }
+    }
+
+    .urgent-pulse {
+      animation: urgentPulse 1.6s infinite;
+    }
+
+    /* Focus mode hide chrome */
+    body.focus-mode .focus-hide {
+      display: none !important;
+    }
+
+    body.focus-mode #main-workspace {
+      max-width: 920px;
+      margin: 0 auto;
+    }
+
+    /* Print styling */
+    @media print {
+      body * {
+        visibility: hidden;
+      }
+      #print-area, #print-area * {
+        visibility: visible;
+      }
+      #print-area {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+        padding: 24px;
+        color: #000 !important;
+        background: #fff !important;
+      }
+    }
+  </style>
+<style>*, ::before, ::after{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgb(59 130 246 / 0.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }::backdrop{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgb(59 130 246 / 0.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }/* ! tailwindcss v3.4.17 | MIT License | https://tailwindcss.com */*,::after,::before{box-sizing:border-box;border-width:0;border-style:solid;border-color:#e5e7eb}::after,::before{--tw-content:''}:host,html{line-height:1.5;-webkit-text-size-adjust:100%;-moz-tab-size:4;tab-size:4;font-family:Inter, system-ui, sans-serif;font-feature-settings:normal;font-variation-settings:normal;-webkit-tap-highlight-color:transparent}body{margin:0;line-height:inherit}hr{height:0;color:inherit;border-top-width:1px}abbr:where([title]){-webkit-text-decoration:underline dotted;text-decoration:underline dotted}h1,h2,h3,h4,h5,h6{font-size:inherit;font-weight:inherit}a{color:inherit;text-decoration:inherit}b,strong{font-weight:bolder}code,kbd,pre,samp{font-family:JetBrains Mono, monospace;font-feature-settings:normal;font-variation-settings:normal;font-size:1em}small{font-size:80%}sub,sup{font-size:75%;line-height:0;position:relative;vertical-align:baseline}sub{bottom:-.25em}sup{top:-.5em}table{text-indent:0;border-color:inherit;border-collapse:collapse}button,input,optgroup,select,textarea{font-family:inherit;font-feature-settings:inherit;font-variation-settings:inherit;font-size:100%;font-weight:inherit;line-height:inherit;letter-spacing:inherit;color:inherit;margin:0;padding:0}button,select{text-transform:none}button,input:where([type=button]),input:where([type=reset]),input:where([type=submit]){-webkit-appearance:button;background-color:transparent;background-image:none}:-moz-focusring{outline:auto}:-moz-ui-invalid{box-shadow:none}progress{vertical-align:baseline}::-webkit-inner-spin-button,::-webkit-outer-spin-button{height:auto}[type=search]{-webkit-appearance:textfield;outline-offset:-2px}::-webkit-search-decoration{-webkit-appearance:none}::-webkit-file-upload-button{-webkit-appearance:button;font:inherit}summary{display:list-item}blockquote,dd,dl,figure,h1,h2,h3,h4,h5,h6,hr,p,pre{margin:0}fieldset{margin:0;padding:0}legend{padding:0}menu,ol,ul{list-style:none;margin:0;padding:0}dialog{padding:0}textarea{resize:vertical}input::placeholder,textarea::placeholder{opacity:1;color:#9ca3af}[role=button],button{cursor:pointer}:disabled{cursor:default}audio,canvas,embed,iframe,img,object,svg,video{display:block;vertical-align:middle}img,video{max-width:100%;height:auto}[hidden]:where(:not([hidden=until-found])){display:none}.pointer-events-none{pointer-events:none}.fixed{position:fixed}.absolute{position:absolute}.relative{position:relative}.sticky{position:sticky}.inset-0{inset:0px}.inset-y-14{top:3.5rem;bottom:3.5rem}.bottom-5{bottom:1.25rem}.left-0{left:0px}.left-3{left:0.75rem}.right-0{right:0px}.right-2{right:0.5rem}.right-5{right:1.25rem}.top-0{top:0px}.top-1\/2{top:50%}.left-1\/2{left:50%}.z-20{z-index:20}.z-30{z-index:30}.z-50{z-index:50}.col-span-2{grid-column:span 2 / span 2}.mx-0\.5{margin-left:0.125rem;margin-right:0.125rem}.mx-4{margin-left:1rem;margin-right:1rem}.mx-auto{margin-left:auto;margin-right:auto}.mb-0\.5{margin-bottom:0.125rem}.mb-2{margin-bottom:0.5rem}.mb-2\.5{margin-bottom:0.625rem}.mb-3{margin-bottom:0.75rem}.mb-5{margin-bottom:1.25rem}.mb-1{margin-bottom:0.25rem}.mb-1\.5{margin-bottom:0.375rem}.mr-1{margin-right:0.25rem}.mt-0\.5{margin-top:0.125rem}.line-clamp-3{overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3}.line-clamp-1{overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:1}.line-clamp-2{overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}.block{display:block}.flex{display:flex}.inline-flex{display:inline-flex}.grid{display:grid}.hidden{display:none}.h-14{height:3.5rem}.h-3\.5{height:0.875rem}.h-4{height:1rem}.h-5{height:1.25rem}.h-8{height:2rem}.max-h-96{max-height:24rem}.max-h-80{max-height:20rem}.min-h-\[420px\]{min-height:420px}.min-h-\[72vh\]{min-height:72vh}.min-h-screen{min-height:100vh}.w-3\.5{width:0.875rem}.w-4{width:1rem}.w-40{width:10rem}.w-5{width:1.25rem}.w-8{width:2rem}.w-80{width:20rem}.w-full{width:100%}.w-px{width:1px}.min-w-0{min-width:0px}.max-w-4xl{max-width:56rem}.max-w-\[88vw\]{max-width:88vw}.max-w-\[92vw\]{max-width:92vw}.max-w-md{max-width:28rem}.max-w-lg{max-width:32rem}.max-w-sm{max-width:24rem}.flex-1{flex:1 1 0%}.shrink-0{flex-shrink:0}.-translate-y-1\/2{--tw-translate-y:-50%;transform:translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.-translate-x-1\/2{--tw-translate-x:-50%;transform:translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.-translate-x-full{--tw-translate-x:-100%;transform:translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.translate-x-full{--tw-translate-x:100%;transform:translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.cursor-pointer{cursor:pointer}.resize-none{resize:none}.grid-cols-2{grid-template-columns:repeat(2, minmax(0, 1fr))}.grid-cols-3{grid-template-columns:repeat(3, minmax(0, 1fr))}.grid-cols-4{grid-template-columns:repeat(4, minmax(0, 1fr))}.flex-col{flex-direction:column}.flex-wrap{flex-wrap:wrap}.items-start{align-items:flex-start}.items-center{align-items:center}.justify-end{justify-content:flex-end}.justify-center{justify-content:center}.justify-between{justify-content:space-between}.gap-1{gap:0.25rem}.gap-1\.5{gap:0.375rem}.gap-2{gap:0.5rem}.gap-2\.5{gap:0.625rem}.gap-3{gap:0.75rem}.space-y-1\.5 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.375rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.375rem * var(--tw-space-y-reverse))}.space-y-2 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.5rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.5rem * var(--tw-space-y-reverse))}.space-y-2\.5 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.625rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.625rem * var(--tw-space-y-reverse))}.space-y-3 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.75rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.75rem * var(--tw-space-y-reverse))}.space-y-1 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.25rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.25rem * var(--tw-space-y-reverse))}.overflow-hidden{overflow:hidden}.overflow-x-auto{overflow-x:auto}.overflow-y-auto{overflow-y:auto}.truncate{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.break-words{overflow-wrap:break-word}.rounded{border-radius:0.25rem}.rounded-2xl{border-radius:1rem}.rounded-full{border-radius:9999px}.rounded-lg{border-radius:0.5rem}.rounded-md{border-radius:0.375rem}.rounded-xl{border-radius:0.75rem}.rounded-3xl{border-radius:1.5rem}.border{border-width:1px}.border-2{border-width:2px}.border-b{border-bottom-width:1px}.border-l{border-left-width:1px}.border-r{border-right-width:1px}.border-t{border-top-width:1px}.border-none{border-style:none}.border-indigo-500\/20{border-color:rgb(99 102 241 / 0.2)}.border-rose-500\/20{border-color:rgb(244 63 94 / 0.2)}.border-rose-500\/25{border-color:rgb(244 63 94 / 0.25)}.border-slate-100{--tw-border-opacity:1;border-color:rgb(241 245 249 / var(--tw-border-opacity, 1))}.border-slate-200{--tw-border-opacity:1;border-color:rgb(226 232 240 / var(--tw-border-opacity, 1))}.border-slate-200\/70{border-color:rgb(226 232 240 / 0.7)}.border-slate-200\/80{border-color:rgb(226 232 240 / 0.8)}.border-transparent{border-color:transparent}.border-white\/10{border-color:rgb(255 255 255 / 0.1)}.border-rose-500{--tw-border-opacity:1;border-color:rgb(244 63 94 / var(--tw-border-opacity, 1))}.border-amber-400{--tw-border-opacity:1;border-color:rgb(251 191 36 / var(--tw-border-opacity, 1))}.border-emerald-500\/20{border-color:rgb(16 185 129 / 0.2)}.border-indigo-500\/50{border-color:rgb(99 102 241 / 0.5)}.border-rose-500\/30{border-color:rgb(244 63 94 / 0.3)}.bg-emerald-500\/15{background-color:rgb(16 185 129 / 0.15)}.bg-indigo-500\/10{background-color:rgb(99 102 241 / 0.1)}.bg-indigo-600{--tw-bg-opacity:1;background-color:rgb(79 70 229 / var(--tw-bg-opacity, 1))}.bg-rose-500\/10{background-color:rgb(244 63 94 / 0.1)}.bg-rose-500\/5{background-color:rgb(244 63 94 / 0.05)}.bg-rose-600{--tw-bg-opacity:1;background-color:rgb(225 29 72 / var(--tw-bg-opacity, 1))}.bg-slate-100{--tw-bg-opacity:1;background-color:rgb(241 245 249 / var(--tw-bg-opacity, 1))}.bg-slate-100\/70{background-color:rgb(241 245 249 / 0.7)}.bg-slate-200{--tw-bg-opacity:1;background-color:rgb(226 232 240 / var(--tw-bg-opacity, 1))}.bg-slate-50{--tw-bg-opacity:1;background-color:rgb(248 250 252 / var(--tw-bg-opacity, 1))}.bg-slate-50\/60{background-color:rgb(248 250 252 / 0.6)}.bg-slate-50\/70{background-color:rgb(248 250 252 / 0.7)}.bg-slate-900\/90{background-color:rgb(15 23 42 / 0.9)}.bg-transparent{background-color:transparent}.bg-white{--tw-bg-opacity:1;background-color:rgb(255 255 255 / var(--tw-bg-opacity, 1))}.bg-white\/15{background-color:rgb(255 255 255 / 0.15)}.bg-white\/20{background-color:rgb(255 255 255 / 0.2)}.bg-white\/80{background-color:rgb(255 255 255 / 0.8)}.bg-white\/90{background-color:rgb(255 255 255 / 0.9)}.bg-amber-500\/10{background-color:rgb(245 158 11 / 0.1)}.bg-amber-500\/15{background-color:rgb(245 158 11 / 0.15)}.bg-rose-500\/15{background-color:rgb(244 63 94 / 0.15)}.bg-slate-900{--tw-bg-opacity:1;background-color:rgb(15 23 42 / var(--tw-bg-opacity, 1))}.bg-slate-950\/60{background-color:rgb(2 6 23 / 0.6)}.bg-slate-950\/65{background-color:rgb(2 6 23 / 0.65)}.bg-slate-950\/80{background-color:rgb(2 6 23 / 0.8)}.bg-emerald-500\/5{background-color:rgb(16 185 129 / 0.05)}.bg-indigo-50\/90{background-color:rgb(238 242 255 / 0.9)}.bg-slate-100\/80{background-color:rgb(241 245 249 / 0.8)}.bg-gradient-to-br{background-image:linear-gradient(to bottom right, var(--tw-gradient-stops))}.from-indigo-500{--tw-gradient-from:#6366f1 var(--tw-gradient-from-position);--tw-gradient-to:rgb(99 102 241 / 0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from), var(--tw-gradient-to)}.via-indigo-600{--tw-gradient-to:rgb(79 70 229 / 0)  var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from), #4f46e5 var(--tw-gradient-via-position), var(--tw-gradient-to)}.to-violet-600{--tw-gradient-to:#7c3aed var(--tw-gradient-to-position)}.p-1\.5{padding:0.375rem}.p-2{padding:0.5rem}.p-2\.5{padding:0.625rem}.p-3{padding:0.75rem}.p-3\.5{padding:0.875rem}.p-5{padding:1.25rem}.p-1{padding:0.25rem}.p-4{padding:1rem}.p-6{padding:1.5rem}.px-1{padding-left:0.25rem;padding-right:0.25rem}.px-1\.5{padding-left:0.375rem;padding-right:0.375rem}.px-2{padding-left:0.5rem;padding-right:0.5rem}.px-2\.5{padding-left:0.625rem;padding-right:0.625rem}.px-3{padding-left:0.75rem;padding-right:0.75rem}.px-4{padding-left:1rem;padding-right:1rem}.py-0\.5{padding-top:0.125rem;padding-bottom:0.125rem}.py-1{padding-top:0.25rem;padding-bottom:0.25rem}.py-1\.5{padding-top:0.375rem;padding-bottom:0.375rem}.py-2{padding-top:0.5rem;padding-bottom:0.5rem}.px-3\.5{padding-left:0.875rem;padding-right:0.875rem}.py-2\.5{padding-top:0.625rem;padding-bottom:0.625rem}.py-8{padding-top:2rem;padding-bottom:2rem}.pb-2{padding-bottom:0.5rem}.pb-4{padding-bottom:1rem}.pb-6{padding-bottom:1.5rem}.pl-9{padding-left:2.25rem}.pr-14{padding-right:3.5rem}.pt-4{padding-top:1rem}.pt-16{padding-top:4rem}.pt-2{padding-top:0.5rem}.text-left{text-align:left}.text-center{text-align:center}.font-mono{font-family:JetBrains Mono, monospace}.font-serif{font-family:ui-serif, Georgia, Cambria, "Times New Roman", Times, serif}.text-2xl{font-size:1.5rem;line-height:2rem}.text-\[10px\]{font-size:10px}.text-\[11px\]{font-size:11px}.text-\[15\.5px\]{font-size:15.5px}.text-base{font-size:1rem;line-height:1.5rem}.text-sm{font-size:0.875rem;line-height:1.25rem}.text-xs{font-size:0.75rem;line-height:1rem}.text-xl{font-size:1.25rem;line-height:1.75rem}.font-bold{font-weight:700}.font-medium{font-weight:500}.font-semibold{font-weight:600}.uppercase{text-transform:uppercase}.italic{font-style:italic}.leading-tight{line-height:1.25}.tracking-tight{letter-spacing:-0.025em}.tracking-wider{letter-spacing:0.05em}.text-amber-400{--tw-text-opacity:1;color:rgb(251 191 36 / var(--tw-text-opacity, 1))}.text-amber-600{--tw-text-opacity:1;color:rgb(217 119 6 / var(--tw-text-opacity, 1))}.text-emerald-600{--tw-text-opacity:1;color:rgb(5 150 105 / var(--tw-text-opacity, 1))}.text-emerald-700{--tw-text-opacity:1;color:rgb(4 120 87 / var(--tw-text-opacity, 1))}.text-indigo-500{--tw-text-opacity:1;color:rgb(99 102 241 / var(--tw-text-opacity, 1))}.text-indigo-600{--tw-text-opacity:1;color:rgb(79 70 229 / var(--tw-text-opacity, 1))}.text-indigo-700{--tw-text-opacity:1;color:rgb(67 56 202 / var(--tw-text-opacity, 1))}.text-rose-600{--tw-text-opacity:1;color:rgb(225 29 72 / var(--tw-text-opacity, 1))}.text-slate-300{--tw-text-opacity:1;color:rgb(203 213 225 / var(--tw-text-opacity, 1))}.text-slate-400{--tw-text-opacity:1;color:rgb(148 163 184 / var(--tw-text-opacity, 1))}.text-slate-500{--tw-text-opacity:1;color:rgb(100 116 139 / var(--tw-text-opacity, 1))}.text-slate-600{--tw-text-opacity:1;color:rgb(71 85 105 / var(--tw-text-opacity, 1))}.text-slate-700{--tw-text-opacity:1;color:rgb(51 65 85 / var(--tw-text-opacity, 1))}.text-slate-800{--tw-text-opacity:1;color:rgb(30 41 59 / var(--tw-text-opacity, 1))}.text-slate-900{--tw-text-opacity:1;color:rgb(15 23 42 / var(--tw-text-opacity, 1))}.text-white{--tw-text-opacity:1;color:rgb(255 255 255 / var(--tw-text-opacity, 1))}.text-amber-700{--tw-text-opacity:1;color:rgb(180 83 9 / var(--tw-text-opacity, 1))}.text-amber-500{--tw-text-opacity:1;color:rgb(245 158 11 / var(--tw-text-opacity, 1))}.text-emerald-500{--tw-text-opacity:1;color:rgb(16 185 129 / var(--tw-text-opacity, 1))}.text-rose-500{--tw-text-opacity:1;color:rgb(244 63 94 / var(--tw-text-opacity, 1))}.underline{-webkit-text-decoration-line:underline;text-decoration-line:underline}.line-through{-webkit-text-decoration-line:line-through;text-decoration-line:line-through}.antialiased{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}.placeholder-slate-400::placeholder{--tw-placeholder-opacity:1;color:rgb(148 163 184 / var(--tw-placeholder-opacity, 1))}.accent-rose-600{accent-color:#e11d48}.shadow-sm{--tw-shadow:0 1px 2px 0 rgb(0 0 0 / 0.05);--tw-shadow-colored:0 1px 2px 0 var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-xl{--tw-shadow:0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1);--tw-shadow-colored:0 20px 25px -5px var(--tw-shadow-color), 0 8px 10px -6px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-2xl{--tw-shadow:0 25px 50px -12px rgb(0 0 0 / 0.25);--tw-shadow-colored:0 25px 50px -12px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-lg{--tw-shadow:0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);--tw-shadow-colored:0 10px 15px -3px var(--tw-shadow-color), 0 4px 6px -4px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-indigo-500\/30{--tw-shadow-color:rgb(99 102 241 / 0.3);--tw-shadow:var(--tw-shadow-colored)}.shadow-indigo-600\/25{--tw-shadow-color:rgb(79 70 229 / 0.25);--tw-shadow:var(--tw-shadow-colored)}.shadow-rose-600\/25{--tw-shadow-color:rgb(225 29 72 / 0.25);--tw-shadow:var(--tw-shadow-colored)}.shadow-rose-600\/30{--tw-shadow-color:rgb(225 29 72 / 0.3);--tw-shadow:var(--tw-shadow-colored)}.outline-none{outline:2px solid transparent;outline-offset:2px}.backdrop-blur{--tw-backdrop-blur:blur(8px);-webkit-backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia);backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia)}.backdrop-blur-md{--tw-backdrop-blur:blur(12px);-webkit-backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia);backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia)}.transition{transition-property:color, background-color, border-color, fill, stroke, opacity, box-shadow, transform, filter, -webkit-text-decoration-color, -webkit-backdrop-filter;transition-property:color, background-color, border-color, text-decoration-color, fill, stroke, opacity, box-shadow, transform, filter, backdrop-filter;transition-property:color, background-color, border-color, text-decoration-color, fill, stroke, opacity, box-shadow, transform, filter, backdrop-filter, -webkit-text-decoration-color, -webkit-backdrop-filter;transition-timing-function:cubic-bezier(0.4, 0, 0.2, 1);transition-duration:150ms}.transition-all{transition-property:all;transition-timing-function:cubic-bezier(0.4, 0, 0.2, 1);transition-duration:150ms}.transition-transform{transition-property:transform;transition-timing-function:cubic-bezier(0.4, 0, 0.2, 1);transition-duration:150ms}.duration-200{transition-duration:200ms}.ease-out{transition-timing-function:cubic-bezier(0, 0, 0.2, 1)}.selection\:bg-indigo-500\/30 *::selection{background-color:rgb(99 102 241 / 0.3)}.selection\:bg-indigo-500\/30::selection{background-color:rgb(99 102 241 / 0.3)}.hover\:scale-105:hover{--tw-scale-x:1.05;--tw-scale-y:1.05;transform:translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.hover\:border-amber-400:hover{--tw-border-opacity:1;border-color:rgb(251 191 36 / var(--tw-border-opacity, 1))}.hover\:border-indigo-500:hover{--tw-border-opacity:1;border-color:rgb(99 102 241 / var(--tw-border-opacity, 1))}.hover\:border-rose-500:hover{--tw-border-opacity:1;border-color:rgb(244 63 94 / var(--tw-border-opacity, 1))}.hover\:border-indigo-400:hover{--tw-border-opacity:1;border-color:rgb(129 140 248 / var(--tw-border-opacity, 1))}.hover\:border-slate-300:hover{--tw-border-opacity:1;border-color:rgb(203 213 225 / var(--tw-border-opacity, 1))}.hover\:bg-amber-100\/70:hover{background-color:rgb(254 243 199 / 0.7)}.hover\:bg-indigo-50:hover{--tw-bg-opacity:1;background-color:rgb(238 242 255 / var(--tw-bg-opacity, 1))}.hover\:bg-indigo-700:hover{--tw-bg-opacity:1;background-color:rgb(67 56 202 / var(--tw-bg-opacity, 1))}.hover\:bg-rose-50:hover{--tw-bg-opacity:1;background-color:rgb(255 241 242 / var(--tw-bg-opacity, 1))}.hover\:bg-rose-500\/20:hover{background-color:rgb(244 63 94 / 0.2)}.hover\:bg-rose-700:hover{--tw-bg-opacity:1;background-color:rgb(190 18 60 / var(--tw-bg-opacity, 1))}.hover\:bg-slate-100:hover{--tw-bg-opacity:1;background-color:rgb(241 245 249 / var(--tw-bg-opacity, 1))}.hover\:bg-slate-200\/70:hover{background-color:rgb(226 232 240 / 0.7)}.hover\:bg-slate-200\/80:hover{background-color:rgb(226 232 240 / 0.8)}.hover\:bg-amber-500\/25:hover{background-color:rgb(245 158 11 / 0.25)}.hover\:bg-rose-500\/15:hover{background-color:rgb(244 63 94 / 0.15)}.hover\:text-rose-600:hover{--tw-text-opacity:1;color:rgb(225 29 72 / var(--tw-text-opacity, 1))}.hover\:underline:hover{-webkit-text-decoration-line:underline;text-decoration-line:underline}.focus\:border-indigo-500:focus{--tw-border-opacity:1;border-color:rgb(99 102 241 / var(--tw-border-opacity, 1))}.focus\:border-rose-500:focus{--tw-border-opacity:1;border-color:rgb(244 63 94 / var(--tw-border-opacity, 1))}.focus\:bg-white:focus{--tw-bg-opacity:1;background-color:rgb(255 255 255 / var(--tw-bg-opacity, 1))}.focus\:ring-2:focus{--tw-ring-offset-shadow:var(--tw-ring-inset) 0 0 0 var(--tw-ring-offset-width) var(--tw-ring-offset-color);--tw-ring-shadow:var(--tw-ring-inset) 0 0 0 calc(2px + var(--tw-ring-offset-width)) var(--tw-ring-color);box-shadow:var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow, 0 0 #0000)}.focus\:ring-indigo-500:focus{--tw-ring-opacity:1;--tw-ring-color:rgb(99 102 241 / var(--tw-ring-opacity, 1))}.active\:scale-\[0\.99\]:active{--tw-scale-x:0.99;--tw-scale-y:0.99;transform:translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.group:hover .group-hover\:text-indigo-500{--tw-text-opacity:1;color:rgb(99 102 241 / var(--tw-text-opacity, 1))}.dark\:block:is(.dark *){display:block}.dark\:hidden:is(.dark *){display:none}.dark\:border-slate-600:is(.dark *){--tw-border-opacity:1;border-color:rgb(71 85 105 / var(--tw-border-opacity, 1))}.dark\:border-slate-700:is(.dark *){--tw-border-opacity:1;border-color:rgb(51 65 85 / var(--tw-border-opacity, 1))}.dark\:border-slate-700\/70:is(.dark *){border-color:rgb(51 65 85 / 0.7)}.dark\:border-slate-700\/80:is(.dark *){border-color:rgb(51 65 85 / 0.8)}.dark\:border-slate-800:is(.dark *){--tw-border-opacity:1;border-color:rgb(30 41 59 / var(--tw-border-opacity, 1))}.dark\:border-slate-800\/80:is(.dark *){border-color:rgb(30 41 59 / 0.8)}.dark\:bg-slate-700:is(.dark *){--tw-bg-opacity:1;background-color:rgb(51 65 85 / var(--tw-bg-opacity, 1))}.dark\:bg-slate-800:is(.dark *){--tw-bg-opacity:1;background-color:rgb(30 41 59 / var(--tw-bg-opacity, 1))}.dark\:bg-slate-800\/60:is(.dark *){background-color:rgb(30 41 59 / 0.6)}.dark\:bg-slate-800\/90:is(.dark *){background-color:rgb(30 41 59 / 0.9)}.dark\:bg-slate-900:is(.dark *){--tw-bg-opacity:1;background-color:rgb(15 23 42 / var(--tw-bg-opacity, 1))}.dark\:bg-slate-900\/15:is(.dark *){background-color:rgb(15 23 42 / 0.15)}.dark\:bg-slate-900\/60:is(.dark *){background-color:rgb(15 23 42 / 0.6)}.dark\:bg-slate-900\/70:is(.dark *){background-color:rgb(15 23 42 / 0.7)}.dark\:bg-slate-900\/80:is(.dark *){background-color:rgb(15 23 42 / 0.8)}.dark\:bg-slate-900\/90:is(.dark *){background-color:rgb(15 23 42 / 0.9)}.dark\:bg-slate-900\/95:is(.dark *){background-color:rgb(15 23 42 / 0.95)}.dark\:bg-slate-950:is(.dark *){--tw-bg-opacity:1;background-color:rgb(2 6 23 / var(--tw-bg-opacity, 1))}.dark\:bg-white\/95:is(.dark *){background-color:rgb(255 255 255 / 0.95)}.dark\:bg-indigo-600:is(.dark *){--tw-bg-opacity:1;background-color:rgb(79 70 229 / var(--tw-bg-opacity, 1))}.dark\:bg-slate-800\/80:is(.dark *){background-color:rgb(30 41 59 / 0.8)}.dark\:bg-indigo-950\/50:is(.dark *){background-color:rgb(30 27 75 / 0.5)}.dark\:text-amber-400:is(.dark *){--tw-text-opacity:1;color:rgb(251 191 36 / var(--tw-text-opacity, 1))}.dark\:text-emerald-300:is(.dark *){--tw-text-opacity:1;color:rgb(110 231 183 / var(--tw-text-opacity, 1))}.dark\:text-emerald-400:is(.dark *){--tw-text-opacity:1;color:rgb(52 211 153 / var(--tw-text-opacity, 1))}.dark\:text-indigo-300:is(.dark *){--tw-text-opacity:1;color:rgb(165 180 252 / var(--tw-text-opacity, 1))}.dark\:text-indigo-400:is(.dark *){--tw-text-opacity:1;color:rgb(129 140 248 / var(--tw-text-opacity, 1))}.dark\:text-rose-400:is(.dark *){--tw-text-opacity:1;color:rgb(251 113 133 / var(--tw-text-opacity, 1))}.dark\:text-slate-100:is(.dark *){--tw-text-opacity:1;color:rgb(241 245 249 / var(--tw-text-opacity, 1))}.dark\:text-slate-200:is(.dark *){--tw-text-opacity:1;color:rgb(226 232 240 / var(--tw-text-opacity, 1))}.dark\:text-slate-300:is(.dark *){--tw-text-opacity:1;color:rgb(203 213 225 / var(--tw-text-opacity, 1))}.dark\:text-slate-400:is(.dark *){--tw-text-opacity:1;color:rgb(148 163 184 / var(--tw-text-opacity, 1))}.dark\:text-slate-700:is(.dark *){--tw-text-opacity:1;color:rgb(51 65 85 / var(--tw-text-opacity, 1))}.dark\:text-slate-900:is(.dark *){--tw-text-opacity:1;color:rgb(15 23 42 / var(--tw-text-opacity, 1))}.dark\:text-amber-300:is(.dark *){--tw-text-opacity:1;color:rgb(252 211 77 / var(--tw-text-opacity, 1))}.dark\:placeholder-slate-600:is(.dark *)::placeholder{--tw-placeholder-opacity:1;color:rgb(71 85 105 / var(--tw-placeholder-opacity, 1))}.dark\:hover\:border-slate-700:hover:is(.dark *){--tw-border-opacity:1;border-color:rgb(51 65 85 / var(--tw-border-opacity, 1))}.dark\:hover\:bg-amber-500\/20:hover:is(.dark *){background-color:rgb(245 158 11 / 0.2)}.dark\:hover\:bg-indigo-950\/60:hover:is(.dark *){background-color:rgb(30 27 75 / 0.6)}.dark\:hover\:bg-rose-950\/50:hover:is(.dark *){background-color:rgb(76 5 25 / 0.5)}.dark\:hover\:bg-slate-700:hover:is(.dark *){--tw-bg-opacity:1;background-color:rgb(51 65 85 / var(--tw-bg-opacity, 1))}.dark\:hover\:bg-slate-800:hover:is(.dark *){--tw-bg-opacity:1;background-color:rgb(30 41 59 / var(--tw-bg-opacity, 1))}.dark\:focus\:bg-slate-900:focus:is(.dark *){--tw-bg-opacity:1;background-color:rgb(15 23 42 / var(--tw-bg-opacity, 1))}@media (min-width: 640px){.sm\:mx-7{margin-left:1.75rem;margin-right:1.75rem}.sm\:inline{display:inline}.sm\:flex{display:flex}.sm\:w-52{width:13rem}.sm\:gap-2{gap:0.5rem}.sm\:gap-5{gap:1.25rem}.sm\:p-9{padding:2.25rem}.sm\:px-5{padding-left:1.25rem;padding-right:1.25rem}.sm\:px-7{padding-left:1.75rem;padding-right:1.75rem}.sm\:pt-24{padding-top:6rem}.sm\:text-3xl{font-size:1.875rem;line-height:2.25rem}.sm\:text-base{font-size:1rem;line-height:1.5rem}.sm\:text-sm{font-size:0.875rem;line-height:1.25rem}.sm\:text-2xl{font-size:1.5rem;line-height:2rem}.sm\:text-\[13px\]{font-size:13px}}@media (min-width: 768px){.md\:inline{display:inline}.md\:inline-flex{display:inline-flex}}@media (min-width: 1024px){.lg\:static{position:static}.lg\:inset-y-0{top:0px;bottom:0px}.lg\:flex{display:flex}.lg\:hidden{display:none}.lg\:translate-x-0{--tw-translate-x:0px;transform:translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}}@media (min-width: 1280px){.xl\:inline-flex{display:inline-flex}}</style></head>
+<body class="bg-slate-100 text-slate-900 dark:bg-slate-950 dark:text-slate-100 antialiased selection:bg-indigo-500/30">
+  <!-- App Container -->
+  <div id="app" class="min-h-screen flex flex-col">
+
+    <!-- Top Executive Header Bar -->
+    <header class="focus-hide sticky top-0 z-30 h-14 px-3 sm:px-5 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800 flex items-center justify-between gap-2">
+      <!-- Brand & Mobile Drawer Trigger -->
+      <div class="flex items-center gap-2.5 min-w-0">
+        <button id="toggle-sidebar-btn" type="button" title="Toggle Sidebar (ফোল্ডার ও নোট লিস্ট)" class="p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"></path>
+          </svg>
+        </button>
+
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-indigo-500 via-indigo-600 to-violet-600 flex items-center justify-center text-white shadow-sm shadow-indigo-500/30">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+            </svg>
+          </div>
+          <div class="leading-tight">
+            <div class="flex items-center gap-1.5">
+              <span class="font-bold text-sm sm:text-base tracking-tight">Executive Desk OS</span>
+              <span class="hidden xl:inline-flex items-center px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider rounded-md bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border border-indigo-500/20">
+                Urgent Alarm + Notepad
+              </span>
+            </div>
+            <div class="flex items-center gap-2 text-[11px] truncate">
+              <span id="save-status-text" class="text-emerald-600 dark:text-emerald-400 font-medium">Auto-saved • 18:20</span>
+              <span class="text-slate-300 dark:text-slate-700">•</span>
+              <span id="live-clock-text" class="font-mono text-slate-500 dark:text-slate-400">09 Dec • 18:20:52</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Center Quick Search & Command Palette Trigger -->
+      <div class="hidden lg:flex items-center flex-1 max-w-md mx-4">
+        <div class="relative w-full">
+          <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 104.5 4.5a7.5 7.5 0 0012.15 12.15z"></path>
+          </svg>
+          <input id="global-search-input" type="text" placeholder="Search memos, alarms, tags... (Ctrl+K)" class="w-full pl-9 pr-14 py-1.5 text-sm rounded-xl bg-slate-100 dark:bg-slate-800/90 border border-transparent focus:border-indigo-500 focus:bg-white dark:focus:bg-slate-900 outline-none transition">
+          <button id="open-palette-btn" type="button" title="Open Command &amp; Search Palette" class="absolute right-2 top-1/2 -translate-y-1/2 px-1.5 py-0.5 text-[10px] font-mono rounded bg-white dark:bg-slate-700 text-slate-500 dark:text-slate-300 border border-slate-200 dark:border-slate-600">
+            ⌘K
+          </button>
+        </div>
+      </div>
+
+      <!-- Right Action Controls -->
+      <div class="flex items-center gap-1.5 sm:gap-2">
+        <button id="quick-alarm-top-btn" type="button" title="নোট থেকে জরুরি অ্যালার্ম সেট করুন (Set Alarm from Note)" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 active:scale-[0.99] text-white text-xs sm:text-sm font-medium shadow-sm shadow-rose-600/25 transition">
+          <span>⏰</span>
+          <span class="hidden sm:inline">Set Alarm</span>
+          <span id="active-alarm-badge" class="px-1.5 py-0.2 text-[10px] font-mono rounded-full bg-white/20 text-white">1</span>
+        </button>
+
+        <button id="new-note-btn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-[0.99] text-white text-xs sm:text-sm font-medium shadow-sm shadow-indigo-600/25 transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"></path>
+          </svg>
+          <span class="hidden sm:inline">New Note</span>
+        </button>
+
+        <button id="toggle-tools-btn" type="button" title="Desk Tools: Alarms, Tasks &amp; Calc" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200/80 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs sm:text-sm font-medium transition">
+          <svg class="w-4 h-4 text-indigo-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M11 4a2 2 0 114 0v1a1 1 0 001 1h3a1 1 0 011 1v3a1 1 0 01-1 1h-1a2 2 0 100 4h1a1 1 0 011 1v3a1 1 0 01-1 1h-3a1 1 0 01-1-1v-1a2 2 0 10-4 0v1a1 1 0 01-1 1H7a1 1 0 01-1-1v-3a1 1 0 00-1-1H4a2 2 0 110-4h1a1 1 0 001-1V7a1 1 0 011-1h3a1 1 0 001-1V4z"></path>
+          </svg>
+          <span class="hidden md:inline">Desk Tools</span>
+        </button>
+
+        <button id="focus-mode-btn" type="button" title="Distraction-Free Focus Mode (Alt+F)" class="p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"></path>
+          </svg>
+        </button>
+
+        <button id="shortcuts-btn" type="button" title="Keyboard Shortcuts (?)" class="hidden md:inline-flex p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+          </svg>
+        </button>
+
+        <button id="theme-toggle-btn" type="button" title="Toggle Light/Dark Mode" class="p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 transition">
+          <svg id="theme-icon-sun" class="w-4 h-4 hidden dark:block text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"></path>
+          </svg>
+          <svg id="theme-icon-moon" class="w-4 h-4 block dark:hidden text-slate-700" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"></path>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Focus Mode Exit Floating Pill -->
+    <button id="exit-focus-btn" type="button" class="hidden fixed bottom-5 right-5 z-50 items-center gap-2 px-4 py-2 rounded-full bg-slate-900/90 dark:bg-white/95 text-white dark:text-slate-900 text-xs font-semibold shadow-xl backdrop-blur border border-white/10 transition hover:scale-105">
+      <span>Exit Focus Mode</span>
+      <kbd class="px-1.5 py-0.5 text-[10px] rounded bg-white/15 dark:bg-slate-900/15 font-mono">ESC</kbd>
+    </button>
+
+    <!-- Main 3-Pane Executive Workspace -->
+    <div class="flex-1 flex relative overflow-hidden">
+
+      <!-- Left Sidebar: Folders, Templates & Notes List -->
+      <aside id="left-sidebar" class="focus-hide w-80 max-w-[88vw] shrink-0 bg-white dark:bg-slate-900 border-r border-slate-200/80 dark:border-slate-800 flex flex-col fixed lg:static inset-y-14 lg:inset-y-0 left-0 z-20 transition-transform duration-200 ease-out">
+        <!-- Mobile Search -->
+        <div class="p-3 lg:hidden border-b border-slate-200/70 dark:border-slate-800">
+          <input id="mobile-search-input" type="text" placeholder="Search notes &amp; alarms..." class="w-full px-3 py-1.5 text-sm rounded-xl bg-slate-100 dark:bg-slate-800 outline-none focus:ring-2 focus:ring-indigo-500">
+        </div>
+
+        <!-- Department / Folder Filters -->
+        <div class="p-3 border-b border-slate-200/70 dark:border-slate-800">
+          <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-2 px-1">
+            Workspaces &amp; Folders
+          </div>
+          <div id="folder-list" class="grid grid-cols-2 gap-1.5 text-xs"><button type="button" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-left font-medium transition bg-slate-100/80 dark:bg-slate-800/80 text-slate-700 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-700"><span>🗂️</span><span class="truncate">All Docs</span></button><button type="button" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-left font-medium transition bg-slate-100/80 dark:bg-slate-800/80 text-slate-700 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-700"><span>🤝</span><span class="truncate">Meetings</span></button><button type="button" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-left font-medium transition bg-slate-100/80 dark:bg-slate-800/80 text-slate-700 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-700"><span>💼</span><span class="truncate">Finance</span></button><button type="button" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-left font-medium transition bg-slate-100/80 dark:bg-slate-800/80 text-slate-700 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-700"><span>📌</span><span class="truncate">Memos</span></button><button type="button" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-left font-medium transition bg-indigo-600 text-white shadow-xs"><span>📁</span><span class="truncate">General</span></button></div>
+        </div>
+
+        <!-- Quick Office Templates -->
+        <div class="p-3 border-b border-slate-200/70 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-900/60">
+          <div class="flex items-center justify-between mb-2 px-1">
+            <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+              Quick Templates
+            </span>
+            <span class="text-[10px] text-indigo-500 font-medium">1-Click Create</span>
+          </div>
+          <div class="grid grid-cols-3 gap-1.5">
+            <button type="button" data-template="mom" class="template-btn flex flex-col items-center justify-center p-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700/80 hover:border-indigo-500 text-center transition group">
+              <span class="text-sm mb-0.5">📋</span>
+              <span class="text-[11px] font-semibold text-slate-700 dark:text-slate-200 group-hover:text-indigo-500">Meeting MoM</span>
+            </button>
+            <button type="button" data-template="memo" class="template-btn flex flex-col items-center justify-center p-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700/80 hover:border-indigo-500 text-center transition group">
+              <span class="text-sm mb-0.5">✉️</span>
+              <span class="text-[11px] font-semibold text-slate-700 dark:text-slate-200 group-hover:text-indigo-500">Office Memo</span>
+            </button>
+            <button type="button" data-template="expense" class="template-btn flex flex-col items-center justify-center p-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700/80 hover:border-indigo-500 text-center transition group">
+              <span class="text-sm mb-0.5">🧾</span>
+              <span class="text-[11px] font-semibold text-slate-700 dark:text-slate-200 group-hover:text-indigo-500">Expense Log</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Notes List -->
+        <div id="notes-list" class="flex-1 overflow-y-auto p-2.5 space-y-1.5"><div class="group cursor-pointer p-3 rounded-xl border transition bg-indigo-50/90 dark:bg-indigo-950/50 border-indigo-500/50 shadow-2xs">
+            <div class="flex items-start justify-between gap-2 mb-1">
+              <h3 class="text-xs sm:text-sm font-semibold line-clamp-1 text-indigo-700 dark:text-indigo-300">
+                Official Forwarding Memo — Document Submission
+              </h3>
+              <span class="text-[10px] text-slate-400 shrink-0">General</span>
+            </div>
+            <p class="text-xs text-slate-500 dark:text-slate-400 line-clamp-2 mb-2">Empty document...</p>
+            <div class="flex items-center justify-between gap-1">
+              <div class="flex flex-wrap items-center gap-1"><span class="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-[10px] text-slate-500 dark:text-slate-400">#Memo</span><span class="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-[10px] text-slate-500 dark:text-slate-400">#Admin</span></div>
+              <span class="text-[10px] text-slate-400">Just now</span>
+            </div>
+          </div></div>
+
+        <!-- Bottom Storage & Backup Controls -->
+        <div class="p-3 border-t border-slate-200/80 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/95 flex items-center justify-between gap-2 text-xs">
+          <button id="backup-json-btn" type="button" class="flex-1 py-1.5 px-2.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:border-indigo-500 font-medium text-slate-700 dark:text-slate-200 transition">
+            Backup JSON
+          </button>
+          <label for="restore-json-input" class="flex-1 py-1.5 px-2.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:border-indigo-500 font-medium text-slate-700 dark:text-slate-200 text-center cursor-pointer transition">
+            Restore JSON
+          </label>
+          <input id="restore-json-input" type="file" accept=".json,application/json" class="hidden">
+        </div>
+      </aside>
+
+      <!-- Center Editor Pane -->
+      <main id="main-workspace" class="flex-1 flex flex-col min-w-0 bg-slate-100/70 dark:bg-slate-950 transition-all">
+        <!-- Note Metadata & Document Bar -->
+        <div class="focus-hide px-4 sm:px-7 pt-4 pb-2 flex flex-wrap items-center justify-between gap-2">
+          <div class="flex flex-wrap items-center gap-2">
+            <select id="note-folder-select" class="px-2.5 py-1 rounded-lg text-xs font-medium bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-200 outline-none focus:border-indigo-500">
+              <option value="General">📁 General</option>
+              <option value="Meetings">🤝 Meetings</option>
+              <option value="Finance">💼 Finance &amp; Bills</option>
+              <option value="Memos">📌 Memos &amp; Letters</option>
+            </select>
+
+            <input id="note-tags-input" type="text" placeholder="Tags (comma separated)..." class="px-2.5 py-1 rounded-lg text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-200 placeholder-slate-400 outline-none focus:border-indigo-500 w-40 sm:w-52">
+
+            <button id="pin-note-btn" type="button" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-amber-400 text-slate-600 dark:text-slate-300 transition">
+              <span id="pin-icon">☆</span>
+              <span id="pin-label">Pin</span>
+            </button>
+
+            <button id="set-alarm-from-selection-btn" type="button" title="সিলেক্ট করা লেখা বা এই নোটের জন্য জরুরি অ্যালার্ম সেট করুন" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold bg-rose-500/10 hover:bg-rose-500/20 text-rose-600 dark:text-rose-400 border border-rose-500/25 transition">
+              <span>⏰</span>
+              <span>Alarm from Note</span>
+            </button>
+          </div>
+
+          <!-- Export & Print Menu -->
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button id="export-md-btn" type="button" title="Download as Markdown (.md)" class="px-2.5 py-1 rounded-lg text-xs font-medium bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-indigo-500 text-slate-700 dark:text-slate-200 transition">
+              .MD
+            </button>
+            <button id="export-txt-btn" type="button" title="Download as Plain Text (.txt)" class="px-2.5 py-1 rounded-lg text-xs font-medium bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-indigo-500 text-slate-700 dark:text-slate-200 transition">
+              .TXT
+            </button>
+            <button id="export-html-btn" type="button" title="Download Standalone HTML (.html)" class="px-2.5 py-1 rounded-lg text-xs font-medium bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-indigo-500 text-slate-700 dark:text-slate-200 transition">
+              .HTML
+            </button>
+            <button id="print-note-btn" type="button" title="Print / Save as PDF" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-indigo-500 text-slate-700 dark:text-slate-200 transition">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"></path>
+              </svg>
+              <span>PDF/Print</span>
+            </button>
+            <button id="delete-note-btn" type="button" title="Delete Current Note" class="p-1.5 rounded-lg text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/50 transition">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- Formatting Toolbar -->
+        <div class="focus-hide mx-4 sm:mx-7 mb-2 px-2.5 py-1.5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-sm flex items-center gap-1 overflow-x-auto">
+          <button type="button" data-cmd="undo" title="Undo (Ctrl+Z)" class="fmt-btn p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-semibold">↶</button>
+          <button type="button" data-cmd="redo" title="Redo (Ctrl+Y)" class="fmt-btn p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-semibold">↷</button>
+          <span class="h-4 w-px bg-slate-200 dark:bg-slate-800 mx-0.5"></span>
+
+          <button type="button" data-block="H1" title="Heading 1" class="fmt-btn px-2 py-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-bold">H1</button>
+          <button type="button" data-block="H2" title="Heading 2" class="fmt-btn px-2 py-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-bold">H2</button>
+          <button type="button" data-block="P" title="Normal Paragraph" class="fmt-btn px-2 py-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-medium">P</button>
+          <span class="h-4 w-px bg-slate-200 dark:bg-slate-800 mx-0.5"></span>
+
+          <button type="button" data-cmd="bold" title="Bold (Ctrl+B)" class="fmt-btn px-2 py-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-bold">B</button>
+          <button type="button" data-cmd="italic" title="Italic (Ctrl+I)" class="fmt-btn px-2 py-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-xs italic font-serif">I</button>
+          <button type="button" data-cmd="underline" title="Underline (Ctrl+U)" class="fmt-btn px-2 py-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-xs underline">U</button>
+          <button type="button" data-cmd="strikeThrough" title="Strikethrough" class="fmt-btn px-2 py-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-xs line-through">S</button>
+          <button type="button" id="highlight-btn" title="Highlight Text" class="fmt-btn px-2 py-1 rounded-lg hover:bg-amber-100/70 dark:hover:bg-amber-500/20 text-xs font-semibold text-amber-600 dark:text-amber-400">Mark</button>
+          <span class="h-4 w-px bg-slate-200 dark:bg-slate-800 mx-0.5"></span>
+
+          <button type="button" data-cmd="insertUnorderedList" title="Bullet List" class="fmt-btn px-2 py-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-xs">• List</button>
+          <button type="button" data-cmd="insertOrderedList" title="Numbered List" class="fmt-btn px-2 py-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-xs">1. List</button>
+          <button type="button" id="insert-todo-btn" title="Insert Action Checklist Item" class="fmt-btn px-2 py-1 rounded-lg hover:bg-indigo-50 dark:hover:bg-indigo-950/60 text-xs font-medium text-indigo-600 dark:text-indigo-400">☑ Task</button>
+          <span class="h-4 w-px bg-slate-200 dark:bg-slate-800 mx-0.5"></span>
+
+          <button type="button" id="insert-callout-btn" title="Insert Executive Callout Box" class="fmt-btn px-2 py-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-medium">💡 Callout</button>
+          <button type="button" id="insert-formula-btn" title="Insert Formula / Code Block" class="fmt-btn px-2 py-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-mono">{ }</button>
+          <button type="button" id="insert-table-btn" title="Insert Expense / Data Table" class="fmt-btn px-2 py-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-medium">▦ Table</button>
+          <button type="button" id="insert-date-btn" title="Insert Current Date &amp; Time" class="fmt-btn px-2 py-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-medium">🕒 Now</button>
+          <span class="h-4 w-px bg-slate-200 dark:bg-slate-800 mx-0.5"></span>
+
+          <button type="button" data-cmd="justifyLeft" title="Align Left" class="fmt-btn px-1.5 py-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-xs">⇤</button>
+          <button type="button" data-cmd="justifyCenter" title="Align Center" class="fmt-btn px-1.5 py-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-xs">⇔</button>
+          <button type="button" data-cmd="justifyRight" title="Align Right" class="fmt-btn px-1.5 py-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-xs">⇥</button>
+        </div>
+
+        <!-- Document Sheet Container -->
+        <div class="flex-1 overflow-y-auto px-4 sm:px-7 pb-6">
+          <article id="print-area" class="max-w-4xl mx-auto min-h-[72vh] bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm p-5 sm:p-9">
+            <input id="note-title-input" type="text" placeholder="Document / Note Title..." class="w-full text-2xl sm:text-3xl font-bold tracking-tight bg-transparent border-none outline-none placeholder-slate-400 dark:placeholder-slate-600 mb-3">
+            <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400 pb-4 mb-5 border-b border-slate-100 dark:border-slate-800/80">
+              <div class="flex flex-wrap items-center gap-3">
+                <span id="note-updated-meta">Last edited: 09/12/2026, 18:20:52</span>
+                <span>•</span>
+                <span id="note-folder-badge" class="px-2 py-0.5 rounded-md bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 font-medium">General</span>
+              </div>
+              <div id="note-linked-alarms-bar" class="flex flex-wrap items-center gap-1.5"></div>
+            </div>
+
+            <!-- Editable Canvas -->
+            <div id="note-editor" contenteditable="true" data-placeholder="Start drafting executive notes, meeting minutes, memos, or calculations. Highlight any line and click 'Alarm from Note' to set a fast urgent alarm..." class="desk-editor min-h-[420px] outline-none text-[15.5px] text-slate-800 dark:text-slate-100">
+            <p><br></p>
+          </div>
+          </article>
+        </div>
+
+        <!-- Bottom Telemetry Bar -->
+        <footer class="focus-hide px-4 sm:px-7 py-2 bg-white/80 dark:bg-slate-900/80 backdrop-blur border-t border-slate-200/80 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
+          <div class="flex flex-wrap items-center gap-3 sm:gap-5 font-mono">
+            <span id="stat-words">0 words</span>
+            <span id="stat-chars">0 chars</span>
+            <span id="stat-readtime">~1 min read</span>
+            <span id="stat-tasks" class="text-indigo-600 dark:text-indigo-400 font-medium">0/0 tasks done</span>
+          </div>
+          <div class="hidden sm:flex items-center gap-2 text-[11px]">
+            <span>Press</span>
+            <kbd class="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-mono">⌘K</kbd>
+            <span>command palette •</span>
+            <kbd class="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-mono">?</kbd>
+            <span>shortcuts</span>
+          </div>
+        </footer>
+      </main>
+
+      <!-- Right Drawer: Tabbed Smart Office Desk Tools (Alarms, Action Items, Quick Calc) -->
+      <aside id="right-tools-drawer" class="focus-hide w-80 sm:w-88 max-w-[92vw] shrink-0 bg-white dark:bg-slate-900 border-l border-slate-200/80 dark:border-slate-800 flex flex-col fixed lg:static inset-y-14 lg:inset-y-0 right-0 z-20 lg:translate-x-0 transition-transform duration-200 ease-out translate-x-full">
+        <div class="p-3 border-b border-slate-200/80 dark:border-slate-800 flex items-center justify-between">
+          <div>
+            <h2 class="text-sm font-bold">Smart Desk Tools</h2>
+            <p class="text-[11px] text-slate-400">জরুরি অ্যালার্ম, টাস্ক ও ক্যালকুলেটর</p>
+          </div>
+          <button id="close-tools-mobile-btn" type="button" class="lg:hidden p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500">
+            ✕
+          </button>
+        </div>
+
+        <!-- Drawer Tabs -->
+        <div class="grid grid-cols-3 gap-1 p-2 border-b border-slate-200/80 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/70 text-xs font-semibold">
+          <button type="button" data-desk-tab="alarms" class="desk-tab-btn py-1.5 px-2 rounded-xl transition flex items-center justify-center gap-1 bg-indigo-600 text-white">
+            <span>⏰</span>
+            <span>Alarms</span>
+          </button>
+          <button type="button" data-desk-tab="tasks" class="desk-tab-btn py-1.5 px-2 rounded-xl hover:bg-slate-200/70 dark:hover:bg-slate-800 transition flex items-center justify-center gap-1 text-slate-600 dark:text-slate-300">
+            <span>☑</span>
+            <span>Tasks</span>
+          </button>
+          <button type="button" data-desk-tab="calc" class="desk-tab-btn py-1.5 px-2 rounded-xl hover:bg-slate-200/70 dark:hover:bg-slate-800 transition flex items-center justify-center gap-1 text-slate-600 dark:text-slate-300">
+            <span>🧮</span>
+            <span>Calc</span>
+          </button>
+        </div>
+
+        <!-- Tab 1: Urgent Alarms & Note Reminders -->
+        <div id="desk-tab-alarms" class="desk-tab-panel flex-1 overflow-y-auto p-3.5 space-y-3">
+          <div class="p-3 rounded-2xl bg-rose-500/5 border border-rose-500/20 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold uppercase tracking-wider text-rose-600 dark:text-rose-400">
+                Urgent Alarm Center
+              </span>
+              <button id="test-sound-btn" type="button" class="px-2 py-0.5 rounded-lg text-[11px] font-semibold bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:border-rose-500 transition">
+                🔊 Test Chime
+              </button>
+            </div>
+
+            <div class="flex items-center justify-between gap-2 text-[11px] text-slate-500 dark:text-slate-400">
+              <label class="flex items-center gap-1.5 cursor-pointer">
+                <input id="alarm-sound-enabled" type="checkbox" checked="" class="rounded accent-rose-600">
+                <span>Sound Tone</span>
+              </label>
+              <select id="alarm-tone-style" class="px-1.5 py-0.5 rounded bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-[11px] outline-none">
+                <option value="urgent">Urgent Dual-Tone</option>
+                <option value="chime">Executive Chime</option>
+                <option value="pulse">Rapid Radar Pulse</option>
+              </select>
+              <button id="request-notif-btn" type="button" class="underline text-indigo-600 dark:text-indigo-400">
+                Notify
+              </button>
+            </div>
+
+            <button id="open-alarm-modal-from-tab-btn" type="button" class="w-full py-2 px-3 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold shadow-sm shadow-rose-600/25 transition">
+              + Set Alarm from Current Note
+            </button>
+          </div>
+
+          <div class="flex items-center justify-between px-1">
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              Scheduled Alarms
+            </span>
+            <span id="alarm-count-label" class="text-[11px] font-mono text-slate-400">1 active / 1 total</span>
+          </div>
+
+          <div id="alarms-list-container" class="space-y-2 text-xs"><div class="p-3 rounded-2xl border transition bg-rose-500/5 border-rose-500/30">
+            <div class="flex items-start justify-between gap-2 mb-1">
+              <span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-rose-500/15 text-rose-600 dark:text-rose-400">🚨 URGENT</span>
+              <div class="flex items-center gap-1.5">
+                <button type="button" class="edit-alarm-btn text-[11px] text-indigo-500 hover:underline font-medium">Edit</button>
+                <button type="button" class="del-alarm-btn text-[11px] text-rose-500 hover:underline font-medium">Delete</button>
+              </div>
+            </div>
+            <div class="font-semibold text-xs sm:text-[13px] mb-1 break-words">Circulate revised Q4 budget forecast to Finance Director</div>
+            <div class="flex items-center justify-between gap-2 text-[11px] text-slate-400">
+              <span class="font-mono text-slate-600 dark:text-slate-300 font-medium">🕒 9 Dec, 18:44</span>
+              <label class="inline-flex items-center gap-1 cursor-pointer">
+                <input type="checkbox" class="toggle-alarm-cb accent-rose-600 rounded" checked="">
+                <span>On</span>
+              </label>
+            </div>
+          </div></div>
+
+          <!-- Sign-Off Blocks inside Alarms/Desk -->
+          <div class="p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/70">
+            <span class="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2">
+              Executive Sign-Off Blocks
+            </span>
+            <div class="space-y-1.5">
+              <button type="button" data-signoff="approval" class="signoff-btn w-full text-left px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:border-indigo-500 text-xs font-medium transition">
+                + Insert Approval &amp; Signature Block
+              </button>
+              <button type="button" data-signoff="confidential" class="signoff-btn w-full text-left px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:border-indigo-500 text-xs font-medium transition">
+                + Insert Confidential / Internal Notice
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tab 2: Live Action Items Extractor -->
+        <div id="desk-tab-tasks" class="desk-tab-panel flex-1 overflow-y-auto p-3.5 space-y-3 hidden">
+          <div class="p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/70">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
+                Extracted Action Items
+              </span>
+              <span id="extracted-count-badge" class="text-[11px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 font-semibold">0 items</span>
+            </div>
+            <div id="extracted-tasks-list" class="space-y-1.5 max-h-96 overflow-y-auto text-xs"><p class="text-slate-400 italic">No checklist tasks in this note. Click "☑ Task" in the toolbar to add action items.</p></div>
+          </div>
+        </div>
+
+        <!-- Tab 3: Instant Office Calculator & BDT / Comma Formatter -->
+        <div id="desk-tab-calc" class="desk-tab-panel flex-1 overflow-y-auto p-3.5 space-y-3 hidden">
+          <div class="p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/70">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">
+                Quick Calc &amp; Formatter
+              </span>
+              <select id="currency-mode-select" class="text-[11px] px-2 py-0.5 rounded-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 outline-none">
+                <option value="BDT">৳ BDT (South Asian)</option>
+                <option value="USD">$ USD (Intl)</option>
+                <option value="PLAIN">Plain Comma</option>
+              </select>
+            </div>
+
+            <input id="calc-expression-input" type="text" placeholder="e.g. (45000 + 12500) * 1.15" class="w-full px-3 py-2 text-sm font-mono rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 outline-none focus:border-indigo-500 mb-2">
+
+            <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-indigo-500/10 border border-indigo-500/20 mb-2.5">
+              <span id="calc-result-display" class="text-base font-bold font-mono text-indigo-700 dark:text-indigo-300 truncate">৳0</span>
+              <button id="insert-calc-btn" type="button" class="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-semibold shrink-0 transition">
+                Insert into Note
+              </button>
+            </div>
+
+            <!-- Compact Keypad -->
+            <div class="grid grid-cols-4 gap-1.5 text-xs font-mono font-semibold">
+              <button type="button" data-calc="C" class="calc-key py-1.5 rounded-lg bg-rose-500/10 text-rose-600 dark:text-rose-400 hover:bg-rose-500/20">C</button>
+              <button type="button" data-calc="(" class="calc-key py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700">(</button>
+              <button type="button" data-calc=")" class="calc-key py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700">)</button>
+              <button type="button" data-calc="/" class="calc-key py-1.5 rounded-lg bg-indigo-500/10 text-indigo-600 dark:text-indigo-400">÷</button>
+
+              <button type="button" data-calc="7" class="calc-key py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700">7</button>
+              <button type="button" data-calc="8" class="calc-key py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700">8</button>
+              <button type="button" data-calc="9" class="calc-key py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700">9</button>
+              <button type="button" data-calc="*" class="calc-key py-1.5 rounded-lg bg-indigo-500/10 text-indigo-600 dark:text-indigo-400">×</button>
+
+              <button type="button" data-calc="4" class="calc-key py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700">4</button>
+              <button type="button" data-calc="5" class="calc-key py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700">5</button>
+              <button type="button" data-calc="6" class="calc-key py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700">6</button>
+              <button type="button" data-calc="-" class="calc-key py-1.5 rounded-lg bg-indigo-500/10 text-indigo-600 dark:text-indigo-400">−</button>
+
+              <button type="button" data-calc="1" class="calc-key py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700">1</button>
+              <button type="button" data-calc="2" class="calc-key py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700">2</button>
+              <button type="button" data-calc="3" class="calc-key py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700">3</button>
+              <button type="button" data-calc="+" class="calc-key py-1.5 rounded-lg bg-indigo-500/10 text-indigo-600 dark:text-indigo-400">+</button>
+
+              <button type="button" data-calc="0" class="calc-key col-span-2 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700">0</button>
+              <button type="button" data-calc="." class="calc-key py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700">.</button>
+              <button type="button" data-calc="BACK" class="calc-key py-1.5 rounded-lg bg-amber-500/10 text-amber-600 dark:text-amber-400">⌫</button>
+            </div>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <!-- Set / Edit Alarm from Note Modal -->
+  <div id="alarm-modal" class="fixed inset-0 z-50 items-center justify-center bg-slate-950/65 backdrop-blur-xs p-4 hidden">
+    <div class="w-full max-w-md rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 shadow-2xl">
+      <div class="flex items-center justify-between mb-3">
+        <div>
+          <h3 id="alarm-modal-heading" class="text-base font-bold flex items-center gap-1.5"><span>⏰</span><span>Set Urgent Alarm from Note</span></h3>
+          <p class="text-[11px] text-slate-400">নোট বা সিলেক্ট করা টেক্সট থেকে দ্রুত অ্যালার্ম সেট করুন</p>
+        </div>
+        <button id="close-alarm-modal-btn" type="button" class="p-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500">✕</button>
+      </div>
+
+      <form id="alarm-form" class="space-y-3 text-xs">
+        <div>
+          <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">Alarm Title / Reminder Label</label>
+          <input id="alarm-title-input" type="text" required="" placeholder="e.g. Call client regarding Q4 contract..." class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-transparent focus:border-rose-500 focus:bg-white dark:focus:bg-slate-900 outline-none">
+        </div>
+
+        <div>
+          <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">Note Excerpt / Context</label>
+          <textarea id="alarm-excerpt-input" rows="2" placeholder="Optional note context..." class="w-full px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-transparent focus:border-rose-500 focus:bg-white dark:focus:bg-slate-900 outline-none resize-none"></textarea>
+        </div>
+
+        <!-- Quick Relative Time Presets -->
+        <div>
+          <span class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">Quick Presets (দ্রুত সময়)</span>
+          <div class="grid grid-cols-4 gap-1.5">
+            <button type="button" data-preset="15m" class="alarm-preset-btn py-1.5 px-2 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-rose-500/15 hover:text-rose-600 font-mono font-semibold transition">+15m</button>
+            <button type="button" data-preset="30m" class="alarm-preset-btn py-1.5 px-2 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-rose-500/15 hover:text-rose-600 font-mono font-semibold transition">+30m</button>
+            <button type="button" data-preset="1h" class="alarm-preset-btn py-1.5 px-2 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-rose-500/15 hover:text-rose-600 font-mono font-semibold transition">+1h</button>
+            <button type="button" data-preset="tomorrow9" class="alarm-preset-btn py-1.5 px-2 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-rose-500/15 hover:text-rose-600 font-semibold transition">Tmrw 9AM</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">Date &amp; Time</label>
+            <input id="alarm-datetime-input" type="datetime-local" required="" class="w-full px-2.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-transparent focus:border-rose-500 outline-none font-mono text-[11px]">
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">Priority Level</label>
+            <select id="alarm-priority-input" class="w-full px-2.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-transparent focus:border-rose-500 outline-none font-semibold">
+              <option value="URGENT">🚨 Urgent (জরুরি)</option>
+              <option value="HIGH">⚡ High Priority</option>
+              <option value="NORMAL">📌 Standard Reminder</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="pt-2 flex justify-end gap-2">
+          <button id="cancel-alarm-modal-btn" type="button" class="px-3.5 py-2 rounded-xl font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200">
+            Cancel
+          </button>
+          <button type="submit" class="px-4 py-2 rounded-xl font-semibold bg-rose-600 hover:bg-rose-700 text-white shadow-sm shadow-rose-600/30">
+            Save Urgent Alarm
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- High-Visibility Triggered Urgent Alarm Overlay -->
+  <div id="alarm-trigger-overlay" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 backdrop-blur-md p-4">
+    <div class="w-full max-w-md rounded-3xl bg-white dark:bg-slate-900 border-2 border-rose-500 p-6 shadow-2xl urgent-pulse text-center">
+      <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-rose-500/15 text-rose-600 dark:text-rose-400 text-xs font-bold uppercase tracking-wider mb-3">
+        <span>🚨</span>
+        <span id="triggered-priority-label">Urgent Alarm Triggered</span>
+      </div>
+
+      <h2 id="triggered-alarm-title" class="text-xl sm:text-2xl font-bold mb-1.5">Alarm Title</h2>
+      <p id="triggered-alarm-time" class="text-xs font-mono text-slate-400 mb-3">Triggered Time</p>
+      <p id="triggered-alarm-excerpt" class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800/80 rounded-2xl p-3 mb-5 line-clamp-3"></p>
+
+      <div class="grid grid-cols-3 gap-2 mb-3 text-xs font-semibold">
+        <button type="button" data-snooze="5" class="snooze-btn py-2 px-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 text-amber-700 dark:text-amber-300 transition">
+          💤 +5 min
+        </button>
+        <button type="button" data-snooze="10" class="snooze-btn py-2 px-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 text-amber-700 dark:text-amber-300 transition">
+          💤 +10 min
+        </button>
+        <button type="button" data-snooze="15" class="snooze-btn py-2 px-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 text-amber-700 dark:text-amber-300 transition">
+          💤 +15 min
+        </button>
+      </div>
+
+      <div class="flex items-center gap-2 text-xs font-semibold">
+        <button id="open-linked-note-btn" type="button" class="flex-1 py-2.5 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white transition">
+          📄 Open Note
+        </button>
+        <button id="dismiss-alarm-btn" type="button" class="flex-1 py-2.5 px-3 rounded-xl bg-rose-600 hover:bg-rose-700 text-white transition">
+          ✓ Dismiss Alarm
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Command & Search Palette Modal (Ctrl/Cmd + K) -->
+  <div id="command-palette-modal" class="fixed inset-0 z-50 hidden items-start justify-center bg-slate-950/60 backdrop-blur-xs pt-16 sm:pt-24 p-4">
+    <div class="w-full max-w-lg rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden">
+      <div class="p-3 border-b border-slate-200 dark:border-slate-800 flex items-center gap-2">
+        <svg class="w-4 h-4 text-indigo-500 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 104.5 4.5a7.5 7.5 0 0012.15 12.15z"></path>
+        </svg>
+        <input id="palette-search-input" type="text" placeholder="Jump to note, set urgent alarm, or run quick action..." class="flex-1 bg-transparent text-sm outline-none">
+        <button id="close-palette-btn" type="button" class="px-2 py-0.5 text-[11px] font-mono rounded bg-slate-100 dark:bg-slate-800 text-slate-500">ESC</button>
+      </div>
+      <div id="palette-results-list" class="max-h-80 overflow-y-auto p-2 space-y-1 text-xs"></div>
+    </div>
+  </div>
+
+  <!-- Toast Notification Banner (No alert()) -->
+  <div id="toast-banner" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 items-center gap-2 px-4 py-2 rounded-full bg-slate-900 dark:bg-indigo-600 text-white text-xs font-medium shadow-lg hidden">
+    <span id="toast-message">At least one note must remain in workspace</span>
+  </div>
+
+  <!-- Custom Confirmation Modal (No confirm()) -->
+  <div id="confirm-modal" class="fixed inset-0 z-50 items-center justify-center bg-slate-950/60 backdrop-blur-xs p-4 hidden">
+    <div class="w-full max-w-sm rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 shadow-2xl">
+      <h3 id="confirm-title" class="text-base font-bold mb-1.5">Delete Document?</h3>
+      <p id="confirm-desc" class="text-sm text-slate-500 dark:text-slate-400 mb-5">"Monthly Office Petty Cash &amp; Expense Ledger" will be permanently removed from local storage.</p>
+      <div class="flex justify-end gap-2">
+        <button id="confirm-cancel-btn" type="button" class="px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200">
+          Cancel
+        </button>
+        <button id="confirm-ok-btn" type="button" class="px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-rose-600 hover:bg-rose-700 text-white">
+          Confirm
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Keyboard Shortcuts Modal -->
+  <div id="shortcuts-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/60 backdrop-blur-xs p-4">
+    <div class="w-full max-w-md rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 shadow-2xl">
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="text-base font-bold">Executive Keyboard Shortcuts</h3>
+        <button id="close-shortcuts-btn" type="button" class="p-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500">✕</button>
+      </div>
+      <div class="space-y-2 text-xs">
+        <div class="flex items-center justify-between py-1.5 border-b border-slate-100 dark:border-slate-800">
+          <span>Command &amp; Search Palette</span>
+          <span class="font-mono text-slate-500">Ctrl/Cmd + K</span>
+        </div>
+        <div class="flex items-center justify-between py-1.5 border-b border-slate-100 dark:border-slate-800">
+          <span>Bold / Italic / Underline</span>
+          <span class="font-mono text-slate-500">Ctrl/Cmd + B / I / U</span>
+        </div>
+        <div class="flex items-center justify-between py-1.5 border-b border-slate-100 dark:border-slate-800">
+          <span>Create New Note</span>
+          <span class="font-mono text-slate-500">Alt + N</span>
+        </div>
+        <div class="flex items-center justify-between py-1.5 border-b border-slate-100 dark:border-slate-800">
+          <span>Toggle Focus Mode</span>
+          <span class="font-mono text-slate-500">Alt + F</span>
+        </div>
+        <div class="flex items-center justify-between py-1.5 border-b border-slate-100 dark:border-slate-800">
+          <span>Exit Focus / Modals</span>          <span class="font-mono text-slate-500">ESC</span>
+        </div>
+        <div class="flex items-center justify-between py-1.5">
+          <span>Open Shortcuts Help</span>
+          <span class="font-mono text-slate-500">?</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const STORAGE_KEY = 'executive_desk_os_notes_v1';
+      const ALARMS_KEY = 'executive_desk_os_alarms_v1';
+      const THEME_KEY = 'executive_desk_os_theme_v1';
+      const FOLDERS = [
+        { id: 'All', label: 'All Docs', icon: '🗂️' },
+        { id: 'Meetings', label: 'Meetings', icon: '🤝' },
+        { id: 'Finance', label: 'Finance', icon: '💼' },
+        { id: 'Memos', label: 'Memos', icon: '📌' },
+        { id: 'General', label: 'General', icon: '📁' },
+      ];
+
+      // Realistic default executive office notes so the user can test immediately
+      const DEFAULT_NOTES = [
+        {
+          id: 'note-mom-q4',
+          title: 'Q4 Operations & Client Rollout — Meeting Minutes (MoM)',
+          folder: 'Meetings',
+          tags: ['MoM', 'Operations', 'Q4'],
+          pinned: true,
+          updatedAt: Date.now() - 1000 * 60 * 18,
+          content: `
+            <div class="office-callout">
+              <strong>Meeting Ref:</strong> EXEC-MOM-2026-12 &nbsp;|&nbsp; <strong>Venue:</strong> Boardroom A / Hybrid &nbsp;|&nbsp; <strong>Chair:</strong> Operations Lead
+            </div>
+            <h2>1. Key Decisions Approved</h2>
+            <ul>
+              <li>Standardized weekly vendor invoice verification every Thursday before 2:00 PM.</li>
+              <li>Approved onboarding of two regional support coordinators for Dhaka &amp; Chattogram hubs.</li>
+            </ul>
+            <h2>2. Action Items &amp; Owners</h2>
+            <div class="todo-item" data-checked="true">
+              <input type="checkbox" class="todo-checkbox" checked />
+              <span class="todo-text completed">Finalize SLA checklist with IT &amp; Infrastructure team (@Tariq — Completed)</span>
+            </div>
+            <div class="todo-item" data-checked="false">
+              <input type="checkbox" class="todo-checkbox" />
+              <span class="todo-text">Circulate revised Q4 budget forecast to Finance Director by Friday (@Nadia)</span>
+            </div>
+            <div class="todo-item" data-checked="false">
+              <input type="checkbox" class="todo-checkbox" />
+              <span class="todo-text">Schedule client readiness walkthrough with Enterprise accounts (@Rashed)</span>
+            </div>
+          `
+        },
+        {
+          id: 'note-expense-dec',
+          title: 'Monthly Office Petty Cash & Expense Ledger',
+          folder: 'Finance',
+          tags: ['Accounts', 'BDT', 'Budget'],
+          pinned: true,
+          updatedAt: Date.now() - 1000 * 60 * 55,
+          content: `
+            <p>Use the <strong>Quick Calc &amp; Formatter</strong> tab on the right panel to calculate totals with BDT formatting before appending to the monthly voucher.</p>
+            <table>
+              <thead>
+                <tr>
+                  <th>Expense Category</th>
+                  <th>Voucher / Ref</th>
+                  <th>Amount (BDT)</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>High-Speed Fiber &amp; Cloud Backup</td>
+                  <td>VCH-401</td>
+                  <td>৳18,500</td>
+                  <td>Verified</td>
+                </tr>
+                <tr>
+                  <td>Client Meeting Hospitality</td>
+                  <td>VCH-402</td>
+                  <td>৳4,250</td>
+                  <td>Pending Approval</td>
+                </tr>
+                <tr>
+                  <td>Stationery &amp; Print Supplies</td>
+                  <td>VCH-403</td>
+                  <td>৳3,100</td>
+                  <td>Verified</td>
+                </tr>
+              </tbody>
+            </table>
+            <div class="todo-item" data-checked="false">
+              <input type="checkbox" class="todo-checkbox" />
+              <span class="todo-text">Reconcile bank statement against petty cash vouchers for current cycle</span>
+            </div>
+          `
+        },
+        {
+          id: 'note-forwarding-memo',
+          title: 'Official Forwarding Memo — Document Submission',
+          folder: 'Memos',
+          tags: ['Memo', 'Admin', 'Compliance'],
+          pinned: false,
+          updatedAt: Date.now() - 1000 * 60 * 140,
+          content: `
+            <p><strong>Memo No:</strong> ADM/FWD/2026/089<br /><strong>Date:</strong> December 9, 2026</p>
+            <p><strong>To:</strong> The Head of Administration &amp; Compliance<br /><strong>From:</strong> Executive Secretariat</p>
+            <p><strong>Subject:</strong> Submission of Quarterly Compliance &amp; Asset Verification Summary</p>
+            <p>Dear Sir/Madam,</p>
+            <p>Please find enclosed the compiled quarterly review notes and updated departmental checklists for your kind review and necessary executive endorsement.</p>
+            <div class="formula-block">ENCLOSURES: (1) Q4 Operational MoM   (2) Expense Ledger Summary   (3) Action Tracker</div>
+          `
+        }
+      ];
+
+      // Starter alarms linked to notes
+      const DEFAULT_ALARMS = [
+        {
+          id: 'alarm-starter-1',
+          noteId: 'note-mom-q4',
+          noteTitle: 'Q4 Operations & Client Rollout — Meeting Minutes (MoM)',
+          title: 'Circulate revised Q4 budget forecast to Finance Director',
+          excerpt: 'Action Item from Q4 Operations MoM (@Nadia)',
+          triggerAt: Date.now() + 1000 * 60 * 25,
+          priority: 'URGENT',
+          enabled: true,
+          triggeredOnce: false
+        }
+      ];
+
+      // App State
+      let state = {
+        notes: [],
+        alarms: [],
+        activeNoteId: null,
+        activeFolder: 'All',
+        activeDeskTab: 'alarms',
+        searchQuery: '',
+        calcExpr: '',
+        currencyMode: 'BDT',
+        confirmCallback: null,
+        editingAlarmId: null,
+        activeTriggeredAlarmId: null,
+        soundEnabled: true,
+        soundStyle: 'urgent',
+        audioCtx: null,
+        alarmLoopInterval: null
+      };
+
+      // DOM References
+      const els = {
+        html: document.documentElement,
+        leftSidebar: document.getElementById('left-sidebar'),
+        rightDrawer: document.getElementById('right-tools-drawer'),
+        folderList: document.getElementById('folder-list'),
+        notesList: document.getElementById('notes-list'),
+        globalSearch: document.getElementById('global-search-input'),
+        mobileSearch: document.getElementById('mobile-search-input'),
+        noteTitle: document.getElementById('note-title-input'),
+        noteFolderSelect: document.getElementById('note-folder-select'),
+        noteTagsInput: document.getElementById('note-tags-input'),
+        noteEditor: document.getElementById('note-editor'),
+        noteUpdatedMeta: document.getElementById('note-updated-meta'),
+        noteFolderBadge: document.getElementById('note-folder-badge'),
+        noteLinkedAlarmsBar: document.getElementById('note-linked-alarms-bar'),
+        saveStatus: document.getElementById('save-status-text'),
+        liveClock: document.getElementById('live-clock-text'),
+        pinBtn: document.getElementById('pin-note-btn'),
+        pinIcon: document.getElementById('pin-icon'),
+        pinLabel: document.getElementById('pin-label'),
+        activeAlarmBadge: document.getElementById('active-alarm-badge'),
+        alarmCountLabel: document.getElementById('alarm-count-label'),
+        alarmsListContainer: document.getElementById('alarms-list-container'),
+        alarmSoundEnabled: document.getElementById('alarm-sound-enabled'),
+        alarmToneStyle: document.getElementById('alarm-tone-style'),
+        statWords: document.getElementById('stat-words'),
+        statChars: document.getElementById('stat-chars'),
+        statReadtime: document.getElementById('stat-readtime'),
+        statTasks: document.getElementById('stat-tasks'),
+        calcInput: document.getElementById('calc-expression-input'),
+        calcResult: document.getElementById('calc-result-display'),
+        currencySelect: document.getElementById('currency-mode-select'),
+        extractedTasksList: document.getElementById('extracted-tasks-list'),
+        extractedCountBadge: document.getElementById('extracted-count-badge'),
+        alarmModal: document.getElementById('alarm-modal'),
+        alarmModalHeading: document.getElementById('alarm-modal-heading'),
+        alarmForm: document.getElementById('alarm-form'),
+        alarmTitleInput: document.getElementById('alarm-title-input'),
+        alarmExcerptInput: document.getElementById('alarm-excerpt-input'),
+        alarmDatetimeInput: document.getElementById('alarm-datetime-input'),
+        alarmPriorityInput: document.getElementById('alarm-priority-input'),
+        alarmTriggerOverlay: document.getElementById('alarm-trigger-overlay'),
+        triggeredPriorityLabel: document.getElementById('triggered-priority-label'),
+        triggeredAlarmTitle: document.getElementById('triggered-alarm-title'),
+        triggeredAlarmTime: document.getElementById('triggered-alarm-time'),
+        triggeredAlarmExcerpt: document.getElementById('triggered-alarm-excerpt'),
+        paletteModal: document.getElementById('command-palette-modal'),
+        paletteSearchInput: document.getElementById('palette-search-input'),
+        paletteResultsList: document.getElementById('palette-results-list'),
+        toastBanner: document.getElementById('toast-banner'),
+        toastMessage: document.getElementById('toast-message'),
+        confirmModal: document.getElementById('confirm-modal'),
+        confirmTitle: document.getElementById('confirm-title'),
+        confirmDesc: document.getElementById('confirm-desc'),
+        confirmOkBtn: document.getElementById('confirm-ok-btn'),
+        confirmCancelBtn: document.getElementById('confirm-cancel-btn'),
+        shortcutsModal: document.getElementById('shortcuts-modal'),
+        exitFocusBtn: document.getElementById('exit-focus-btn')
+      };
+
+      // Toast helper
+      let toastTimer = null;
+      function showToast(msg) {
+        els.toastMessage.textContent = msg;
+        els.toastBanner.classList.remove('hidden');
+        els.toastBanner.classList.add('flex');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          els.toastBanner.classList.add('hidden');
+          els.toastBanner.classList.remove('flex');
+        }, 2500);
+      }
+
+      // Custom Confirm Modal helper (replaces native confirm)
+      function openConfirm(title, desc, onOk) {
+        els.confirmTitle.textContent = title;
+        els.confirmDesc.textContent = desc;
+        state.confirmCallback = onOk;
+        els.confirmModal.classList.remove('hidden');
+        els.confirmModal.classList.add('flex');
+      }
+
+      function closeConfirm() {
+        state.confirmCallback = null;
+        els.confirmModal.classList.add('hidden');
+        els.confirmModal.classList.remove('flex');
+      }
+
+      // Live Clock (Dhaka / Local)
+      function updateLiveClock() {
+        const now = new Date();
+        const timeStr = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+        const dateStr = now.toLocaleDateString('en-GB', { day: '2-digit', month: 'short' });
+        els.liveClock.textContent = `${dateStr} • ${timeStr}`;
+      }
+
+      // Web Audio API Synthesized Alarm Tone (Zero external sound files)
+      function playAlarmChimeOnce(style = state.soundStyle) {
+        if (!state.soundEnabled) return;
+        try {
+          const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+          if (!AudioContextClass) return;
+          if (!state.audioCtx) {
+            state.audioCtx = new AudioContextClass();
+          }
+          if (state.audioCtx.state === 'suspended') {
+            state.audioCtx.resume();
+          }
+
+          const ctx = state.audioCtx;
+          const now = ctx.currentTime;
+
+          const notes =
+            style === 'chime'
+              ? [
+                  { freq: 587.33, start: 0, dur: 0.25 },
+                  { freq: 783.99, start: 0.2, dur: 0.25 },
+                  { freq: 987.77, start: 0.4, dur: 0.4 }
+                ]
+              : style === 'pulse'
+              ? [
+                  { freq: 920, start: 0, dur: 0.12 },
+                  { freq: 920, start: 0.18, dur: 0.12 },
+                  { freq: 920, start: 0.36, dur: 0.12 }
+                ]
+              : [
+                  { freq: 880, start: 0, dur: 0.22 },
+                  { freq: 659.25, start: 0.24, dur: 0.22 },
+                  { freq: 880, start: 0.48, dur: 0.26 }
+                ];
+
+          notes.forEach((n) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = style === 'chime' ? 'sine' : 'triangle';
+            osc.frequency.setValueAtTime(n.freq, now + n.start);
+
+            gain.gain.setValueAtTime(0.001, now + n.start);
+            gain.gain.exponentialRampToValueAtTime(0.18, now + n.start + 0.03);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + n.start + n.dur);
+
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(now + n.start);
+            osc.stop(now + n.start + n.dur + 0.02);
+          });
+        } catch (err) {
+          console.warn('Web Audio chime playback skipped:', err);
+        }
+      }
+
+      function startAlarmSoundLoop() {
+        stopAlarmSoundLoop();
+        playAlarmChimeOnce(state.soundStyle);
+        state.alarmLoopInterval = setInterval(() => {
+          playAlarmChimeOnce(state.soundStyle);
+        }, 2200);
+      }
+
+      function stopAlarmSoundLoop() {
+        if (state.alarmLoopInterval) {
+          clearInterval(state.alarmLoopInterval);
+          state.alarmLoopInterval = null;
+        }
+      }
+
+      // Persistence: Notes
+      function loadNotesFromStorage() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed) && parsed.length > 0) {
+              state.notes = parsed;
+              state.activeNoteId = parsed[0].id;
+              return;
+            }
+          }
+        } catch (err) {
+          console.error('Failed to load notes:', err);
+        }
+        state.notes = DEFAULT_NOTES;
+        state.activeNoteId = DEFAULT_NOTES[0].id;
+        saveNotesToStorage('Default workspace loaded');
+      }
+
+      function saveNotesToStorage(statusLabel = 'Saved locally') {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state.notes));
+          const now = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+          els.saveStatus.textContent = `${statusLabel} • ${now}`;
+        } catch (err) {
+          els.saveStatus.textContent = 'Storage warning (quota full)';
+          console.error('Storage error:', err);
+        }
+      }
+
+      // Persistence: Alarms
+      function loadAlarmsFromStorage() {
+        try {
+          const raw = localStorage.getItem(ALARMS_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed)) {
+              state.alarms = parsed;
+              return;
+            }
+          }
+        } catch (err) {
+          console.error('Failed to load alarms:', err);
+        }
+        state.alarms = DEFAULT_ALARMS;
+        saveAlarmsToStorage();
+      }
+
+      function saveAlarmsToStorage() {
+        try {
+          localStorage.setItem(ALARMS_KEY, JSON.stringify(state.alarms));
+        } catch (err) {
+          console.error('Alarm storage error:', err);
+        }
+        renderAlarmsList();
+        renderNoteLinkedAlarms();
+      }
+
+      function getActiveNote() {
+        return state.notes.find((n) => n.id === state.activeNoteId) || state.notes[0] || null;
+      }
+
+      // Theme initialization
+      function initTheme() {
+        const savedTheme = localStorage.getItem(THEME_KEY);
+        if (savedTheme === 'light') {
+          els.html.classList.remove('dark');
+        } else {
+          els.html.classList.add('dark');
+        }
+      }
+
+      function toggleTheme() {
+        const isDark = els.html.classList.toggle('dark');
+        localStorage.setItem(THEME_KEY, isDark ? 'dark' : 'light');
+        showToast(isDark ? 'Dark Executive Theme enabled' : 'Light Day Theme enabled');
+      }
+
+      // Switch Right Drawer Tab
+      function switchDeskTab(tabName) {
+        state.activeDeskTab = tabName;
+        document.querySelectorAll('.desk-tab-btn').forEach((btn) => {
+          const active = btn.dataset.deskTab === tabName;
+          btn.classList.toggle('bg-indigo-600', active);
+          btn.classList.toggle('text-white', active);
+          btn.classList.toggle('text-slate-600', !active);
+          btn.classList.toggle('dark:text-slate-300', !active);
+        });
+        document.querySelectorAll('.desk-tab-panel').forEach((panel) => {
+          panel.classList.toggle('hidden', panel.id !== `desk-tab-${tabName}`);
+        });
+      }
+
+      // Render Folders
+      function renderFolders() {
+        els.folderList.innerHTML = '';
+        FOLDERS.forEach((f) => {
+          const isActive = state.activeFolder === f.id;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = `flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-left font-medium transition ${
+            isActive
+              ? 'bg-indigo-600 text-white shadow-xs'
+              : 'bg-slate-100/80 dark:bg-slate-800/80 text-slate-700 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-700'
+          }`;
+          btn.innerHTML = `<span>${f.icon}</span><span class="truncate">${f.label}</span>`;
+          btn.addEventListener('click', () => {
+            state.activeFolder = f.id;
+            renderFolders();
+            renderNotesList();
+          });
+          els.folderList.appendChild(btn);
+        });
+      }
+
+      // Strip HTML to plain snippet
+      function htmlToSnippet(html) {
+        const tmp = document.createElement('div');
+        tmp.innerHTML = html || '';
+        return (tmp.textContent || tmp.innerText || '').replace(/\s+/g, ' ').trim();
+      }
+
+      // Render Notes Sidebar List
+      function renderNotesList() {
+        const q = state.searchQuery.trim().toLowerCase();
+        const filtered = state.notes
+          .filter((note) => {
+            const folderMatch = state.activeFolder === 'All' || note.folder === state.activeFolder;
+            if (!folderMatch) return false;
+            if (!q) return true;
+            const hay = `${note.title} ${note.folder} ${(note.tags || []).join(' ')} ${htmlToSnippet(note.content)}`.toLowerCase();
+            return hay.includes(q);
+          })
+          .sort((a, b) => {
+            if (a.pinned !== b.pinned) return a.pinned ? -1 : 1;
+            return b.updatedAt - a.updatedAt;
+          });
+
+        els.notesList.innerHTML = '';
+
+        if (filtered.length === 0) {
+          els.notesList.innerHTML = `
+            <div class="text-center py-8 px-3 text-xs text-slate-400">
+              No matching documents found. Create a new note or clear filters.
+            </div>
+          `;
+          return;
+        }
+
+        filtered.forEach((note) => {
+          const isSelected = note.id === state.activeNoteId;
+          const snippet = htmlToSnippet(note.content) || 'Empty document...';
+          const linkedAlarmsCount = state.alarms.filter((a) => a.noteId === note.id && a.enabled).length;
+
+          const card = document.createElement('div');
+          card.className = `group cursor-pointer p-3 rounded-xl border transition ${
+            isSelected
+              ? 'bg-indigo-50/90 dark:bg-indigo-950/50 border-indigo-500/50 shadow-2xs'
+              : 'bg-white dark:bg-slate-900 border-slate-200/70 dark:border-slate-800/80 hover:border-slate-300 dark:hover:border-slate-700'
+          }`;
+
+          const tagsHtml = (note.tags || [])
+            .slice(0, 2)
+            .map((t) => `<span class="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-[10px] text-slate-500 dark:text-slate-400">#${escapeHtml(t)}</span>`)
+            .join('');
+
+          const alarmChip =
+            linkedAlarmsCount > 0
+              ? `<span class="px-1.5 py-0.5 rounded bg-rose-500/15 text-rose-600 dark:text-rose-400 text-[10px] font-semibold">⏰ ${linkedAlarmsCount}</span>`
+              : '';
+
+          card.innerHTML = `
+            <div class="flex items-start justify-between gap-2 mb-1">
+              <h3 class="text-xs sm:text-sm font-semibold line-clamp-1 ${isSelected ? 'text-indigo-700 dark:text-indigo-300' : ''}">
+                ${note.pinned ? '<span class="text-amber-500 mr-1">★</span>' : ''}${escapeHtml(note.title || 'Untitled Note')}
+              </h3>
+              <span class="text-[10px] text-slate-400 shrink-0">${escapeHtml(note.folder)}</span>
+            </div>
+            <p class="text-xs text-slate-500 dark:text-slate-400 line-clamp-2 mb-2">${escapeHtml(snippet)}</p>
+            <div class="flex items-center justify-between gap-1">
+              <div class="flex flex-wrap items-center gap-1">${alarmChip}${tagsHtml}</div>
+              <span class="text-[10px] text-slate-400">${formatRelativeTime(note.updatedAt)}</span>
+            </div>
+          `;
+
+          card.addEventListener('click', () => {
+            selectNote(note.id);
+            if (window.innerWidth < 1024) {
+              els.leftSidebar.classList.add('-translate-x-full');
+            }
+          });
+
+          els.notesList.appendChild(card);
+        });
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function formatRelativeTime(ts) {
+        const diffSec = Math.max(1, Math.floor((Date.now() - ts) / 1000));
+        if (diffSec < 60) return 'Just now';
+        const diffMin = Math.floor(diffSec / 60);
+        if (diffMin < 60) return `${diffMin}m ago`;
+        const diffHr = Math.floor(diffMin / 60);
+        if (diffHr < 24) return `${diffHr}h ago`;
+        return new Date(ts).toLocaleDateString();
+      }
+
+      function toDatetimeLocalValue(ts) {
+        const d = new Date(ts);
+        const pad = (n) => String(n).padStart(2, '0');
+        return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+      }
+
+      // Render Alarms Linked to Active Note
+      function renderNoteLinkedAlarms() {
+        const note = getActiveNote();
+        if (!note) return;
+        const linked = state.alarms.filter((a) => a.noteId === note.id);
+        els.noteLinkedAlarmsBar.innerHTML = '';
+
+        linked.slice(0, 3).forEach((al) => {
+          const pill = document.createElement('button');
+          pill.type = 'button';
+          pill.className = `inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold border transition ${
+            al.enabled
+              ? 'bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/25 hover:bg-rose-500/20'
+              : 'bg-slate-100 dark:bg-slate-800 text-slate-400 border-slate-200 dark:border-slate-700'
+          }`;
+          const tStr = new Date(al.triggerAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+          pill.textContent = `⏰ ${tStr} • ${al.title.slice(0, 18)}${al.title.length > 18 ? '…' : ''}`;
+          pill.title = `${al.title} (${new Date(al.triggerAt).toLocaleString()})`;
+          pill.addEventListener('click', () => {
+            if (window.innerWidth < 1024) {
+              els.rightDrawer.classList.remove('translate-x-full');
+            }
+            switchDeskTab('alarms');
+          });
+          els.noteLinkedAlarmsBar.appendChild(pill);
+        });
+      }
+
+      // Render Alarms List in Desk Drawer & Top Badge
+      function renderAlarmsList() {
+        const activeCount = state.alarms.filter((a) => a.enabled).length;
+        els.activeAlarmBadge.textContent = String(activeCount);
+        els.alarmCountLabel.textContent = `${activeCount} active / ${state.alarms.length} total`;
+
+        if (state.alarms.length === 0) {
+          els.alarmsListContainer.innerHTML = `
+            <div class="p-4 rounded-2xl border border-dashed border-slate-200 dark:border-slate-800 text-center text-slate-400">
+              No alarms set yet. Select text in any note and click <strong>Alarm from Note</strong>.
+            </div>
+          `;
+          return;
+        }
+
+        const sorted = [...state.alarms].sort((a, b) => a.triggerAt - b.triggerAt);
+        els.alarmsListContainer.innerHTML = '';
+
+        sorted.forEach((alarm) => {
+          const item = document.createElement('div');
+          const isUrgent = alarm.priority === 'URGENT';
+          item.className = `p-3 rounded-2xl border transition ${
+            alarm.enabled
+              ? isUrgent
+                ? 'bg-rose-500/5 border-rose-500/30'
+                : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700'
+              : 'bg-slate-100/60 dark:bg-slate-800/40 border-slate-200/60 dark:border-slate-800 opacity-65'
+          }`;
+
+          const dtText = new Date(alarm.triggerAt).toLocaleString([], {
+            month: 'short',
+            day: 'numeric',
+            hour: '2-digit',
+            minute: '2-digit'
+          });
+
+          const badgeText =
+            alarm.priority === 'URGENT' ? '🚨 URGENT' : alarm.priority === 'HIGH' ? '⚡ HIGH' : '📌 NORMAL';
+
+          item.innerHTML = `
+            <div class="flex items-start justify-between gap-2 mb-1">
+              <span class="px-1.5 py-0.5 rounded text-[10px] font-bold ${
+                isUrgent
+                  ? 'bg-rose-500/15 text-rose-600 dark:text-rose-400'
+                  : 'bg-indigo-500/10 text-indigo-600 dark:text-indigo-400'
+              }">${badgeText}</span>
+              <div class="flex items-center gap-1.5">
+                <button type="button" class="edit-alarm-btn text-[11px] text-indigo-500 hover:underline font-medium">Edit</button>
+                <button type="button" class="del-alarm-btn text-[11px] text-rose-500 hover:underline font-medium">Delete</button>
+              </div>
+            </div>
+            <div class="font-semibold text-xs sm:text-[13px] mb-1 break-words">${escapeHtml(alarm.title)}</div>
+            <div class="flex items-center justify-between gap-2 text-[11px] text-slate-400">
+              <span class="font-mono text-slate-600 dark:text-slate-300 font-medium">🕒 ${escapeHtml(dtText)}</span>
+              <label class="inline-flex items-center gap-1 cursor-pointer">
+                <input type="checkbox" class="toggle-alarm-cb accent-rose-600 rounded" ${alarm.enabled ? 'checked' : ''} />
+                <span>${alarm.enabled ? 'On' : 'Off'}</span>
+              </label>
+            </div>
+          `;
+
+          item.querySelector('.toggle-alarm-cb').addEventListener('change', (e) => {
+            alarm.enabled = e.target.checked;
+            if (alarm.enabled) alarm.triggeredOnce = false;
+            saveAlarmsToStorage();
+            showToast(alarm.enabled ? 'Alarm enabled' : 'Alarm turned off');
+          });
+
+          item.querySelector('.edit-alarm-btn').addEventListener('click', () => {
+            openAlarmModal({ existingAlarm: alarm });
+          });
+
+          item.querySelector('.del-alarm-btn').addEventListener('click', () => {
+            state.alarms = state.alarms.filter((a) => a.id !== alarm.id);
+            saveAlarmsToStorage();
+            showToast('Alarm removed');
+          });
+
+          els.alarmsListContainer.appendChild(item);
+        });
+      }
+
+      // Open Alarm Modal pre-filled from selected text or current note
+      function openAlarmModal({ existingAlarm = null } = {}) {
+        const note = getActiveNote();
+        if (existingAlarm) {
+          state.editingAlarmId = existingAlarm.id;
+          els.alarmModalHeading.innerHTML = '<span>✏️</span><span>Edit Urgent Alarm</span>';
+          els.alarmTitleInput.value = existingAlarm.title;
+          els.alarmExcerptInput.value = existingAlarm.excerpt || '';
+          els.alarmDatetimeInput.value = toDatetimeLocalValue(existingAlarm.triggerAt);
+          els.alarmPriorityInput.value = existingAlarm.priority || 'URGENT';
+        } else {
+          state.editingAlarmId = null;
+          els.alarmModalHeading.innerHTML = '<span>⏰</span><span>Set Urgent Alarm from Note</span>';
+
+          let selectedText = '';
+          const sel = window.getSelection();
+          if (sel && sel.toString().trim().length > 0 && els.noteEditor.contains(sel.anchorNode)) {
+            selectedText = sel.toString().trim().replace(/\s+/g, ' ');
+          }
+
+          const notePlain = htmlToSnippet(note ? note.content : '');
+          const suggestedTitle =
+            selectedText.slice(0, 110) ||
+            (note && note.title && note.title !== 'Untitled Executive Note' ? note.title : '') ||
+            notePlain.slice(0, 90) ||
+            'Urgent Note Follow-Up';
+
+          els.alarmTitleInput.value = suggestedTitle;
+          els.alarmExcerptInput.value = selectedText || notePlain.slice(0, 140);
+          els.alarmDatetimeInput.value = toDatetimeLocalValue(Date.now() + 1000 * 60 * 15);
+          els.alarmPriorityInput.value = 'URGENT';
+        }
+
+        els.alarmModal.classList.remove('hidden');
+        els.alarmModal.classList.add('flex');
+        els.alarmTitleInput.focus();
+      }
+
+      function closeAlarmModal() {
+        state.editingAlarmId = null;
+        els.alarmModal.classList.add('hidden');
+        els.alarmModal.classList.remove('flex');
+      }
+
+      // Apply relative preset in Alarm Modal
+      function applyAlarmPreset(preset) {
+        const now = new Date();
+        let target = new Date(now.getTime() + 15 * 60 * 1000);
+        if (preset === '30m') target = new Date(now.getTime() + 30 * 60 * 1000);
+        else if (preset === '1h') target = new Date(now.getTime() + 60 * 60 * 1000);
+        else if (preset === 'tomorrow9') {
+          target = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 9, 0, 0);
+        }
+        els.alarmDatetimeInput.value = toDatetimeLocalValue(target.getTime());
+      }
+
+      // Trigger Urgent Alarm Overlay + Browser Notification + Web Audio
+      function triggerAlarmAlert(alarm) {
+        state.activeTriggeredAlarmId = alarm.id;
+        alarm.triggeredOnce = true;
+        saveAlarmsToStorage();
+
+        els.triggeredPriorityLabel.textContent =
+          alarm.priority === 'URGENT' ? '🚨 Urgent Alarm Triggered' : '⏰ Scheduled Reminder';
+        els.triggeredAlarmTitle.textContent = alarm.title;
+        els.triggeredAlarmTime.textContent = new Date().toLocaleTimeString([], {
+          hour: '2-digit',
+          minute: '2-digit',
+          second: '2-digit'
+        });
+        els.triggeredAlarmExcerpt.textContent =
+          alarm.excerpt || `Linked Note: ${alarm.noteTitle || 'Executive Desk Note'}`;
+
+        els.alarmTriggerOverlay.classList.remove('hidden');
+        els.alarmTriggerOverlay.classList.add('flex');
+        startAlarmSoundLoop();
+
+        if ('Notification' in window && Notification.permission === 'granted') {
+          try {
+            new Notification(`🚨 ${alarm.title}`, {
+              body: alarm.excerpt || 'Urgent reminder from Executive Desk OS'
+            });
+          } catch {
+            // Ignore notification errors in restricted contexts
+          }
+        }
+      }
+
+      function dismissTriggeredAlarm(disableAlarm = true) {
+        stopAlarmSoundLoop();
+        els.alarmTriggerOverlay.classList.add('hidden');
+        els.alarmTriggerOverlay.classList.remove('flex');
+        if (disableAlarm && state.activeTriggeredAlarmId) {
+          const al = state.alarms.find((a) => a.id === state.activeTriggeredAlarmId);
+          if (al) {
+            al.enabled = false;
+            saveAlarmsToStorage();
+          }
+        }
+        state.activeTriggeredAlarmId = null;
+      }
+
+      // Periodic Alarm Watcher (every 1 second for accurate second-level trigger)
+      function startAlarmWatcher() {
+        setInterval(() => {
+          updateLiveClock();
+          if (state.activeTriggeredAlarmId) return;
+          const nowTs = Date.now();
+          const dueAlarm = state.alarms.find(
+            (a) => a.enabled && !a.triggeredOnce && nowTs >= Number(a.triggerAt)
+          );
+          if (dueAlarm) {
+            triggerAlarmAlert(dueAlarm);
+          }
+        }, 1000);
+      }
+
+      // Command & Search Palette (Ctrl/Cmd + K)
+      function openCommandPalette() {
+        els.paletteModal.classList.remove('hidden');
+        els.paletteModal.classList.add('flex');
+        els.paletteSearchInput.value = '';
+        renderPaletteResults('');
+        els.paletteSearchInput.focus();
+      }
+
+      function closeCommandPalette() {
+        els.paletteModal.classList.add('hidden');
+        els.paletteModal.classList.remove('flex');
+      }
+
+      function renderPaletteResults(query) {
+        const q = (query || '').trim().toLowerCase();
+        els.paletteResultsList.innerHTML = '';
+
+        const quickActions = [
+          {
+            label: '⏰ Set Urgent Alarm from Current Note',
+            sub: 'Create a reminder linked to active note or selection',
+            run: () => openAlarmModal()
+          },
+          {
+            label: '📝 Create New Executive Note',
+            sub: 'Open a fresh blank note sheet',
+            run: () => createNote(null)
+          },
+          {
+            label: '📋 New Meeting Minutes (MoM) Template',
+            sub: 'Structured agenda & action checklist',
+            run: () => createNote('mom')
+          },
+          {
+            label: '🌓 Toggle Light / Dark Theme',
+            sub: 'Switch workspace contrast mode',
+            run: () => toggleTheme()
+          }
+        ].filter((act) => !q || `${act.label} ${act.sub}`.toLowerCase().includes(q));
+
+        const matchedNotes = state.notes
+          .filter((n) => !q || `${n.title} ${n.folder} ${htmlToSnippet(n.content)}`.toLowerCase().includes(q))
+          .slice(0, 6);
+
+        if (quickActions.length > 0) {
+          const sec = document.createElement('div');
+          sec.className = 'px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-400';
+          sec.textContent = 'Quick Actions';
+          els.paletteResultsList.appendChild(sec);
+
+          quickActions.forEach((act) => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'w-full text-left px-3 py-2 rounded-xl hover:bg-indigo-500/10 flex items-center justify-between gap-2 transition';
+            btn.innerHTML = `<span class="font-semibold">${escapeHtml(act.label)}</span><span class="text-[11px] text-slate-400 truncate">${escapeHtml(act.sub)}</span>`;
+            btn.addEventListener('click', () => {
+              closeCommandPalette();
+              act.run();
+            });
+            els.paletteResultsList.appendChild(btn);
+          });
+        }
+
+        if (matchedNotes.length > 0) {
+          const secN = document.createElement('div');
+          secN.className = 'px-2 py-1 mt-1 text-[10px] font-bold uppercase tracking-wider text-slate-400';
+          secN.textContent = 'Notes';
+          els.paletteResultsList.appendChild(secN);
+
+          matchedNotes.forEach((n) => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'w-full text-left px-3 py-2 rounded-xl hover:bg-indigo-500/10 flex items-center justify-between gap-2 transition';
+            btn.innerHTML = `<span class="font-medium truncate">${escapeHtml(n.title || 'Untitled Note')}</span><span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-500">${escapeHtml(n.folder)}</span>`;
+            btn.addEventListener('click', () => {
+              closeCommandPalette();
+              selectNote(n.id);
+            });
+            els.paletteResultsList.appendChild(btn);          });
+        }
+
+        if (quickActions.length === 0 && matchedNotes.length === 0) {
+          els.paletteResultsList.innerHTML = `<div class="p-6 text-center text-slate-400">No commands or notes match "${escapeHtml(query)}".</div>`;
+        }
+      }
+
+      // Load Note into Editor
+      function selectNote(noteId) {
+        state.activeNoteId = noteId;
+        const note = getActiveNote();
+        if (!note) return;
+
+        els.noteTitle.value = note.title || '';
+        els.noteFolderSelect.value = note.folder || 'General';
+        els.noteTagsInput.value = (note.tags || []).join(', ');
+        els.noteEditor.innerHTML = note.content || '';
+        els.noteFolderBadge.textContent = note.folder || 'General';
+        els.noteUpdatedMeta.textContent = `Last edited: ${new Date(note.updatedAt).toLocaleString()}`;
+
+        updatePinButton(Boolean(note.pinned));
+        syncChecklistDom();
+        updateTelemetryAndTasks();
+        renderNotesList();
+        renderNoteLinkedAlarms();
+      }
+
+      function updatePinButton(isPinned) {
+        els.pinIcon.textContent = isPinned ? '★' : '☆';
+        els.pinLabel.textContent = isPinned ? 'Pinned' : 'Pin';
+        els.pinBtn.classList.toggle('border-amber-400', isPinned);
+        els.pinBtn.classList.toggle('text-amber-600', isPinned);
+        els.pinBtn.classList.toggle('dark:text-amber-400', isPinned);
+      }
+
+      // Sync current editor fields back to note object
+      function syncCurrentNote(shouldSave = true) {
+        const note = getActiveNote();
+        if (!note) return;
+
+        note.title = els.noteTitle.value.trim() || 'Untitled Document';
+        note.folder = els.noteFolderSelect.value;
+        note.tags = els.noteTagsInput.value
+          .split(',')
+          .map((t) => t.trim())
+          .filter(Boolean);
+        note.content = els.noteEditor.innerHTML;
+        note.updatedAt = Date.now();
+
+        els.noteFolderBadge.textContent = note.folder;
+        els.noteUpdatedMeta.textContent = `Last edited: ${new Date(note.updatedAt).toLocaleString()}`;
+
+        updateTelemetryAndTasks();
+        renderNotesList();
+        if (shouldSave) {
+          saveNotesToStorage('Auto-saved');
+        }
+      }
+
+      // Checklist interactivity inside editor
+      function syncChecklistDom() {
+        const items = els.noteEditor.querySelectorAll('.todo-item');
+        items.forEach((item) => {
+          const cb = item.querySelector('.todo-checkbox');
+          const txt = item.querySelector('.todo-text');
+          if (!cb || !txt) return;
+          const isChecked = cb.checked || item.getAttribute('data-checked') === 'true';
+          cb.checked = isChecked;
+          item.setAttribute('data-checked', isChecked ? 'true' : 'false');
+          txt.classList.toggle('completed', isChecked);
+        });
+      }
+
+      // Live Telemetry & Extracted Tasks Panel
+      function updateTelemetryAndTasks() {
+        const plainText = (els.noteEditor.innerText || '').trim();
+        const words = plainText ? plainText.split(/\s+/).filter(Boolean).length : 0;
+        const chars = plainText.length;
+        const readMins = Math.max(1, Math.ceil(words / 200));
+
+        const todoEls = Array.from(els.noteEditor.querySelectorAll('.todo-item'));
+        const totalTasks = todoEls.length;
+        const doneTasks = todoEls.filter((el) => {
+          const cb = el.querySelector('.todo-checkbox');
+          return cb ? cb.checked : el.getAttribute('data-checked') === 'true';
+        }).length;
+
+        els.statWords.textContent = `${words} ${words === 1 ? 'word' : 'words'}`;
+        els.statChars.textContent = `${chars} chars`;
+        els.statReadtime.textContent = `~${readMins} min read`;
+        els.statTasks.textContent = `${doneTasks}/${totalTasks} tasks done`;
+        els.extractedCountBadge.textContent = `${totalTasks} ${totalTasks === 1 ? 'item' : 'items'}`;
+
+        if (totalTasks === 0) {
+          els.extractedTasksList.innerHTML = `<p class="text-slate-400 italic">No checklist tasks in this note. Click "☑ Task" in the toolbar to add action items.</p>`;
+          return;
+        }
+
+        els.extractedTasksList.innerHTML = '';
+        todoEls.forEach((el, idx) => {
+          const cb = el.querySelector('.todo-checkbox');
+          const txtEl = el.querySelector('.todo-text');
+          const label = (txtEl ? txtEl.textContent : el.textContent).trim() || `Action item #${idx + 1}`;
+          const checked = cb ? cb.checked : false;
+
+          const row = document.createElement('button');
+          row.type = 'button';
+          row.className = `w-full flex items-start gap-2 text-left p-2 rounded-xl border transition ${
+            checked
+              ? 'bg-emerald-500/5 border-emerald-500/20 text-slate-400 line-through'
+              : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 hover:border-indigo-400'
+          }`;
+          row.innerHTML = `
+            <span class="mt-0.5 text-xs font-bold ${checked ? 'text-emerald-500' : 'text-indigo-500'}">${checked ? '✓' : '○'}</span>
+            <span class="flex-1 break-words">${escapeHtml(label)}</span>
+          `;
+
+          row.addEventListener('click', () => {
+            if (cb) {
+              cb.checked = !cb.checked;
+              el.setAttribute('data-checked', cb.checked ? 'true' : 'false');
+              if (txtEl) txtEl.classList.toggle('completed', cb.checked);
+              syncCurrentNote(true);
+            }
+          });
+
+          els.extractedTasksList.appendChild(row);
+        });
+      }
+
+      // Insert HTML snippet at current caret or end of editor
+      function insertHtmlAtCursor(htmlSnippet) {
+        els.noteEditor.focus();
+        const sel = window.getSelection();
+        if (sel && sel.rangeCount > 0 && els.noteEditor.contains(sel.anchorNode)) {
+          const range = sel.getRangeAt(0);
+          range.deleteContents();
+          const temp = document.createElement('div');
+          temp.innerHTML = htmlSnippet;
+          const frag = document.createDocumentFragment();
+          let lastNode = null;
+          while (temp.firstChild) {
+            lastNode = frag.appendChild(temp.firstChild);
+          }
+          range.insertNode(frag);
+          if (lastNode) {
+            range.setStartAfter(lastNode);
+            range.collapse(true);
+            sel.removeAllRanges();
+            sel.addRange(range);
+          }
+        } else {
+          els.noteEditor.insertAdjacentHTML('beforeend', htmlSnippet);
+        }
+        syncChecklistDom();
+        syncCurrentNote(true);
+      }
+
+      // Create New Note or Template
+      function createNote(templateType = null) {
+        const id = 'note-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6);
+        const todayStr = new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
+
+        let newNote = {
+          id,
+          title: 'Untitled Executive Note',
+          folder: state.activeFolder === 'All' ? 'General' : state.activeFolder,
+          tags: ['Draft'],
+          pinned: false,
+          updatedAt: Date.now(),
+          content: '<p></p>'
+        };
+
+        if (templateType === 'mom') {
+          newNote = {
+            ...newNote,
+            title: `Meeting Minutes — ${todayStr}`,
+            folder: 'Meetings',
+            tags: ['MoM', 'Action-Plan'],
+            content: `
+              <div class="office-callout"><strong>Date:</strong> ${todayStr} &nbsp;|&nbsp; <strong>Attendees:</strong> [Add Names]</div>
+              <h2>Agenda &amp; Discussion</h2>
+              <ul><li>Item 1: [Topic]</li><li>Item 2: [Topic]</li></ul>
+              <h2>Action Items</h2>
+              <div class="todo-item" data-checked="false"><input type="checkbox" class="todo-checkbox" /><span class="todo-text">Assign next step &amp; deadline</span></div>
+            `
+          };
+        } else if (templateType === 'memo') {
+          newNote = {
+            ...newNote,
+            title: `Office Memo — ${todayStr}`,
+            folder: 'Memos',
+            tags: ['Memo', 'Official'],
+            content: `
+              <p><strong>Ref:</strong> MEMO/${new Date().getFullYear()}/01 &nbsp;|&nbsp; <strong>Date:</strong> ${todayStr}</p>
+              <p><strong>To:</strong> [Recipient / Department]<br /><strong>Subject:</strong> [Subject Line]</p>
+              <p>Please be advised of the following operational update:</p>
+              <p>[Write official note body here...]</p>
+            `
+          };
+        } else if (templateType === 'expense') {
+          newNote = {
+            ...newNote,
+            title: `Expense & Cost Sheet — ${todayStr}`,
+            folder: 'Finance',
+            tags: ['Finance', 'Expense'],
+            content: `
+              <table>
+                <thead><tr><th>Description</th><th>Qty</th><th>Unit Cost</th><th>Total</th></tr></thead>
+                <tbody><tr><td>Office Supply / Service</td><td>1</td><td>৳0</td><td>৳0</td></tr></tbody>
+              </table>
+              <div class="todo-item" data-checked="false"><input type="checkbox" class="todo-checkbox" /><span class="todo-text">Attach receipt &amp; submit for approval</span></div>
+            `
+          };
+        }
+
+        state.notes.unshift(newNote);
+        saveNotesToStorage('Created new note');
+        selectNote(newNote.id);
+        els.noteTitle.focus();
+        els.noteTitle.select();
+        showToast(templateType ? `${templateType.toUpperCase()} template created` : 'New note created');
+      }
+
+      // Safe Math Evaluator for Office Calculator
+      function formatCalculatedNumber(num) {
+        if (!Number.isFinite(num)) return 'Error';
+        const rounded = Math.round(num * 100) / 100;
+        const mode = state.currencyMode;
+        if (mode === 'BDT') {
+          return '৳' + rounded.toLocaleString('en-IN', { maximumFractionDigits: 2 });
+        }
+        if (mode === 'USD') {
+          return '$' + rounded.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        }
+        return rounded.toLocaleString('en-US', { maximumFractionDigits: 4 });
+      }
+
+      function evaluateCalculator() {
+        const raw = (els.calcInput.value || '').trim();
+        if (!raw) {
+          els.calcResult.textContent = formatCalculatedNumber(0);
+          return;
+        }
+        const sanitized = raw.replace(/[^0-9+\-*/().%\s]/g, '');
+        if (!sanitized) {
+          els.calcResult.textContent = 'Invalid';
+          return;
+        }
+        try {
+          const val = Function('"use strict"; return (' + sanitized + ')')();
+          els.calcResult.textContent = formatCalculatedNumber(Number(val));
+        } catch {
+          els.calcResult.textContent = 'Check expression';
+        }
+      }
+
+      // Download File Helper
+      function downloadFile(filename, content, mimeType) {
+        const blob = new Blob([content], { type: mimeType });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      }
+
+      function htmlToMarkdown(title, html) {
+        const tmp = document.createElement('div');
+        tmp.innerHTML = html;
+        let md = `# ${title}\n\n`;
+        tmp.childNodes.forEach((node) => {
+          if (node.nodeType === 3) {
+            const t = node.textContent.trim();
+            if (t) md += t + '\n\n';
+          } else if (node.nodeType === 1) {
+            const tag = node.tagName;
+            const txt = node.innerText.trim();
+            if (tag === 'H1') md += `# ${txt}\n\n`;
+            else if (tag === 'H2') md += `## ${txt}\n\n`;
+            else if (tag === 'H3') md += `### ${txt}\n\n`;
+            else if (node.classList.contains('todo-item')) {
+              const checked = node.getAttribute('data-checked') === 'true' || node.querySelector('input')?.checked;
+              md += `- [${checked ? 'x' : ' '}] ${txt}\n`;
+            } else if (tag === 'UL' || tag === 'OL') {
+              Array.from(node.children).forEach((li, i) => {
+                md += `${tag === 'OL' ? `${i + 1}.` : '-'} ${li.innerText.trim()}\n`;
+              });
+              md += '\n';
+            } else if (txt) {
+              md += `${txt}\n\n`;
+            }
+          }
+        });
+        return md.trim() + '\n';
+      }
+
+      // Bind All Event Listeners
+      function bindEvents() {
+        // Editor live typing
+        els.noteEditor.addEventListener('input', () => {
+          syncChecklistDom();
+          syncCurrentNote(true);
+        });
+
+        els.noteEditor.addEventListener('change', (e) => {
+          if (e.target.classList.contains('todo-checkbox')) {
+            const parent = e.target.closest('.todo-item');
+            if (parent) {
+              parent.setAttribute('data-checked', e.target.checked ? 'true' : 'false');
+            }
+            syncChecklistDom();
+            syncCurrentNote(true);
+          }
+        });
+
+        els.noteTitle.addEventListener('input', () => syncCurrentNote(true));
+        els.noteFolderSelect.addEventListener('change', () => syncCurrentNote(true));
+        els.noteTagsInput.addEventListener('input', () => syncCurrentNote(true));
+
+        // Alarm triggers from note & top bar
+        document.getElementById('quick-alarm-top-btn').addEventListener('click', () => openAlarmModal());
+        document.getElementById('set-alarm-from-selection-btn').addEventListener('click', () => openAlarmModal());
+        document.getElementById('open-alarm-modal-from-tab-btn').addEventListener('click', () => openAlarmModal());
+        document.getElementById('close-alarm-modal-btn').addEventListener('click', closeAlarmModal);
+        document.getElementById('cancel-alarm-modal-btn').addEventListener('click', closeAlarmModal);
+
+        document.querySelectorAll('.alarm-preset-btn').forEach((btn) => {
+          btn.addEventListener('click', () => applyAlarmPreset(btn.dataset.preset));
+        });
+
+        els.alarmForm.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const titleVal = els.alarmTitleInput.value.trim();
+          const excerptVal = els.alarmExcerptInput.value.trim();
+          const dtVal = new Date(els.alarmDatetimeInput.value).getTime();
+          const priorityVal = els.alarmPriorityInput.value;
+          const activeNote = getActiveNote();
+
+          if (!titleVal || Number.isNaN(dtVal)) {
+            showToast('Please enter a valid alarm title and time');
+            return;
+          }
+
+          if (state.editingAlarmId) {
+            const existing = state.alarms.find((a) => a.id === state.editingAlarmId);
+            if (existing) {
+              existing.title = titleVal;
+              existing.excerpt = excerptVal;
+              existing.triggerAt = dtVal;
+              existing.priority = priorityVal;
+              existing.enabled = true;
+              existing.triggeredOnce = false;
+            }
+            showToast('Urgent alarm updated');
+          } else {
+            state.alarms.unshift({
+              id: 'alarm-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+              noteId: activeNote ? activeNote.id : null,
+              noteTitle: activeNote ? activeNote.title : 'Executive Note',
+              title: titleVal,
+              excerpt: excerptVal,
+              triggerAt: dtVal,
+              priority: priorityVal,
+              enabled: true,
+              triggeredOnce: false
+            });
+            showToast('⏰ Urgent alarm set from note');
+          }
+
+          saveAlarmsToStorage();
+          closeAlarmModal();
+          if (window.innerWidth < 1024) {
+            els.rightDrawer.classList.remove('translate-x-full');
+          }
+          switchDeskTab('alarms');
+        });
+
+        // Sound & Notification controls
+        els.alarmSoundEnabled.addEventListener('change', (e) => {
+          state.soundEnabled = e.target.checked;
+          showToast(state.soundEnabled ? 'Alarm sound enabled' : 'Alarm sound muted');
+        });
+
+        els.alarmToneStyle.addEventListener('change', (e) => {
+          state.soundStyle = e.target.value;
+          playAlarmChimeOnce(state.soundStyle);
+        });
+
+        document.getElementById('test-sound-btn').addEventListener('click', () => {
+          const prev = state.soundEnabled;
+          state.soundEnabled = true;
+          playAlarmChimeOnce(state.soundStyle);
+          state.soundEnabled = prev;
+          showToast('Playing synthesized alarm chime');
+        });
+
+        document.getElementById('request-notif-btn').addEventListener('click', async () => {
+          if (!('Notification' in window)) {
+            showToast('Browser notifications unsupported here; in-app alerts always work');
+            return;
+          }
+          if (Notification.permission === 'granted') {
+            showToast('Browser notifications already enabled');
+            return;
+          }
+          const perm = await Notification.requestPermission();
+          showToast(perm === 'granted' ? 'Browser notifications enabled' : 'Using in-app urgent alert overlay');
+        });
+
+        // Triggered Alarm Overlay actions (Snooze, Open Note, Dismiss)
+        document.querySelectorAll('.snooze-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const mins = Number(btn.dataset.snooze || 5);
+            const al = state.alarms.find((a) => a.id === state.activeTriggeredAlarmId);
+            stopAlarmSoundLoop();
+            els.alarmTriggerOverlay.classList.add('hidden');
+            els.alarmTriggerOverlay.classList.remove('flex');
+            if (al) {
+              al.triggerAt = Date.now() + mins * 60 * 1000;
+              al.enabled = true;
+              al.triggeredOnce = false;
+              saveAlarmsToStorage();
+            }
+            state.activeTriggeredAlarmId = null;
+            showToast(`Snoozed for +${mins} minutes`);
+          });
+        });
+
+        document.getElementById('open-linked-note-btn').addEventListener('click', () => {
+          const al = state.alarms.find((a) => a.id === state.activeTriggeredAlarmId);
+          dismissTriggeredAlarm(false);
+          if (al && al.noteId && state.notes.some((n) => n.id === al.noteId)) {
+            selectNote(al.noteId);
+            showToast('Opened linked note');
+          }
+        });
+
+        document.getElementById('dismiss-alarm-btn').addEventListener('click', () => {
+          dismissTriggeredAlarm(true);
+          showToast('Alarm dismissed');
+        });
+
+        // Desk tabs
+        document.querySelectorAll('.desk-tab-btn').forEach((btn) => {
+          btn.addEventListener('click', () => switchDeskTab(btn.dataset.deskTab));
+        });
+
+        // Command Palette
+        document.getElementById('open-palette-btn').addEventListener('click', openCommandPalette);
+        document.getElementById('close-palette-btn').addEventListener('click', closeCommandPalette);
+        els.paletteSearchInput.addEventListener('input', (e) => renderPaletteResults(e.target.value));
+
+        // Pin note
+        els.pinBtn.addEventListener('click', () => {
+          const note = getActiveNote();
+          if (!note) return;
+          note.pinned = !note.pinned;
+          updatePinButton(note.pinned);
+          saveNotesToStorage(note.pinned ? 'Pinned note' : 'Unpinned note');
+          renderNotesList();
+          showToast(note.pinned ? 'Pinned to top' : 'Unpinned note');
+        });
+
+        // New note & templates
+        document.getElementById('new-note-btn').addEventListener('click', () => createNote(null));
+        document.querySelectorAll('.template-btn').forEach((btn) => {
+          btn.addEventListener('click', () => createNote(btn.dataset.template));
+        });
+
+        // Delete current note
+        document.getElementById('delete-note-btn').addEventListener('click', () => {
+          if (state.notes.length <= 1) {
+            showToast('At least one note must remain in workspace');
+            return;
+          }
+          const current = getActiveNote();
+          if (!current) return;
+          openConfirm(
+            'Delete Document?',
+            `"${current.title}" will be permanently removed from local storage.`,
+            () => {
+              state.notes = state.notes.filter((n) => n.id !== current.id);
+              state.activeNoteId = state.notes[0].id;
+              saveNotesToStorage('Deleted note');
+              selectNote(state.activeNoteId);
+              showToast('Note deleted');
+            }
+          );
+        });
+
+        // Search inputs
+        const handleSearch = (val) => {
+          state.searchQuery = val;
+          els.globalSearch.value = val;
+          els.mobileSearch.value = val;
+          renderNotesList();
+        };
+        els.globalSearch.addEventListener('input', (e) => handleSearch(e.target.value));
+        els.mobileSearch.addEventListener('input', (e) => handleSearch(e.target.value));
+
+        // Formatting commands
+        document.querySelectorAll('.fmt-btn[data-cmd]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            els.noteEditor.focus();
+            document.execCommand(btn.dataset.cmd, false, null);
+            syncCurrentNote(true);
+          });
+        });
+
+        document.querySelectorAll('.fmt-btn[data-block]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            els.noteEditor.focus();
+            document.execCommand('formatBlock', false, btn.dataset.block);
+            syncCurrentNote(true);
+          });
+        });
+
+        document.getElementById('highlight-btn').addEventListener('click', () => {
+          els.noteEditor.focus();
+          document.execCommand('hiliteColor', false, '#fef08a');
+          syncCurrentNote(true);
+        });
+
+        document.getElementById('insert-todo-btn').addEventListener('click', () => {
+          insertHtmlAtCursor(`
+            <div class="todo-item" data-checked="false">
+              <input type="checkbox" class="todo-checkbox" />
+              <span class="todo-text">New action item...</span>
+            </div>
+          `);
+        });
+
+        document.getElementById('insert-callout-btn').addEventListener('click', () => {
+          insertHtmlAtCursor(`
+            <div class="office-callout">
+              <strong>Executive Note:</strong> Key highlight or policy remark goes here.
+            </div>
+          `);
+        });
+
+        document.getElementById('insert-formula-btn').addEventListener('click', () => {
+          insertHtmlAtCursor(`
+            <div class="formula-block">// Formula / Reference Code
+Net_Amount = Gross_Amount - Discount + Tax;</div>
+          `);
+        });
+
+        document.getElementById('insert-table-btn').addEventListener('click', () => {
+          insertHtmlAtCursor(`
+            <table>
+              <thead><tr><th>Item</th><th>Owner</th><th>Amount / Notes</th></tr></thead>
+              <tbody><tr><td>Entry 1</td><td>Team Member</td><td>৳0</td></tr></tbody>
+            </table>
+          `);
+        });
+
+        document.getElementById('insert-date-btn').addEventListener('click', () => {
+          const stamp = new Date().toLocaleString();
+          insertHtmlAtCursor(`<span>[${escapeHtml(stamp)}] </span>`);
+        });
+
+        // Sign-off blocks
+        document.querySelectorAll('.signoff-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            if (btn.dataset.signoff === 'approval') {
+              insertHtmlAtCursor(`
+                <div class="office-callout">
+                  <strong>Approval Sign-Off:</strong><br />
+                  Prepared By: _____________________ &nbsp;&nbsp; Approved By: _____________________<br />
+                  Date: ${new Date().toLocaleDateString()}
+                </div>
+              `);
+            } else {
+              insertHtmlAtCursor(`
+                <div class="office-callout">
+                  <strong>CONFIDENTIAL — INTERNAL OFFICE USE ONLY:</strong> Do not distribute outside authorized personnel.
+                </div>
+              `);
+            }
+            showToast('Inserted executive block');
+          });
+        });
+
+        // Calculator events
+        els.calcInput.addEventListener('input', evaluateCalculator);
+        els.currencySelect.addEventListener('change', (e) => {
+          state.currencyMode = e.target.value;
+          evaluateCalculator();
+        });
+
+        document.querySelectorAll('.calc-key').forEach((key) => {
+          key.addEventListener('click', () => {
+            const k = key.dataset.calc;
+            if (k === 'C') {
+              els.calcInput.value = '';
+            } else if (k === 'BACK') {
+              els.calcInput.value = els.calcInput.value.slice(0, -1);
+            } else {
+              els.calcInput.value += k;
+            }
+            evaluateCalculator();
+          });
+        });
+
+        document.getElementById('insert-calc-btn').addEventListener('click', () => {
+          const formatted = els.calcResult.textContent;
+          const expr = els.calcInput.value.trim();
+          const textToInsert = expr ? `<span>${escapeHtml(expr)} = <strong>${escapeHtml(formatted)}</strong></span>` : `<strong>${escapeHtml(formatted)}</strong>`;
+          insertHtmlAtCursor(textToInsert);
+          showToast('Inserted calculation result');
+        });
+
+        // Export & Print
+        document.getElementById('export-md-btn').addEventListener('click', () => {
+          const note = getActiveNote();
+          if (!note) return;
+          const slug = (note.title || 'note').toLowerCase().replace(/[^a-z0-9]+/g, '-');
+          downloadFile(`${slug}.md`, htmlToMarkdown(note.title, note.content), 'text/markdown;charset=utf-8');
+          showToast('Exported Markdown (.md)');
+        });
+
+        document.getElementById('export-txt-btn').addEventListener('click', () => {
+          const note = getActiveNote();
+          if (!note) return;
+          const slug = (note.title || 'note').toLowerCase().replace(/[^a-z0-9]+/g, '-');
+          const plain = `${note.title}\n${'='.repeat(note.title.length)}\n\n${htmlToSnippet(note.content)}\n`;
+          downloadFile(`${slug}.txt`, plain, 'text/plain;charset=utf-8');
+          showToast('Exported Plain Text (.txt)');
+        });
+
+        document.getElementById('export-html-btn').addEventListener('click', () => {
+          const note = getActiveNote();
+          if (!note) return;
+          const slug = (note.title || 'note').toLowerCase().replace(/[^a-z0-9]+/g, '-');
+          const docHtml = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${escapeHtml(note.title)}</title><style>body{font-family:Inter,sans-serif;max-width:780px;margin:40px auto;padding:0 20px;line-height:1.65;color:#1e293b}table{width:100%;border-collapse:collapse}th,td{border:1px solid #cbd5e1;padding:8px;text-align:left}</style></head><body><h1>${escapeHtml(note.title)}</h1>${note.content}</body></html>`;
+          downloadFile(`${slug}.html`, docHtml, 'text/html;charset=utf-8');
+          showToast('Exported HTML document (.html)');
+        });
+
+        document.getElementById('print-note-btn').addEventListener('click', () => {
+          window.print();
+        });
+
+        // JSON Backup & Restore (includes notes + alarms)
+        document.getElementById('backup-json-btn').addEventListener('click', () => {
+          const payload = JSON.stringify(
+            { exportedAt: new Date().toISOString(), notes: state.notes, alarms: state.alarms },
+            null,
+            2
+          );
+          downloadFile(`executive-desk-backup-${Date.now()}.json`, payload, 'application/json');
+          showToast('Workspace & alarms JSON backup downloaded');
+        });
+
+        document.getElementById('restore-json-input').addEventListener('change', (e) => {
+          const file = e.target.files && e.target.files[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = (ev) => {
+            try {
+              const parsed = JSON.parse(String(ev.target.result || ''));
+              const importedNotes = Array.isArray(parsed) ? parsed : parsed.notes;
+              const importedAlarms = Array.isArray(parsed.alarms) ? parsed.alarms : state.alarms;
+              if (!Array.isArray(importedNotes) || importedNotes.length === 0) {
+                showToast('Invalid backup file format');
+                return;
+              }
+              openConfirm(
+                'Restore Workspace Backup?',
+                `Replace current workspace with ${importedNotes.length} notes from "${file.name}"?`,
+                () => {
+                  state.notes = importedNotes;
+                  state.alarms = importedAlarms;
+                  state.activeNoteId = importedNotes[0].id;
+                  saveNotesToStorage('Restored from backup');
+                  saveAlarmsToStorage();
+                  selectNote(state.activeNoteId);
+                  showToast('Workspace restored successfully');
+                }
+              );
+            } catch {
+              showToast('Could not parse JSON backup');
+            }
+          };
+          reader.readAsText(file);
+          e.target.value = '';
+        });
+
+        // Sidebars & Focus Mode & Theme & Modals
+        document.getElementById('toggle-sidebar-btn').addEventListener('click', () => {
+          els.leftSidebar.classList.toggle('-translate-x-full');
+        });
+
+        document.getElementById('toggle-tools-btn').addEventListener('click', () => {
+          els.rightDrawer.classList.toggle('translate-x-full');
+        });
+
+        document.getElementById('close-tools-mobile-btn').addEventListener('click', () => {
+          els.rightDrawer.classList.add('translate-x-full');
+        });
+
+        const setFocusMode = (enabled) => {
+          document.body.classList.toggle('focus-mode', enabled);
+          els.exitFocusBtn.classList.toggle('hidden', !enabled);
+          els.exitFocusBtn.classList.toggle('flex', enabled);
+          showToast(enabled ? 'Focus Mode active (Press ESC to exit)' : 'Exited Focus Mode');
+        };
+
+        document.getElementById('focus-mode-btn').addEventListener('click', () => {
+          setFocusMode(!document.body.classList.contains('focus-mode'));
+        });
+        els.exitFocusBtn.addEventListener('click', () => setFocusMode(false));
+
+        document.getElementById('theme-toggle-btn').addEventListener('click', toggleTheme);
+
+        document.getElementById('shortcuts-btn').addEventListener('click', () => {
+          els.shortcutsModal.classList.remove('hidden');
+          els.shortcutsModal.classList.add('flex');
+        });
+        document.getElementById('close-shortcuts-btn').addEventListener('click', () => {
+          els.shortcutsModal.classList.add('hidden');
+          els.shortcutsModal.classList.remove('flex');
+        });
+
+        els.confirmCancelBtn.addEventListener('click', closeConfirm);
+        els.confirmOkBtn.addEventListener('click', () => {
+          const cb = state.confirmCallback;
+          closeConfirm();
+          if (typeof cb === 'function') cb();
+        });
+
+        // Keyboard shortcuts
+        document.addEventListener('keydown', (e) => {
+          if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+            e.preventDefault();
+            openCommandPalette();
+            return;
+          }
+          if (e.key === 'Escape') {
+            closeConfirm();
+            closeAlarmModal();
+            closeCommandPalette();
+            els.shortcutsModal.classList.add('hidden');
+            els.shortcutsModal.classList.remove('flex');
+            if (document.body.classList.contains('focus-mode')) {
+              setFocusMode(false);
+            }
+          } else if (e.altKey && e.key.toLowerCase() === 'n') {
+            e.preventDefault();
+            createNote(null);
+          } else if (e.altKey && e.key.toLowerCase() === 'f') {
+            e.preventDefault();
+            setFocusMode(!document.body.classList.contains('focus-mode'));
+          } else if (
+            e.key === '?' &&
+            document.activeElement !== els.noteEditor &&
+            document.activeElement.tagName !== 'INPUT' &&
+            document.activeElement.tagName !== 'TEXTAREA'
+          ) {
+            e.preventDefault();
+            els.shortcutsModal.classList.remove('hidden');
+            els.shortcutsModal.classList.add('flex');
+          }
+        });
+      }
+
+      // Initialize responsive drawer classes on load
+      function initResponsiveLayout() {
+        if (window.innerWidth < 1024) {
+          els.leftSidebar.classList.add('-translate-x-full');
+          els.rightDrawer.classList.add('translate-x-full');
+        } else {
+          els.leftSidebar.classList.remove('-translate-x-full');
+          els.rightDrawer.classList.remove('-translate-x-full');
+        }
+      }
+
+      // Boot application
+      initTheme();
+      initResponsiveLayout();
+      updateLiveClock();
+      loadNotesFromStorage();
+      loadAlarmsFromStorage();
+      renderFolders();
+      selectNote(state.activeNoteId);
+      renderAlarmsList();
+      evaluateCalculator();
+      bindEvents();
+      startAlarmWatcher();
+    })();
+  </script>
+</body></html>
