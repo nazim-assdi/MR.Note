@@ -499,7 +499,7 @@
   function addFolder(){ const name=prompt('Name your new folder:'); if(!name) return; const clean=name.trim().slice(0,40); if(!clean) return; if(state.folders.some(f=>f.toLowerCase()===clean.toLowerCase())) return toast('That folder already exists'); state.folders.push(clean); switchFolder(clean); toast('Folder created'); }
   function runFormat(command,value=null){ els.body.focus(); if(command==='formatBlock') document.execCommand('formatBlock',false,value); else document.execCommand(command,false,value); saveCurrentInputs(); }
   function insertDivider(){ els.body.focus(); document.execCommand('insertHorizontalRule'); saveCurrentInputs(); }
-  function insertLink(){ const url=prompt('Enter a web address or email link:'); if(!url) return; let safe; try{ safe=new URL(url,location.href); }catch{return toast('That link is not valid');} if(!['http:','https:','mailto:'].includes(safe.protocol)) return toast('Only web and email links are allowed'); document.execCommand('createLink',false,safe.href); saveCurrentInputs(); }
+  function insertLink(){ const entered=prompt('Enter a web address or email link:'); if(!entered) return; const url=entered.trim(); let safe; try{ safe=new URL(/^[a-z][a-z0-9+.-]*:/i.test(url)?url:`https://${url}`); }catch{return toast('That link is not valid');} if(!['http:','https:','mailto:'].includes(safe.protocol)) return toast('Only web and email links are allowed'); document.execCommand('createLink',false,safe.href); saveCurrentInputs(); }
   function downloadFile(filename,content,type){ const blob=new Blob([content],{type}); const url=URL.createObjectURL(blob), a=document.createElement('a'); a.href=url; a.download=filename; a.click(); setTimeout(()=>URL.revokeObjectURL(url),1000); }
   function toMarkdown(html){
     const root=document.createElement('div'); root.innerHTML=cleanHTML(html);
@@ -520,7 +520,7 @@
     }catch(e){ toast('Could not read that backup file'); }
   }
   function updateSearch(){ state.query=els.search.value; renderNoteList(); }
-  function setTheme(theme){ document.documentElement.dataset.theme=theme; document.querySelector('meta[name="theme-color"]').content=theme==='dark'?'#111827':'#fbfcff'; localStorage.setItem(THEME_KEY,theme); $('theme-icon').innerHTML=theme==='dark'?'<path d="M20.2 15.3A8.3 8.3 0 0 1 8.7 3.8a8.4 8.4 0 1 0 11.5 11.5Z"/>':'<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/>'; }
+  function setTheme(theme){ document.documentElement.dataset.theme=theme; document.querySelector('meta[name="theme-color"]').content=theme==='dark'?'#111827':'#fbfcff'; try{localStorage.setItem(THEME_KEY,theme);}catch{} $('theme-icon').innerHTML=theme==='dark'?'<path d="M20.2 15.3A8.3 8.3 0 0 1 8.7 3.8a8.4 8.4 0 1 0 11.5 11.5Z"/>':'<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/>'; }
   function toggleFocus(){ state.focus=!state.focus; els.app.classList.toggle('focus-mode',state.focus); toast(state.focus?'Focus mode enabled':'Focus mode disabled'); }
   function bind(){
     $('new-note-btn').addEventListener('click',makeNote); $('empty-new-btn').addEventListener('click',makeNote);
