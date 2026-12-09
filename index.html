@@ -29,6 +29,7 @@
       --editor: #1c2940; --editor-muted: #8997ad;
     }
     * { box-sizing: border-box; }
+    [hidden] { display:none !important; }
     html, body { height: 100%; margin: 0; }
     body { background: var(--bg); color: var(--text); overflow: hidden; }
     button, input, select { font: inherit; }
@@ -187,6 +188,90 @@
       .format-select { flex:0 0 92px; }
       .note-details { gap:8px; }
     }
+
+    .live-clock { display:flex; flex-direction:column; align-items:flex-end; gap:2px; min-width:106px; padding:0 10px; border-left:1px solid var(--border); border-right:1px solid var(--border); }
+    .live-clock strong { font:700 13px ui-monospace,SFMono-Regular,Consolas,monospace; letter-spacing:-.03em; }
+    .live-clock span { color:var(--muted-2); font-size:9px; white-space:nowrap; }
+    .google-btn { height:36px; display:inline-flex; align-items:center; gap:8px; padding:0 11px; border:1px solid var(--border-strong); border-radius:10px; background:var(--surface); color:var(--text); font-size:10px; font-weight:650; white-space:nowrap; }
+    .google-btn:hover { border-color:var(--accent); background:var(--surface-2); }
+    .google-btn .google-dot { width:8px; height:8px; border-radius:50%; background:#8b98ac; }
+    .google-btn.connected .google-dot { background:var(--green); box-shadow:0 0 9px color-mix(in srgb,var(--green) 60%,transparent); }
+    .tools-btn { height:36px; padding:0 11px; }
+    .storage-row .storage-pill.syncing { color:#e6b86f; }
+    .storage-row .storage-pill.offline { color:var(--muted-2); }
+    .editor-actions #remind-note-btn { color:#e6b86f; }
+    .reminder-strip { display:flex; align-items:center; gap:8px; margin:0 0 18px; padding:9px 11px; border:1px solid var(--border); border-radius:9px; background:var(--surface); color:var(--muted); font-size:10px; }
+    .reminder-strip strong { color:var(--text); font-weight:650; }
+    .modal-backdrop { position:fixed; inset:0; z-index:40; display:none; align-items:center; justify-content:center; padding:18px; background:rgba(2,6,23,.68); backdrop-filter:blur(9px); }
+    .modal-backdrop.show { display:flex; }
+    .app-modal { width:min(680px,100%); max-height:min(780px,92vh); overflow:auto; border:1px solid var(--border-strong); border-radius:18px; background:var(--surface); color:var(--text); box-shadow:var(--shadow); }
+    .modal-head { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:17px 19px; border-bottom:1px solid var(--border); }
+    .modal-head h2 { margin:0; font-size:15px; letter-spacing:-.025em; }
+    .modal-head p { margin:4px 0 0; color:var(--muted-2); font-size:10px; }
+    .modal-close { width:30px;height:30px; border:1px solid var(--border); border-radius:8px; background:var(--surface-2); color:var(--muted); }
+    .modal-body { padding:17px 19px 20px; }
+    .tool-tabs { display:flex; gap:5px; padding:5px; border:1px solid var(--border); border-radius:11px; background:var(--surface-2); }
+    .tool-tab { flex:1; min-height:33px; border:0; border-radius:8px; background:transparent; color:var(--muted); font-size:10px; font-weight:650; }
+    .tool-tab.active { background:var(--surface); color:var(--accent); box-shadow:0 1px 4px rgba(0,0,0,.12); }
+    .tool-pane { display:none; padding-top:16px; }
+    .tool-pane.active { display:block; }
+    .calc-shell { width:min(330px,100%); margin:0 auto; padding:14px; border:1px solid var(--border); border-radius:15px; background:var(--surface-2); }
+    .calc-caption { display:flex; justify-content:space-between; color:var(--muted-2); font-size:9px; margin-bottom:8px; }
+    .calc-display { width:100%; height:54px; padding:0 12px; border:1px solid var(--border-strong); border-radius:10px; background:var(--surface); color:var(--text); text-align:right; font:600 22px ui-monospace,monospace; outline:none; }
+    .calc-result { min-height:24px; padding:7px 5px 10px; text-align:right; color:var(--accent); font:600 13px ui-monospace,monospace; }
+    .calc-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:6px; }
+    .calc-key { height:43px; border:1px solid var(--border); border-radius:9px; background:var(--surface); color:var(--text); font-size:13px; font-weight:650; }
+    .calc-key:hover { border-color:var(--accent); background:var(--accent-soft); }
+    .calc-key.operator { color:var(--accent); background:var(--surface-3); }
+    .calc-key.equals { background:linear-gradient(135deg,#718cff,#596fe1); color:#fff; border-color:transparent; }
+    .calc-key.wide { grid-column:span 2; }
+    .calc-history { margin-top:12px; display:grid; gap:5px; color:var(--muted-2); font:10px ui-monospace,monospace; }
+    .calc-history button { text-align:right; border:0; background:transparent; color:var(--muted); padding:4px; }
+    .field-label { display:block; margin:0 0 6px; color:var(--muted); font-size:10px; font-weight:650; }
+    .field-input, .field-select { width:100%; height:39px; padding:0 11px; border:1px solid var(--border-strong); border-radius:9px; background:var(--surface-2); color:var(--text); font-size:11px; outline:none; }
+    .field-input:focus, .field-select:focus { border-color:var(--accent); box-shadow:0 0 0 3px var(--accent-soft); }
+    .field-help { margin:7px 0 0; color:var(--muted-2); font-size:9px; line-height:1.65; }
+    .field-row { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+    .form-stack { display:grid; gap:12px; }
+    .primary-wide { width:100%; height:39px; border:0; border-radius:9px; background:linear-gradient(135deg,#718cff,#596fe1); color:#fff; font-size:11px; font-weight:700; }
+    .secondary-wide { width:100%; height:37px; border:1px solid var(--border-strong); border-radius:9px; background:var(--surface-2); color:var(--text); font-size:10px; font-weight:650; }
+    .account-card { display:flex; align-items:center; gap:11px; padding:12px; border:1px solid var(--border); border-radius:11px; background:var(--surface-2); }
+    .account-avatar { width:34px;height:34px; display:grid;place-items:center; flex:0 0 auto; border-radius:50%; background:var(--accent-soft); color:var(--accent); font-weight:750; }
+    .account-meta { min-width:0; flex:1; }
+    .account-meta strong { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:11px; }
+    .account-meta span { display:block; margin-top:3px; color:var(--muted-2); font-size:9px; }
+    .reminder-list { display:grid; gap:8px; max-height:390px; overflow:auto; }
+    .reminder-item { display:flex; align-items:center; gap:10px; padding:11px; border:1px solid var(--border); border-radius:10px; background:var(--surface-2); }
+    .reminder-mark { width:30px;height:30px; display:grid;place-items:center; border-radius:9px; background:rgba(230,184,111,.12); color:#e6b86f; flex:0 0 auto; }
+    .reminder-main { flex:1; min-width:0; }
+    .reminder-main strong { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:10px; }
+    .reminder-main span { display:block; margin-top:4px; color:var(--muted-2); font-size:9px; }
+    .reminder-actions { display:flex; gap:4px; }
+    .mini-action { height:27px; padding:0 7px; border:1px solid var(--border); border-radius:7px; background:var(--surface); color:var(--muted); font-size:9px; }
+    .mini-action:hover { color:var(--text); border-color:var(--accent); }
+    .empty-tools { padding:28px 10px; text-align:center; color:var(--muted-2); font-size:10px; line-height:1.7; }
+    .modal-note { padding:10px 12px; border:1px solid var(--border); border-radius:9px; background:var(--surface-2); color:var(--muted); font-size:9px; line-height:1.7; }
+    .alert-modal { width:min(430px,100%); }
+    .alert-body { padding:22px; text-align:center; }
+    .alert-icon { width:58px;height:58px;display:grid;place-items:center;margin:0 auto 14px;border-radius:19px;background:rgba(230,184,111,.13);font-size:25px; }
+    .alert-body h3 { margin:0 0 7px; font-size:17px; }
+    .alert-body p { margin:0 auto; max-width:310px; color:var(--muted); font-size:11px; line-height:1.7; }
+    .alert-actions { display:flex; gap:8px; margin-top:19px; }
+    .alert-actions button { flex:1; height:38px; border-radius:9px; font-size:10px; font-weight:700; }
+    .alert-dismiss { border:1px solid var(--border-strong); background:var(--surface-2); color:var(--text); }
+    .alert-snooze { border:0; background:linear-gradient(135deg,#718cff,#596fe1); color:white; }
+    @media (max-width:1100px) { .live-clock { min-width:90px; } }
+    @media (max-width:850px) {
+      .topbar { gap:8px; }
+      .live-clock { min-width:70px; padding:0 5px; }
+      .live-clock strong { font-size:10px; }
+      .live-clock span { font-size:8px; }
+      .google-btn { width:34px; padding:0; justify-content:center; font-size:0; }
+      .google-btn .google-dot { width:9px; height:9px; }
+      .tools-btn { width:34px; padding:0; font-size:0; }
+    }
+    @media (max-width:460px) { .live-clock { display:none; } .modal-backdrop { padding:8px; } .app-modal { border-radius:13px; } .modal-body { padding:13px; } }
+
     @media print {
       body, .app { height:auto; overflow:visible; background:#fff!important; color:#111!important; }
       .topbar, .sidebar, .notes-panel, .editor-top, .format-bar, .editor-footer, .note-details { display:none!important; }
@@ -204,14 +289,17 @@
     <div class="brand">
       <button class="icon-btn" id="mobile-menu-btn" title="Open navigation" aria-label="Open navigation"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
       <div class="brand-mark" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3.8h7l5 5V20a1.5 1.5 0 0 1-1.5 1.5h-10A1.5 1.5 0 0 1 6 20V5.3A1.5 1.5 0 0 1 7.5 3.8Z"/><path d="M14 4v5h5M9 13h6M9 17h6"/></svg></div>
-      <div><div class="brand-name">MR. Note</div><div class="brand-sub">Your private workspace</div></div>
+      <div><div class="brand-name">MR. Note</div><div class="brand-sub">Private notes · Cloud backup</div></div>
     </div>
     <div class="top-search">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4.5 4.5"/></svg>
       <input id="search-input" type="search" placeholder="Search your notes..." autocomplete="off" aria-label="Search notes">
       <span class="search-shortcut">Ctrl K</span>
     </div>
+    <div class="live-clock" aria-live="off"><strong id="live-time">--:--:--</strong><span id="live-date">Loading date…</span></div>
     <div class="top-actions">
+      <button class="subtle-btn tools-btn" id="tools-btn" title="Calculator, reminders and account settings">Tools</button>
+      <button class="google-btn" id="google-connect-btn" title="Connect Google account"><span class="google-dot"></span><span id="google-btn-label">Connect Google</span></button>
       <button class="icon-btn" id="theme-btn" title="Toggle theme" aria-label="Toggle theme"><svg id="theme-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20.2 15.3A8.3 8.3 0 0 1 8.7 3.8a8.4 8.4 0 1 0 11.5 11.5Z"/></svg></button>
       <button class="icon-btn" id="focus-btn" title="Focus mode (Ctrl Shift F)" aria-label="Focus mode"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M8 3H5a2 2 0 0 0-2 2v3m13-5h3a2 2 0 0 1 2 2v3M3 16v3a2 2 0 0 0 2 2h3m13-5v3a2 2 0 0 1-2 2h-3"/></svg></button>
       <button class="primary-btn" id="new-note-btn"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 5v14M5 12h14"/></svg>New note</button>
@@ -231,7 +319,7 @@
       <div class="folder-heading"><div class="section-kicker">Folders</div><button class="icon-btn" id="add-folder-btn" title="Add folder" aria-label="Add folder" style="width:27px;height:27px"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg></button></div>
       <div class="folder-list" id="folder-list"></div>
       <div class="sidebar-spacer"></div>
-      <div class="storage-card"><div class="storage-row"><strong>Private storage</strong><span class="storage-pill">On this device</span></div><div class="storage-caption">Your notes stay in this browser. No account or cloud connection required.</div></div>
+      <div class="storage-card"><div class="storage-row"><strong>Storage &amp; sync</strong><span class="storage-pill" id="drive-status-pill">Local saved</span></div><div class="storage-caption" id="drive-status-caption">Saved on this device. Connect Google to sync a backup to your Drive.</div><button class="subtle-btn" id="open-account-btn" style="width:100%;margin-top:9px">Google Drive settings</button></div>
       <div class="sidebar-bottom">
         <button class="subtle-btn" id="backup-btn" style="flex:1"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3v12m-5-5 5 5 5-5M5 20h14"/></svg>Backup</button>
         <button class="subtle-btn" id="restore-btn" style="flex:1"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 16V4m-5 5 5-5 5 5M5 20h14"/></svg>Restore</button>
@@ -247,6 +335,7 @@
     <section class="editor-panel" id="editor-panel">
       <div class="editor-top"><div class="crumb"><span>MR. Note</span><span>›</span><strong id="crumb-folder">All notes</strong></div><div class="editor-actions" id="editor-actions">
         <button class="icon-btn" id="pin-btn" title="Pin note" aria-label="Pin note"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="m8 4 8 0-1 6 3 3v2H6v-2l3-3zM12 15v6"/></svg></button>
+        <button class="icon-btn" id="remind-note-btn" title="Add reminder for this note" aria-label="Add reminder">⏰</button>
         <button class="icon-btn" id="export-note-btn" title="Export note" aria-label="Export note"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 3v12m-5-5 5 5 5-5M5 20h14"/></svg></button>
         <button class="icon-btn" id="print-btn" title="Print note" aria-label="Print note"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M7 8V3h10v5M7 17H5a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2M7 14h10v7H7z"/></svg></button>
         <button class="icon-btn" id="restore-note-btn" title="Restore note" aria-label="Restore note" hidden><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 11a9 9 0 1 1 2.7 6.4M3 4v7h7"/><path d="M12 7v5l3 2"/></svg></button>
@@ -266,15 +355,78 @@
             <button class="format-btn" id="link-btn" title="Insert link"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M10 13a5 5 0 0 0 7.1 0l2-2A5 5 0 0 0 12 3.9l-1.1 1.1M14 11a5 5 0 0 0-7.1 0l-2 2A5 5 0 0 0 12 20.1l1.1-1.1"/></svg></button><button class="format-btn" id="hr-btn" title="Insert divider">—</button>
             <span class="format-sep"></span><button class="format-btn" data-command="undo" title="Undo">↶</button><button class="format-btn" data-command="redo" title="Redo">↷</button>
           </div>
-          <div class="editor-body" id="note-body" contenteditable="true" spellcheck="true" data-placeholder="Start writing your thoughts...&#10;&#10;Your notes are saved automatically on this device."></div>
+          <div class="reminder-strip" id="note-reminder-strip" hidden><span>⏰</span><span id="note-reminder-summary">No reminder scheduled</span><button class="mini-action" id="manage-reminders-from-note" style="margin-left:auto">Manage</button></div>
+          <div class="editor-body" id="note-body" contenteditable="true" spellcheck="true" data-placeholder="Start writing your thoughts...&#10;&#10;Your changes are saved on this device and, when connected, backed up to Google Drive."></div>
         </div></div>
         <div class="editor-footer"><div class="footer-left"><span class="save-status" id="save-status">All changes saved</span><span id="word-count">0 words</span><span id="reading-time">1 min read</span></div><div class="footer-right"><span id="char-count">0 characters</span><span>MR. Note · N Tech</span></div></div>
       </div>
-      <div class="empty-state" id="empty-state"><div class="empty-illustration"><svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M7 3.5h7l5 5V20a1.5 1.5 0 0 1-1.5 1.5h-10A1.5 1.5 0 0 1 6 20V5A1.5 1.5 0 0 1 7.5 3.5Z"/><path d="M14 3.5v5h5M9 13h6M9 16.5h6"/></svg></div><h2>Your space to think.</h2><p>Create a note, collect an idea, or write something worth remembering. Everything stays on this device.</p><button class="primary-btn" id="empty-new-btn"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>Create your first note</button></div>
+      <div class="empty-state" id="empty-state"><div class="empty-illustration"><svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M7 3.5h7l5 5V20a1.5 1.5 0 0 1-1.5 1.5h-10A1.5 1.5 0 0 1 6 20V5A1.5 1.5 0 0 1 7.5 3.5Z"/><path d="M14 3.5v5h5M9 13h6M9 16.5h6"/></svg></div><h2>Your space to think.</h2><p>Create a note, collect an idea, or write something worth remembering. Your notes stay on this device, with optional Google Drive backup.</p><button class="primary-btn" id="empty-new-btn"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>Create your first note</button></div>
     </section>
     <div class="mobile-backdrop" id="mobile-backdrop"></div>
   </main>
 </div>
+
+<div class="modal-backdrop" id="tools-overlay" role="dialog" aria-modal="true" aria-labelledby="tools-title">
+  <section class="app-modal">
+    <div class="modal-head"><div><h2 id="tools-title">MR. Note Tools</h2><p>Calculator, note reminders and Google Drive sync</p></div><button class="modal-close" data-close="tools-overlay" aria-label="Close tools">✕</button></div>
+    <div class="modal-body">
+      <div class="tool-tabs" role="tablist">
+        <button class="tool-tab active" data-tool-tab="calculator" role="tab">Calculator</button>
+        <button class="tool-tab" data-tool-tab="reminders" role="tab">Reminders <span id="reminder-count"></span></button>
+        <button class="tool-tab" data-tool-tab="account" role="tab">Google Drive</button>
+      </div>
+      <section class="tool-pane active" id="tool-calculator">
+        <div class="calc-shell">
+          <div class="calc-caption"><span>QUICK CALCULATOR</span><span>BDT-ready · local only</span></div>
+          <input class="calc-display" id="calc-expression" inputmode="decimal" autocomplete="off" aria-label="Calculator expression" placeholder="0">
+          <div class="calc-result" id="calc-result">Ready</div>
+          <div class="calc-grid" id="calc-grid">
+            <button class="calc-key operator" data-calc="clear">AC</button><button class="calc-key operator" data-calc="back">⌫</button><button class="calc-key operator" data-calc="%">%</button><button class="calc-key operator" data-calc="/">÷</button>
+            <button class="calc-key" data-calc="7">7</button><button class="calc-key" data-calc="8">8</button><button class="calc-key" data-calc="9">9</button><button class="calc-key operator" data-calc="*">×</button>
+            <button class="calc-key" data-calc="4">4</button><button class="calc-key" data-calc="5">5</button><button class="calc-key" data-calc="6">6</button><button class="calc-key operator" data-calc="-">−</button>
+            <button class="calc-key" data-calc="1">1</button><button class="calc-key" data-calc="2">2</button><button class="calc-key" data-calc="3">3</button><button class="calc-key operator" data-calc="+">+</button>
+            <button class="calc-key wide" data-calc="0">0</button><button class="calc-key" data-calc=".">.</button><button class="calc-key equals" data-calc="equals">=</button>
+          </div>
+          <div class="calc-history" id="calc-history"></div>
+        </div>
+      </section>
+      <section class="tool-pane" id="tool-reminders">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px"><div><strong style="font-size:11px">Your reminders</strong><div class="field-help">Reminders are tied to the note that created them.</div></div><button class="secondary-wide" id="add-reminder-from-tools" style="width:auto;padding:0 12px">＋ New reminder</button></div>
+        <div class="reminder-list" id="reminder-list"><div class="empty-tools">No reminders yet. Open a note and choose the alarm icon to add one.</div></div>
+        <p class="field-help" style="margin-top:12px">Browser reminders can alert while MR. Note is open. A closed browser cannot guarantee scheduled alarms without a separate push-notification service.</p>
+      </section>
+      <section class="tool-pane" id="tool-account">
+        <div class="form-stack">
+          <div class="account-card"><div class="account-avatar" id="account-avatar">G</div><div class="account-meta"><strong id="account-name">Not connected</strong><span id="account-email">Connect a Google account for Drive backup</span></div></div>
+          <div><label class="field-label" for="google-client-id">Google OAuth Web Client ID</label><input class="field-input" id="google-client-id" type="text" spellcheck="false" autocomplete="off" placeholder="123456789-abc.apps.googleusercontent.com"><p class="field-help">Public Client ID only. Never paste a Client Secret here. The value is stored only in this browser.</p></div>
+          <button class="primary-wide" id="save-google-client-id">Save Client ID</button>
+          <button class="secondary-wide" id="connect-google-from-tools">Continue with Google</button>
+          <button class="secondary-wide" id="sync-drive-now">Sync now</button>
+          <button class="secondary-wide" id="disconnect-google">Disconnect Google account</button>
+          <div class="modal-note"><strong>One-time Google setup</strong><br>1. Create a Web application OAuth client in Google Cloud Console.<br>2. Enable the Google Drive API and configure the OAuth consent screen.<br>3. Add your website origin under Authorized JavaScript origins.<br>4. Paste the Client ID here, save it, then connect your Google account.<br><a href="https://console.cloud.google.com/apis/credentials" target="_blank" rel="noopener noreferrer" style="color:var(--accent)">Open Google Cloud credentials ↗</a></div>
+          <div class="modal-note">MR. Note requests your Google account email/profile and <code>drive.file</code> access to the app's own backup file. It does not read Gmail messages or your other Drive files.</div>
+        </div>
+      </section>
+    </div>
+  </section>
+</div>
+
+<div class="modal-backdrop" id="reminder-overlay" role="dialog" aria-modal="true" aria-labelledby="reminder-title-heading">
+  <section class="app-modal" style="width:min(440px,100%)">
+    <div class="modal-head"><div><h2 id="reminder-title-heading">Add note reminder</h2><p id="reminder-note-caption">Choose when this note should remind you</p></div><button class="modal-close" data-close="reminder-overlay" aria-label="Close reminder">✕</button></div>
+    <form class="modal-body form-stack" id="reminder-form">
+      <div><label class="field-label" for="reminder-title-input">Reminder</label><input class="field-input" id="reminder-title-input" maxlength="120" required placeholder="What should you remember?"></div>
+      <div class="field-row"><div><label class="field-label" for="reminder-datetime">Date &amp; time</label><input class="field-input" id="reminder-datetime" type="datetime-local" required></div><div><label class="field-label" for="reminder-repeat">Repeat</label><select class="field-select" id="reminder-repeat"><option value="none">Does not repeat</option><option value="daily">Daily</option><option value="weekly">Weekly</option></select></div></div>
+      <div class="modal-note">Allow browser notifications when prompted. For scheduled alerts, keep MR. Note open in a browser tab or installed PWA.</div>
+      <button class="primary-wide" type="submit">Save reminder</button>
+    </form>
+  </section>
+</div>
+
+<div class="modal-backdrop" id="alarm-alert-overlay" role="alertdialog" aria-modal="true" aria-labelledby="alarm-alert-title">
+  <section class="app-modal alert-modal"><div class="alert-body"><div class="alert-icon">⏰</div><h3 id="alarm-alert-title">Reminder</h3><p id="alarm-alert-detail">A note reminder is due.</p><div class="alert-actions"><button class="alert-dismiss" id="alarm-dismiss">Dismiss</button><button class="alert-snooze" id="alarm-snooze">Snooze 5 min</button></div></div></section>
+</div>
+
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script>
 (() => {
@@ -285,6 +437,12 @@
   const LEGACY_KEY = 'executive_desk_os_notes_v1';
   const FALLBACK_KEY = 'mr-note-backup-v1';
   const THEME_KEY = 'mr-note-theme';
+  const GOOGLE_CLIENT_ID_KEY = 'mr-note-google-client-id';
+  const DRIVE_FILE_ID_KEY = 'mr-note-drive-file-id';
+  const DRIVE_FOLDER_ID_KEY = 'mr-note-drive-folder-id';
+  const GOOGLE_EMAIL_KEY = 'mr-note-google-email';
+  const CALC_HISTORY_KEY = 'mr-note-calc-history';
+  const GOOGLE_SCOPES = 'openid email profile https://www.googleapis.com/auth/drive.file';
   const DEFAULT_FOLDERS = ['Personal', 'Work', 'Ideas', 'Archive'];
   const FOLDER_COLORS = ['#8ca4ff', '#63cdb1', '#e6b86f', '#b18ce9', '#e58fa8', '#7cb8dc'];
   const $ = id => document.getElementById(id);
@@ -297,7 +455,10 @@
     saveStatus:$('save-status'), wordCount:$('word-count'), charCount:$('char-count'), reading:$('reading-time'),
     filterButtons:[...document.querySelectorAll('[data-filter]')], toast:$('toast')
   };
-  const state = { notes:[], folders:[...DEFAULT_FOLDERS], activeId:null, filter:'all', activeFolder:null, query:'', db:null, saveTimer:null, toastTimer:null, focus:false, dbReady:false };
+  const state = { notes:[], folders:[...DEFAULT_FOLDERS], activeId:null, filter:'all', activeFolder:null, query:'', db:null, saveTimer:null, toastTimer:null, focus:false, dbReady:false,
+    drive:{ clientId:'', token:null, expiresAt:0, email:'', name:'', picture:'', folderId:'', fileId:'', tokenClient:null, syncTimer:null, syncing:false, suppressQueue:false, queueAgain:false },
+    alarmTimer:null, alarmQueue:[], currentAlarm:null, calcHistory:[], calcResult:null, reminderDraftNoteId:null
+  };
 
   function uid(){ return (window.crypto && window.crypto.randomUUID) ? window.crypto.randomUUID() : 'note-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,9); }
   function escapeHTML(value=''){ return String(value).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
@@ -377,7 +538,7 @@
       } catch { /* no previous workspace to migrate */ }
     }
     if(!state.notes.length){
-      const welcome={id:uid(),title:'Welcome to MR. Note',content:'<p>This is your private writing space. Start with an idea, a plan, or a thought you want to keep.</p><h2>Made for focused writing</h2><ul><li>Your notes save automatically on this device.</li><li>Use folders and tags to keep everything organised.</li><li>Export a note or create a full JSON backup whenever you need.</li></ul><blockquote>No account. No cloud. Just your notes, ready whenever you are.</blockquote><p>You can edit or delete this welcome note at any time.</p>',folder:'Personal',tags:['getting started'],pinned:true,createdAt:Date.now(),updatedAt:Date.now(),deletedAt:null};
+      const welcome={id:uid(),title:'Welcome to MR. Note',content:'<p>This is your private writing space. Start with an idea, a plan, or a thought you want to keep.</p><h2>Made for focused writing</h2><ul><li>Your notes save automatically on this device.</li><li>Use folders and tags to keep everything organised.</li><li>Export a note or create a full JSON backup whenever you need.</li></ul><blockquote>Your notes always save on this device. Connect Google Drive whenever you want a second, cloud backup.</blockquote><p>You can edit or delete this welcome note at any time.</p>',folder:'Personal',tags:['getting started'],pinned:true,createdAt:Date.now(),updatedAt:Date.now(),deletedAt:null};
       state.notes=[welcome]; await persistAll();
     }
     state.folders=[...new Set([...DEFAULT_FOLDERS,...state.notes.map(n=>n.folder).filter(Boolean)])];
@@ -387,6 +548,7 @@
     if(state.dbReady && state.db){
       await new Promise((resolve,reject)=>{ const tx=state.db.transaction(STORE,'readwrite'), store=tx.objectStore(STORE); store.clear(); state.notes.forEach(note=>store.put(note)); tx.oncomplete=resolve; tx.onerror=()=>reject(tx.error); tx.onabort=()=>reject(tx.error); });
     }
+    if(!state.drive.suppressQueue) queueDriveSync();
   }
   async function persistOne(note){
     try {
@@ -394,8 +556,9 @@
       if(state.dbReady && state.db) await dbRequest('readwrite',s=>s.put(note));
       else localStorage.setItem(FALLBACK_KEY,JSON.stringify(state.notes));
       setSaveState('saved');
+      queueDriveSync();
     } catch(err){
-      try { localStorage.setItem(FALLBACK_KEY,JSON.stringify(state.notes)); setSaveState('saved'); }
+      try { localStorage.setItem(FALLBACK_KEY,JSON.stringify(state.notes)); setSaveState('saved'); queueDriveSync(); }
       catch { setSaveState('error'); }
     }
   }
@@ -435,7 +598,7 @@
     const all=state.notes.filter(noteMatchesFilter);
     const sort=els.sort.value;
     all.sort((a,b)=>sort==='title'?a.title.localeCompare(b.title):sort==='created'?b.createdAt-a.createdAt:b.updatedAt-a.updatedAt);
-    els.listSubtitle.textContent=`${all.length} ${all.length===1?'note':'notes'} · Stored on this device`;
+    els.listSubtitle.textContent=`${all.length} ${all.length===1?'note':'notes'} · Saved locally${state.drive.token?' · Google Drive connected':''}`;
     if(!all.length){ els.noteList.innerHTML=`<div class="note-list-empty">${state.query?'No notes match your search.':state.filter==='trash'?'Your trash is empty.':'Nothing here yet. Create a note to get started.'}</div>`; return; }
     els.noteList.innerHTML=all.map(n=>{
       const index=state.folders.indexOf(n.folder), preview=plainText(n.content)||'No additional text';
@@ -459,6 +622,8 @@
     $('restore-note-btn').hidden=!note.deletedAt;
     $('pin-btn').hidden=!!note.deletedAt; $('export-note-btn').hidden=!!note.deletedAt; $('print-btn').hidden=!!note.deletedAt;
     $('pin-btn').style.color=note.pinned?'var(--accent)':'';
+    $('remind-note-btn').hidden=!!note.deletedAt;
+    renderNoteReminderStrip(note);
     $('pin-btn').title=note.pinned?'Unpin note':'Pin note';
     els.title.disabled=!!note.deletedAt; els.body.contentEditable=note.deletedAt?'false':'true'; els.folder.disabled=!!note.deletedAt; els.tags.disabled=!!note.deletedAt;
     resizeTitle(); updateStats(); setSaveState('saved');
@@ -470,7 +635,7 @@
     if(window.innerWidth<=850 && note){ els.notesPanel.classList.remove('mobile-open'); els.sidebar.classList.remove('mobile-open'); closeMobileBackdrop(); }
   }
   function makeNote(){
-    const note={id:uid(),title:'',content:'',folder:state.activeFolder||'Personal',tags:[],pinned:false,createdAt:Date.now(),updatedAt:Date.now(),deletedAt:null};
+    const note={id:uid(),title:'',content:'',folder:state.activeFolder||'Personal',tags:[],pinned:false,reminders:[],createdAt:Date.now(),updatedAt:Date.now(),deletedAt:null};
     state.notes.unshift(note); state.filter='all'; state.activeFolder=null; updateFilterButtons(); state.activeId=note.id;
     persistAll().catch(()=>{}); selectNote(note.id); renderNoteList(); els.title.focus(); toast('New note created');
   }
@@ -515,7 +680,7 @@
   function backup(){ const payload={app:'MR. Note',version:1,exportedAt:new Date().toISOString(),notes:state.notes,folders:state.folders}; downloadFile(`mr-note-backup-${new Date().toISOString().slice(0,10)}.json`,JSON.stringify(payload,null,2),'application/json'); toast('Backup downloaded'); }
   async function restore(file){
     try{ const data=JSON.parse(await file.text()); const incoming=Array.isArray(data)?data:data.notes; if(!Array.isArray(incoming)) throw new Error('Invalid backup');
-      let added=0; incoming.forEach(raw=>{ if(!raw||typeof raw!=='object') return; const exists=state.notes.some(n=>n.id===raw.id); const note={id:exists?uid():String(raw.id||uid()),title:String(raw.title||'Untitled note').slice(0,500),content:cleanHTML(raw.content||''),folder:String(raw.folder||'Personal').slice(0,40),tags:Array.isArray(raw.tags)?raw.tags.map(String).slice(0,12):[],pinned:!!raw.pinned,createdAt:Number(raw.createdAt)||Date.now(),updatedAt:Number(raw.updatedAt)||Date.now(),deletedAt:raw.deletedAt?Number(raw.deletedAt):null}; state.notes.push(note); added++; });
+      let added=0; incoming.forEach(raw=>{ if(!raw||typeof raw!=='object') return; const exists=state.notes.some(n=>n.id===raw.id); const note={id:exists?uid():String(raw.id||uid()),title:String(raw.title||'Untitled note').slice(0,500),content:cleanHTML(raw.content||''),folder:String(raw.folder||'Personal').slice(0,40),tags:Array.isArray(raw.tags)?raw.tags.map(String).slice(0,12):[],pinned:!!raw.pinned,reminders:Array.isArray(raw.reminders)?raw.reminders.map(r=>({id:String(r.id||uid()),title:String(r.title||'Reminder'),at:Number(r.at)||Date.now(),repeat:['daily','weekly'].includes(r.repeat)?r.repeat:'none',enabled:r.enabled!==false,lastFiredAt:Number(r.lastFiredAt)||0})):[],createdAt:Number(raw.createdAt)||Date.now(),updatedAt:Number(raw.updatedAt)||Date.now(),deletedAt:raw.deletedAt?Number(raw.deletedAt):null}; state.notes.push(note); added++; });
       if(data.folders&&Array.isArray(data.folders)) state.folders=[...new Set([...state.folders,...data.folders.map(String)])]; state.folders=[...new Set([...state.folders,...state.notes.map(n=>n.folder)])]; await persistAll(); renderNoteList(); if(added) selectNote(state.notes[state.notes.length-1].id); toast(`${added} notes restored`);
     }catch(e){ toast('Could not read that backup file'); }
   }
@@ -539,6 +704,27 @@
     $('theme-btn').addEventListener('click',()=>setTheme(document.documentElement.dataset.theme==='dark'?'light':'dark'));
     $('focus-btn').addEventListener('click',toggleFocus); $('add-folder-btn').addEventListener('click',addFolder);
     $('backup-btn').addEventListener('click',backup); $('restore-btn').addEventListener('click',()=>$('restore-input').click());
+    $('tools-btn').addEventListener('click',()=>openTools('calculator'));
+    $('open-account-btn').addEventListener('click',()=>openTools('account'));
+    $('google-connect-btn').addEventListener('click',()=>connectGoogle());
+    $('connect-google-from-tools').addEventListener('click',()=>connectGoogle());
+    $('save-google-client-id').addEventListener('click',saveGoogleClientId);
+    $('sync-drive-now').addEventListener('click',()=>{ if(state.drive.token) syncFromDriveAndUpload(); else connectGoogle(); });
+    $('disconnect-google').addEventListener('click',disconnectGoogle);
+    document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',()=>closeOverlay(b.dataset.close)));
+    document.querySelectorAll('.modal-backdrop').forEach(overlay=>overlay.addEventListener('click',e=>{ if(e.target===overlay && overlay.id!=='alarm-alert-overlay') closeOverlay(overlay.id); }));
+    document.querySelectorAll('[data-tool-tab]').forEach(b=>b.addEventListener('click',()=>selectToolTab(b.dataset.toolTab)));
+    $('remind-note-btn').addEventListener('click',()=>openReminderModal());
+    $('manage-reminders-from-note').addEventListener('click',()=>openTools('reminders'));
+    $('add-reminder-from-tools').addEventListener('click',()=>openReminderModal(state.activeId));
+    $('reminder-form').addEventListener('submit',saveReminderFromForm);
+    $('reminder-list').addEventListener('click',handleReminderListAction);
+    $('alarm-dismiss').addEventListener('click',dismissAlarmAlert);
+    $('alarm-snooze').addEventListener('click',snoozeCurrentAlarm);
+    $('calc-grid').addEventListener('click',handleCalculatorButton);
+    $('calc-expression').addEventListener('keydown',e=>{ if(e.key==='Enter'){e.preventDefault();evaluateCalculator();} else if(e.key==='Escape') $('calc-expression').value=''; });
+    $('calc-expression').addEventListener('input',()=>{ $('calc-result').textContent=''; state.calcResult=null; });
+    $('calc-history').addEventListener('click',e=>{ const b=e.target.closest('[data-history-value]'); if(b){ $('calc-expression').value=b.dataset.historyValue; evaluateCalculator(); }});
     $('restore-input').addEventListener('change',e=>{const f=e.target.files?.[0];if(f)restore(f);e.target.value='';});
     $('mobile-menu-btn').addEventListener('click',()=>openMobile('sidebar')); els.backdrop.addEventListener('click',()=>{els.sidebar.classList.remove('mobile-open');els.notesPanel.classList.remove('mobile-open');closeMobileBackdrop();});
     document.addEventListener('keydown',e=>{
@@ -550,16 +736,265 @@
       else if(e.key==='Escape'){els.search.blur();if(state.focus)toggleFocus();els.sidebar.classList.remove('mobile-open');els.notesPanel.classList.remove('mobile-open');closeMobileBackdrop();}
       else if(!typing&&e.key.toLowerCase()==='n'){makeNote();}
     });
-    window.addEventListener('beforeunload',()=>{clearTimeout(state.saveTimer);const n=getActive();if(n&&!n.deletedAt){n.title=els.title.value;n.content=cleanHTML(els.body.innerHTML);n.folder=els.folder.value;n.tags=els.tags.value.split(',').map(x=>x.trim()).filter(Boolean);try{localStorage.setItem(FALLBACK_KEY,JSON.stringify(state.notes));}catch{}}});
+    window.addEventListener('beforeunload',()=>{clearTimeout(state.saveTimer);const n=getActive();if(n&&!n.deletedAt){n.title=els.title.value;n.content=cleanHTML(els.body.innerHTML);n.folder=els.folder.value;n.tags=els.tags.value.split(',').map(x=>x.trim()).filter(Boolean);try{localStorage.setItem(FALLBACK_KEY,JSON.stringify(state.notes));}catch{} if(state.drive.token) queueDriveSync(50);}});
   }
-  async function init(){
-    try{setTheme(localStorage.getItem(THEME_KEY)||'dark');}catch{setTheme('dark');}
-    await loadData(); bind(); renderNoteList();
-    const first=state.notes.filter(n=>!n.deletedAt).sort((a,b)=>b.updatedAt-a.updatedAt)[0]; selectNote(first?.id||null);
-    if('serviceWorker' in navigator && (location.protocol==='https:'||location.hostname==='localhost')) navigator.serviceWorker.register('./sw.js').catch(()=>{});
+
+  // Live local date/time: the OS/browser timezone is respected.
+  function updateLiveClock(){
+    const now=new Date();
+    $('live-time').textContent=new Intl.DateTimeFormat(undefined,{hour:'2-digit',minute:'2-digit',second:'2-digit'}).format(now);
+    $('live-date').textContent=new Intl.DateTimeFormat(undefined,{weekday:'short',day:'numeric',month:'short',year:'numeric'}).format(now);
   }
-  init().catch(err=>{console.error(err);toast('MR. Note could not initialise storage. Please reload.');});
-})();
-</script>
-</body>
-</html>
+
+  function openTools(tab='calculator'){
+    $('tools-overlay').classList.add('show'); selectToolTab(tab);
+    if(tab==='reminders') renderReminderList();
+    if(tab==='account') { $('google-client-id').value=state.drive.clientId||''; renderGoogleAccount(); }
+  }
+  function closeOverlay(id){ $(id)?.classList.remove('show'); }
+  function selectToolTab(tab){
+    document.querySelectorAll('[data-tool-tab]').forEach(b=>b.classList.toggle('active',b.dataset.toolTab===tab));
+    document.querySelectorAll('.tool-pane').forEach(p=>p.classList.toggle('active',p.id==='tool-'+tab));
+    if(tab==='reminders') renderReminderList();
+    if(tab==='account') renderGoogleAccount();
+  }
+
+  // Safe calculator parser: arithmetic only, no eval/Function execution.
+  function calculateExpression(expression){
+    const source=String(expression||'').replace(/\s+/g,'');
+    if(!source || source.length>100) throw new Error('Enter a short calculation');
+    const tokens=source.match(/(?:\d+(?:\.\d*)?|\.\d+)|[()+\-*/%^]/g)||[];
+    if(tokens.join('')!==source) throw new Error('Only numbers and + − × ÷ % ^ ( ) are supported');
+    let i=0;
+    const primary=()=>{
+      const token=tokens[i++];
+      if(token==='('){ const value=addSub(); if(tokens[i++]!==')') throw new Error('Missing )'); return value; }
+      if(token==='+'||token==='-'){ const n=primary(); return token==='-'?-n:n; }
+      const n=Number(token); if(!Number.isFinite(n)) throw new Error('Invalid number'); return n;
+    };
+    const power=()=>{ let left=primary(); if(tokens[i]==='^'){i++; left=Math.pow(left,power());} return left; };
+    const mulDiv=()=>{ let left=power(); while(['*','/','%'].includes(tokens[i])){const op=tokens[i++],right=power(); if((op==='/'||op==='%')&&right===0) throw new Error('Cannot divide by zero'); left=op==='*'?left*right:op==='/'?left/right:left%right;} return left; };
+    const addSub=()=>{ let left=mulDiv(); while(tokens[i]==='+'||tokens[i]==='-'){const op=tokens[i++],right=mulDiv(); left=op==='+'?left+right:left-right;} return left; };
+    const result=addSub(); if(i!==tokens.length||!Number.isFinite(result)) throw new Error('Check the expression'); return Number.parseFloat(result.toPrecision(12));
+  }
+  function loadCalculatorHistory(){ try{ const v=JSON.parse(localStorage.getItem(CALC_HISTORY_KEY)||'[]'); state.calcHistory=Array.isArray(v)?v.slice(0,8):[]; }catch{state.calcHistory=[];} renderCalculatorHistory(); }
+  function renderCalculatorHistory(){ $('calc-history').innerHTML=state.calcHistory.map(item=>`<button type="button" data-history-value="${escapeHTML(item.expression)}">${escapeHTML(item.expression)} = <strong style="color:var(--accent)">${escapeHTML(item.result)}</strong></button>`).join(''); }
+  function evaluateCalculator(){
+    const expression=$('calc-expression').value;
+    try{const value=calculateExpression(expression); const result=String(value); state.calcResult=value; $('calc-result').textContent='= '+result; state.calcHistory.unshift({expression,result}); state.calcHistory=state.calcHistory.slice(0,8); try{localStorage.setItem(CALC_HISTORY_KEY,JSON.stringify(state.calcHistory));}catch{} renderCalculatorHistory();}
+    catch(err){state.calcResult=null;$('calc-result').textContent=err.message||'Invalid calculation';}
+  }
+  function handleCalculatorButton(e){
+    const b=e.target.closest('[data-calc]'); if(!b) return; const key=b.dataset.calc,input=$('calc-expression');
+    if(key==='clear'){input.value='';$('calc-result').textContent='Ready';state.calcResult=null;}
+    else if(key==='back'){input.value=input.value.slice(0,-1);$('calc-result').textContent='';}
+    else if(key==='equals') evaluateCalculator();
+    else if(input.value.length<100){input.value+=key;$('calc-result').textContent='';input.focus();}
+  }
+
+  function toLocalDateTimeInput(date){ const d=new Date(date.getTime()-date.getTimezoneOffset()*60000); return d.toISOString().slice(0,16); }
+  function allReminders(){ return state.notes.flatMap(note=>(Array.isArray(note.reminders)?note.reminders:[]).map(reminder=>({ ...reminder,noteId:note.id,noteTitle:note.title||'Untitled note',noteDeleted:!!note.deletedAt }))); }
+  function nextReminderFor(note){ return (note.reminders||[]).filter(r=>r.enabled!==false).sort((a,b)=>a.at-b.at)[0]||null; }
+  function renderNoteReminderStrip(note){
+    const strip=$('note-reminder-strip'); if(!strip) return;
+    const next=nextReminderFor(note); strip.hidden=!!note.deletedAt||!(note.reminders||[]).length;
+    if(!strip.hidden){ const active=(note.reminders||[]).filter(r=>r.enabled!==false).length; $('note-reminder-summary').innerHTML=active?`<strong>${active} active reminder${active===1?'':'s'}</strong> · Next: ${escapeHTML(new Intl.DateTimeFormat(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}).format(new Date(next.at)))}`:`<strong>No active reminders</strong> · ${note.reminders.length} saved`; }
+  }
+  function openReminderModal(noteId=state.activeId){
+    const note=state.notes.find(n=>n.id===noteId); if(!note||note.deletedAt) return toast('Open a note first to attach a reminder');
+    state.reminderDraftNoteId=note.id; $('reminder-title-input').value=note.title?`Reminder: ${note.title}`:'Note reminder';
+    $('reminder-datetime').value=toLocalDateTimeInput(new Date(Date.now()+60*60*1000)); $('reminder-repeat').value='none';
+    $('reminder-note-caption').textContent=`Attached to: ${note.title||'Untitled note'}`;
+    $('reminder-overlay').classList.add('show'); $('reminder-title-input').focus();
+  }
+  async function saveReminderFromForm(e){
+    e.preventDefault(); const note=state.notes.find(n=>n.id===state.reminderDraftNoteId); if(!note||note.deletedAt) return toast('That note is no longer available');
+    const title=$('reminder-title-input').value.trim(), at=new Date($('reminder-datetime').value).getTime(), repeat=$('reminder-repeat').value;
+    if(!title||!Number.isFinite(at)||at<=Date.now()) return toast('Choose a future date and time');
+    if('Notification' in window && Notification.permission==='default') { try{await Notification.requestPermission();}catch{} }
+    note.reminders=Array.isArray(note.reminders)?note.reminders:[];
+    note.reminders.push({id:uid(),title:title.slice(0,120),at,repeat:['daily','weekly'].includes(repeat)?repeat:'none',enabled:true,lastFiredAt:0});
+    note.updatedAt=Date.now(); await persistOne(note); renderNoteList(); showNote(note); renderReminderList(); closeOverlay('reminder-overlay');
+    toast('Reminder saved with this note');
+  }
+  function renderReminderList(){
+    const box=$('reminder-list'); if(!box) return;
+    const items=allReminders().filter(r=>!r.noteDeleted&&r.enabled!==false).sort((a,b)=>a.at-b.at);
+    $('reminder-count').textContent=items.length?`(${items.length})`:'';
+    if(!items.length){box.innerHTML='<div class="empty-tools">No active reminders. Open a note and use its alarm icon to add a reminder.</div>';return;}
+    box.innerHTML=items.map(r=>`<div class="reminder-item"><div class="reminder-mark">⏰</div><div class="reminder-main"><strong>${escapeHTML(r.title)}</strong><span>${escapeHTML(r.noteTitle)} · ${escapeHTML(new Intl.DateTimeFormat(undefined,{weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}).format(new Date(r.at)))}${r.repeat!=='none'?' · '+r.repeat:''}</span></div><div class="reminder-actions"><button class="mini-action" data-reminder-action="open" data-note-id="${escapeHTML(r.noteId)}" data-reminder-id="${escapeHTML(r.id)}">Open</button><button class="mini-action" data-reminder-action="snooze" data-note-id="${escapeHTML(r.noteId)}" data-reminder-id="${escapeHTML(r.id)}">+5m</button><button class="mini-action" data-reminder-action="done" data-note-id="${escapeHTML(r.noteId)}" data-reminder-id="${escapeHTML(r.id)}">Done</button></div></div>`).join('');
+  }
+  async function handleReminderListAction(e){
+    const b=e.target.closest('[data-reminder-action]'); if(!b) return;
+    const note=state.notes.find(n=>n.id===b.dataset.noteId), reminder=note?.reminders?.find(r=>r.id===b.dataset.reminderId); if(!note||!reminder) return;
+    const action=b.dataset.reminderAction;
+    if(action==='open'){closeOverlay('tools-overlay');selectNote(note.id);return;}
+    if(action==='snooze'){reminder.at=Date.now()+5*60000;reminder.enabled=true;reminder.lastFiredAt=0;}
+    if(action==='done'){reminder.enabled=false;reminder.lastFiredAt=Date.now();}
+    note.updatedAt=Date.now(); await persistOne(note); renderReminderList(); renderNoteReminderStrip(note); toast(action==='done'?'Reminder completed':'Reminder snoozed for 5 minutes');
+  }
+  function checkDueReminders(){
+    const now=Date.now(), due=[];
+    state.notes.forEach(note=>{
+      if(note.deletedAt) return;
+      (note.reminders||[]).forEach(reminder=>{
+        if(reminder.enabled===false||!Number.isFinite(Number(reminder.at))||Number(reminder.at)>now||Number(reminder.lastFiredAt||0)>=Number(reminder.at)) return;
+        due.push({note,reminder});
+        reminder.lastFiredAt=now;
+        if(reminder.repeat==='daily') reminder.at+=86400000;
+        else if(reminder.repeat==='weekly') reminder.at+=7*86400000;
+        else reminder.enabled=false;
+        note.updatedAt=now;
+      });
+    });
+    if(due.length){ persistAll().catch(()=>{}); due.forEach(item=>state.alarmQueue.push(item)); renderReminderList(); showNextAlarm(); }
+  }
+  function showNextAlarm(){
+    if(state.currentAlarm||!state.alarmQueue.length) return;
+    const item=state.alarmQueue.shift(); state.currentAlarm=item;
+    $('alarm-alert-title').textContent=item.reminder.title; $('alarm-alert-detail').textContent=`${item.note.title||'Untitled note'} · ${new Intl.DateTimeFormat(undefined,{dateStyle:'medium',timeStyle:'short'}).format(new Date(item.reminder.lastFiredAt||Date.now()))}`;
+    $('alarm-alert-overlay').classList.add('show'); playAlarmSound();
+    if('Notification' in window && Notification.permission==='granted'){
+      try{
+        const options={body:`${item.note.title||'Untitled note'} — MR. Note`,tag:`mr-note-${item.reminder.id}`,renotify:false};
+        if('serviceWorker' in navigator) navigator.serviceWorker.ready.then(reg=>reg.showNotification(item.reminder.title,options)).catch(()=>new Notification(item.reminder.title,options));
+        else new Notification(item.reminder.title,options);
+      }catch{}
+    }
+  }
+  function playAlarmSound(){
+    try{const Ctx=window.AudioContext||window.webkitAudioContext;if(!Ctx)return;const ctx=new Ctx();[0,0.24,0.48].forEach(delay=>{const osc=ctx.createOscillator(),gain=ctx.createGain();osc.type='sine';osc.frequency.value=880;gain.gain.setValueAtTime(.0001,ctx.currentTime+delay);gain.gain.exponentialRampToValueAtTime(.16,ctx.currentTime+delay+.025);gain.gain.exponentialRampToValueAtTime(.0001,ctx.currentTime+delay+.18);osc.connect(gain);gain.connect(ctx.destination);osc.start(ctx.currentTime+delay);osc.stop(ctx.currentTime+delay+.19);});setTimeout(()=>ctx.close().catch(()=>{}),1200);}catch{}
+  }
+  function finishAlarmAlert(){ $('alarm-alert-overlay').classList.remove('show'); state.currentAlarm=null; setTimeout(showNextAlarm,180); }
+  function dismissAlarmAlert(){ finishAlarmAlert(); }
+  async function snoozeCurrentAlarm(){
+    const item=state.currentAlarm;if(item){item.reminder.at=Date.now()+5*60000;item.reminder.enabled=true;item.reminder.lastFiredAt=0;item.note.updatedAt=Date.now();await persistOne(item.note);renderReminderList();renderNoteReminderStrip(item.note);}finishAlarmAlert();toast('Reminder snoozed for 5 minutes');
+  }
+
+  // Google Identity Services: access tokens exist only in memory and are never saved in browser storage.
+  function loadGoogleSettings(){
+    try{state.drive.clientId=localStorage.getItem(GOOGLE_CLIENT_ID_KEY)||'';state.drive.folderId=localStorage.getItem(DRIVE_FOLDER_ID_KEY)||'';state.drive.fileId=localStorage.getItem(DRIVE_FILE_ID_KEY)||'';state.drive.email=localStorage.getItem(GOOGLE_EMAIL_KEY)||'';}catch{}
+    $('google-client-id').value=state.drive.clientId; renderGoogleAccount();
+    if(navigator.onLine) loadGISLibrary().catch(()=>{});
+  }
+  function saveGoogleClientId(){
+    const id=$('google-client-id').value.trim();
+    if(id&&!/^[\w-]+\.apps\.googleusercontent\.com$/.test(id)) return toast('That does not look like a Google OAuth Web Client ID');
+    if(state.drive.token && id!==state.drive.clientId){state.drive.token=null;state.drive.expiresAt=0;}
+    state.drive.clientId=id;try{if(id)localStorage.setItem(GOOGLE_CLIENT_ID_KEY,id);else localStorage.removeItem(GOOGLE_CLIENT_ID_KEY);}catch{}
+    toast(id?'Google Client ID saved in this browser':'Google Client ID cleared'); renderGoogleAccount(); renderDriveStatus();
+  }
+  function renderGoogleAccount(){
+    const d=state.drive,connected=!!d.token;
+    $('account-name').textContent=connected?(d.name||'Google account connected'):'Not connected';
+    $('account-email').textContent=connected?(d.email||'Drive permission active'):(d.clientId?'Ready to connect Google':'Add your OAuth Web Client ID to begin');
+    $('account-avatar').textContent=connected?(d.name||d.email||'G').trim().charAt(0).toUpperCase():'G';
+    $('google-btn-label').textContent=connected?(d.email.split('@')[0]||'Google connected'):'Connect Google';
+    $('google-connect-btn').classList.toggle('connected',connected);
+    $('disconnect-google').disabled=!connected;
+  }
+  async function connectGoogle(){
+    const d=state.drive;if(!d.clientId){openTools('account');toast('Add your Google OAuth Client ID first');return;}
+    if(!navigator.onLine) return toast('Go online to connect your Google account');
+    if(!window.google?.accounts?.oauth2){toast('Google sign-in is loading. Please try again in a moment.');loadGISLibrary().catch(()=>toast('Could not load Google sign-in. Check your internet connection.'));return;}
+    try{
+      d.tokenClient=google.accounts.oauth2.initTokenClient({client_id:d.clientId,scope:GOOGLE_SCOPES,include_granted_scopes:true,callback:async response=>{
+        if(response.error){toast('Google authorization was not completed: '+response.error);return;}
+        d.token=response.access_token;d.expiresAt=Date.now()+(Number(response.expires_in)||3600)*1000;
+        try{
+          const user=await googleApi('https://www.googleapis.com/oauth2/v3/userinfo');
+          if(d.email && user.email && d.email.toLowerCase()!==user.email.toLowerCase()){d.fileId='';d.folderId='';try{localStorage.removeItem(DRIVE_FILE_ID_KEY);localStorage.removeItem(DRIVE_FOLDER_ID_KEY);}catch{}}
+          d.email=user.email||'';d.name=user.name||user.given_name||'Google account';d.picture=user.picture||'';
+          try{localStorage.setItem(GOOGLE_EMAIL_KEY,d.email);}catch{}
+          renderGoogleAccount();renderDriveStatus();toast('Google account connected. Checking Drive backup…');
+          await syncFromDriveAndUpload();
+        }catch(err){console.error(err);toast('Google connected, but Drive sync failed: '+friendlyDriveError(err));renderDriveStatus('error');}
+      },error_callback:error=>{console.warn('Google popup error',error);toast('Google sign-in popup was closed or blocked.');}});
+      d.tokenClient.requestAccessToken({prompt:'select_account'});
+    }catch(err){console.error(err);toast('Could not start Google sign-in');}
+  }
+  let gisLoading=null;
+  function loadGISLibrary(){
+    if(window.google?.accounts?.oauth2) return Promise.resolve();
+    if(gisLoading) return gisLoading;
+    gisLoading=new Promise((resolve,reject)=>{const script=document.createElement('script');script.src='https://accounts.google.com/gsi/client';script.async=true;script.defer=true;script.onload=()=>window.google?.accounts?.oauth2?resolve():(gisLoading=null,reject(new Error('Google Identity Services unavailable')));script.onerror=()=>{gisLoading=null;reject(new Error('Google Identity Services network error'));};document.head.appendChild(script);});
+    return gisLoading;
+  }
+  async function googleApi(url,options={}){
+    const d=state.drive;if(!d.token)throw new Error('Google account is not connected');
+    if(d.expiresAt&&Date.now()>d.expiresAt-15000)throw new Error('Google session expired. Reconnect your account.');
+    const headers=new Headers(options.headers||{});headers.set('Authorization','Bearer '+d.token);
+    const response=await fetch(url,{...options,headers});
+    if(!response.ok){let detail='';try{detail=(await response.json()).error?.message||'';}catch{} const error=new Error(response.status===401?'Google session expired. Reconnect your account.':(detail||`Google Drive request failed (${response.status})`));error.status=response.status;throw error;}
+    return response;
+  }
+  async function driveList(q){
+    const url='https://www.googleapis.com/drive/v3/files?'+new URLSearchParams({q,fields:'files(id,name,mimeType,modifiedTime)',pageSize:'100',spaces:'drive'}).toString();
+    return (await googleApi(url)).json();
+  }
+  async function ensureDriveFolder(){
+    const d=state.drive;if(d.folderId)return d.folderId;
+    const found=await driveList("name = 'MR. Note' and mimeType = 'application/vnd.google-apps.folder' and 'root' in parents and trashed = false");
+    if(found.files?.length)d.folderId=found.files[0].id;
+    else{
+      const res=await googleApi('https://www.googleapis.com/drive/v3/files?fields=id,name',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:'MR. Note',mimeType:'application/vnd.google-apps.folder'})});
+      d.folderId=(await res.json()).id;
+    }
+    localStorage.setItem(DRIVE_FOLDER_ID_KEY,d.folderId);return d.folderId;
+  }
+  async function ensureDriveBackupFile(folderId){
+    const d=state.drive;if(d.fileId)return d.fileId;
+    const found=await driveList(`'${folderId}' in parents and name = 'MR.Note-Backup.json' and trashed = false`);
+    if(found.files?.length){d.fileId=found.files[0].id;}
+    else{
+      const boundary='mr_note_'+Math.random().toString(16).slice(2);
+      const payload=JSON.stringify(buildCloudPayload());
+      const body='--'+boundary+'\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n'+JSON.stringify({name:'MR.Note-Backup.json',mimeType:'application/json',parents:[folderId]})+'\r\n--'+boundary+'\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n'+payload+'\r\n--'+boundary+'--';
+      const res=await googleApi('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,name,modifiedTime',{method:'POST',headers:{'Content-Type':'multipart/related; boundary='+boundary},body});
+      d.fileId=(await res.json()).id;
+    }
+    localStorage.setItem(DRIVE_FILE_ID_KEY,d.fileId);return d.fileId;
+  }
+  function buildCloudPayload(){return {app:'MR. Note',schemaVersion:2,exportedAt:new Date().toISOString(),notes:state.notes,folders:state.folders};}
+  function mergeCloudPayload(payload){
+    if(!payload||!Array.isArray(payload.notes))return false;
+    const byId=new Map(state.notes.map(n=>[n.id,n]));
+    payload.notes.forEach(raw=>{
+      if(!raw||typeof raw!=='object'||!raw.id)return;
+      const note={id:String(raw.id),title:String(raw.title||'Untitled note').slice(0,500),content:cleanHTML(raw.content||''),folder:String(raw.folder||'Personal').slice(0,40),tags:Array.isArray(raw.tags)?raw.tags.map(String).slice(0,12):[],pinned:!!raw.pinned,reminders:Array.isArray(raw.reminders)?raw.reminders.map(r=>({id:String(r.id||uid()),title:String(r.title||'Reminder').slice(0,120),at:Number(r.at)||Date.now(),repeat:['daily','weekly'].includes(r.repeat)?r.repeat:'none',enabled:r.enabled!==false,lastFiredAt:Number(r.lastFiredAt)||0})):[],createdAt:Number(raw.createdAt)||Date.now(),updatedAt:Number(raw.updatedAt)||Date.now(),deletedAt:raw.deletedAt?Number(raw.deletedAt):null};
+      const current=byId.get(note.id);if(!current||note.updatedAt>Number(current.updatedAt||0))byId.set(note.id,note);
+    });
+    state.notes=[...byId.values()];if(Array.isArray(payload.folders))state.folders=[...new Set([...state.folders,...payload.folders.map(String)])];state.folders=[...new Set([...state.folders,...state.notes.map(n=>n.folder).filter(Boolean)])];return true;
+  }
+  async function downloadDriveBackup(fileId){
+    const res=await googleApi(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(fileId)}?alt=media`);
+    const raw=await res.text();return JSON.parse(raw);
+  }
+  async function syncFromDriveAndUpload(){
+    const d=state.drive;if(!d.token||d.syncing)return;d.syncing=true;renderDriveStatus('syncing');
+    try{
+      const folderId=await ensureDriveFolder();const fileId=await ensureDriveBackupFile(folderId);
+      const remote=await downloadDriveBackup(fileId);
+      if(mergeCloudPayload(remote)){
+        d.suppressQueue=true;await persistAll();d.suppressQueue=false;
+        renderNoteList();const active=getActive();if(active)showNote(active);renderReminderList();
+      }
+      await uploadDriveBackup(fileId);renderDriveStatus('synced');
+    }catch(err){d.suppressQueue=false;console.error(err);renderDriveStatus('error');throw err;}
+    finally{d.syncing=false;}
+  }
+  async function uploadDriveBackup(fileId=null){
+    const d=state.drive;if(!d.token||!navigator.onLine)return;
+    const id=fileId||d.fileId;if(!id)return;
+    const payload=JSON.stringify(buildCloudPayload());
+    await googleApi(`https://www.googleapis.com/upload/drive/v3/files/${encodeURIComponent(id)}?uploadType=media`,{method:'PATCH',headers:{'Content-Type':'application/json'},body:payload});
+    d.dirty=false;renderDriveStatus('synced');
+  }
+  function queueDriveSync(delay=1400){
+    const d=state.drive;if(!d||d.suppressQueue)return;
+    d.dirty=true;renderDriveStatus();if(!d.token||!navigator.onLine)return;
+    clearTimeout(d.syncTimer);d.syncTimer=setTimeout(async()=>{
+      if(d.syncing){d.queueAgain=true;return;}
+      try{
+        d.syncing=true;renderDriveStatus('syncing');
+        const folderId=await ensureDriveFolder();const fileId=await ensureDriveBackupFile(folderId);await uploadDriveBackup(fileId);
