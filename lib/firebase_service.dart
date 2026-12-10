@@ -28,6 +28,13 @@ class FirebaseWorkspaceService {
   String? get email => _auth?.currentUser?.email;
   bool get isSignedIn => _auth?.currentUser != null;
 
+  Future<String?> restoreSession() async {
+    final auth = _auth;
+    if (auth == null) return null;
+    await auth.authStateChanges().first;
+    return email;
+  }
+
   Future<void> initialize() async {
     FirebaseApp app;
     final existing = Firebase.apps.where((item) => item.name == _appName);
