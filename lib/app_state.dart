@@ -8,7 +8,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'google_drive_service.dart';
 import 'firebase_service.dart';
-import 'package:firebase_core/firebase_core.dart';
 import 'models.dart';
 import 'notification_service.dart';
 
