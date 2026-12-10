@@ -59,7 +59,7 @@ class _MrNoteAppState extends State<MrNoteApp> with WidgetsBindingObserver {
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.inactive || state == AppLifecycleState.paused || state == AppLifecycleState.detached) {
-      controller.flushLocalSave();
+      unawaited(controller.flushLocalSave().catchError((_) {}));
     }
   }
 
@@ -368,6 +368,7 @@ class _AppShellState extends State<AppShell> {
       appBar: width < 760 ? AppBar(
         backgroundColor: panel, title: const Text('MR. Note'),
         leading: Builder(builder: (ctx) => IconButton(icon: const Icon(Icons.menu_rounded), onPressed: () => Scaffold.of(ctx).openDrawer())),
+        actions: [IconButton(tooltip: c.firebaseEmail == null ? 'Firebase account' : c.firebaseEmail!, onPressed: () => _go(_Page.settings), icon: Icon(c.firebaseEmail == null ? Icons.account_circle_outlined : Icons.account_circle_rounded, color: c.firebaseEmail == null ? muted : mint))],
       ) : null,
       body: SafeArea(child: Row(children: [
         if (width >= 760) _sidebar(compact: width < 1040),
@@ -383,6 +384,7 @@ class _AppShellState extends State<AppShell> {
               ])),
               Text(DateFormat('hh:mm:ss a').format(now), style: const TextStyle(color: accent, fontSize: 13)),
               const SizedBox(width: 12),
+              IconButton(tooltip: c.firebaseEmail == null ? 'Firebase account' : c.firebaseEmail!, onPressed: () => _go(_Page.settings), icon: Icon(c.firebaseEmail == null ? Icons.account_circle_outlined : Icons.account_circle_rounded, color: c.firebaseEmail == null ? muted : mint)),
               IconButton(tooltip: 'Settings', onPressed: () => _go(_Page.settings), icon: const Icon(Icons.settings_outlined, color: muted)),
             ]),
           ),
