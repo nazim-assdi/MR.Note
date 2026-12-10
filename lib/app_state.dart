@@ -367,7 +367,7 @@ class AppController extends ChangeNotifier {
       final service = _createFirebaseService(appId);
       await service.initialize();
       _firebase = service;
-      firebaseEmail = service.email;
+      firebaseEmail = await service.restoreSession();
       if (service.isSignedIn) {
         final remote = await service.downloadBackup();
         if (remote != null) await _mergeBackup(remote);
