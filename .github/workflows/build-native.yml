@@ -1,64 +1,17 @@
 name: Build MR. Note
-
 on:
-  push:
-    branches: [main]
-    paths:
-      - '.build-bundle/**'
-      - 'lib/**'
-      - 'test/**'
-      - 'pubspec.yaml'
-      - 'pubspec.lock'
-      - 'tool/**'
-      - 'assets/**'
-      - 'README.md'
-      - '.github/workflows/build-native.yml'
   workflow_dispatch:
-
 permissions:
-  contents: write
-
+  contents: read
 concurrency:
-  group: mr-note-native-build-${{ github.ref }}
+  group: mr-note-native-build
   cancel-in-progress: true
-
 jobs:
-  expand-source:
-    name: Expand initial Flutter source bundle
-    if: github.event_name == 'push'
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ github.sha }}
-          fetch-depth: 0
-      - name: Restore Flutter project files
-        run: |
-          set -euo pipefail
-          if [ -f .build-bundle/part-00.b64 ]; then
-            cat .build-bundle/part-*.b64 | base64 --decode > flutter_source_bundle.zip
-            unzip -o flutter_source_bundle.zip -d .
-            rm -rf .build-bundle flutter_source_bundle.zip
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add -A
-            if ! git diff --cached --quiet; then
-              git commit -m "chore: publish MR. Note Flutter source [skip ci]"
-              git push origin HEAD:main
-            fi
-          else
-            echo "No pending source bundle; using existing Flutter project."
-          fi
-
   android:
     name: Android APK
-    needs: expand-source
-    if: always() && (needs.expand-source.result == 'success' || needs.expand-source.result == 'skipped')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-        with:
-          ref: main
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -71,21 +24,15 @@ jobs:
         with:
           channel: stable
           cache: true
-      - name: Generate Android runner
-        run: flutter create --platforms=android --org com.ntech --project-name mr_note .
-      - name: Configure Android notifications and app icon
-        run: python tool/patch_android.py
-      - name: Resolve dependencies
-        run: flutter pub get
-      - name: Format, analyze and test
-        run: |
-          dart format lib test
+      - run: flutter create --platforms=android --org com.ntech --project-name mr_note .
+      - run: python tool/patch_android.py
+      - run: flutter pub get
+      - run: |
+          dart format --output=none --set-exit-if-changed lib test
           flutter analyze --no-pub
           flutter test --no-pub
-      - name: Build release APK
-        run: flutter build apk --release
-      - name: Stage APK
-        run: |
+      - run: flutter build apk --release
+      - run: |
           mkdir -p dist
           cp build/app/outputs/flutter-apk/app-release.apk dist/MR.Note-Android-Universal.apk
       - uses: actions/upload-artifact@v4
@@ -94,45 +41,24 @@ jobs:
           path: dist/MR.Note-Android-Universal.apk
           if-no-files-found: error
           retention-days: 30
-
   windows:
     name: Windows x64 EXE
-    needs: expand-source
-    if: always() && (needs.expand-source.result == 'success' || needs.expand-source.result == 'skipped')
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
-        with:
-          ref: main
-      - name: Ensure unzip is available to Flutter setup
-        shell: pwsh
-        run: |
-          $gitUsrBin = Join-Path $env:ProgramFiles 'Git\usr\bin'
-          if (-not (Test-Path (Join-Path $gitUsrBin 'unzip.exe'))) {
-            choco install unzip -y
-            $gitUsrBin = 'C:\ProgramData\chocolatey\bin'
-          }
-          if (-not (Test-Path (Join-Path $gitUsrBin 'unzip.exe'))) { throw 'unzip.exe is not available.' }
-          Add-Content -Path $env:GITHUB_PATH -Value $gitUsrBin
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
           cache: true
-      - name: Generate Windows runner
-        run: flutter create --platforms=windows --org com.ntech --project-name mr_note .
-      - name: Configure C++ standard
-        run: python tool/patch_cpp.py
-      - name: Resolve dependencies
-        run: flutter pub get
-      - name: Format, analyze and test
-        run: |
-          dart format lib test
+      - run: flutter create --platforms=windows --org com.ntech --project-name mr_note .
+      - run: python tool/patch_cpp.py
+      - run: flutter pub get
+      - run: |
+          dart format --output=none --set-exit-if-changed lib test
           flutter analyze --no-pub
           flutter test --no-pub
-      - name: Build release executable
-        run: flutter build windows --release
-      - name: Stage portable app
-        shell: pwsh
+      - run: flutter build windows --release
+      - shell: pwsh
         run: |
           New-Item -ItemType Directory -Force dist | Out-Null
           Copy-Item build/windows/x64/runner/Release/* dist/ -Recurse -Force
@@ -145,37 +71,26 @@ jobs:
             dist/mr_note.exe
           if-no-files-found: error
           retention-days: 30
-
   linux:
     name: Linux x64 packages
-    needs: expand-source
-    if: always() && (needs.expand-source.result == 'success' || needs.expand-source.result == 'skipped')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-        with:
-          ref: main
-      - name: Install Linux desktop dependencies
-        run: |
+      - run: |
           sudo apt-get update
           sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev libx11-dev libxi-dev libnotify-dev dpkg-dev
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
           cache: true
-      - name: Generate Linux runner
-        run: flutter create --platforms=linux --org com.ntech --project-name mr_note .
-      - name: Configure C++ standard
-        run: python3 tool/patch_cpp.py
-      - name: Resolve dependencies
-        run: flutter pub get
-      - name: Format, analyze and test
-        run: |
-          dart format lib test
+      - run: flutter create --platforms=linux --org com.ntech --project-name mr_note .
+      - run: python3 tool/patch_cpp.py
+      - run: flutter pub get
+      - run: |
+          dart format --output=none --set-exit-if-changed lib test
           flutter analyze --no-pub
           flutter test --no-pub
-      - name: Build release bundle
-        run: flutter build linux --release
+      - run: flutter build linux --release
       - name: Package tarball and Debian package
         shell: bash
         run: |
@@ -195,7 +110,7 @@ jobs:
           Priority: optional
           Architecture: amd64
           Maintainer: N Tech
-          Description: MR. Note — premium offline-first notes and reminders
+          Description: MR. Note - offline-first notes and reminders
           CONTROL
           cat > "$PKG/usr/share/applications/mr-note.desktop" <<'DESKTOP'
           [Desktop Entry]
