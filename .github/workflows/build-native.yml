@@ -42,6 +42,8 @@ jobs:
           cache: true
       - name: Generate Android runner from source project
         run: flutter create --platforms=android --org com.ntech --project-name mr_note .
+      - name: Remove generated Flutter template test
+        run: python tool/prepare_flutter_project.py
       - name: Configure Android notifications and app icon
         run: python tool/patch_android.py
       - name: Resolve Flutter packages
@@ -79,6 +81,8 @@ jobs:
           cache: true
       - name: Generate Windows runner from source project
         run: flutter create --platforms=windows --org com.ntech --project-name mr_note .
+      - name: Remove generated Flutter template test
+        run: python tool/prepare_flutter_project.py
       - name: Configure C++ standard
         run: python tool/patch_cpp.py
       - name: Resolve Flutter packages
@@ -122,6 +126,8 @@ jobs:
           cache: true
       - name: Generate Linux runner from source project
         run: flutter create --platforms=linux --org com.ntech --project-name mr_note .
+      - name: Remove generated Flutter template test
+        run: python3 tool/prepare_flutter_project.py
       - name: Configure C++ standard
         run: python3 tool/patch_cpp.py
       - name: Resolve Flutter packages
