@@ -638,7 +638,12 @@ class _CalculatorWorkspaceState extends State<CalculatorWorkspace> {
   void _calculate() {
     try {
       final value = CalculatorEngine(expression.text).calculate();
-      final formatted = value == value.roundToDouble() ? value.toInt().toString() : value.toStringAsPrecision(10).replaceAll(RegExp(r'0+$'), '').replaceAll(RegExp(r'\.$'), '');
+      final formatted = value == value.roundToDouble()
+          ? value.toInt().toString()
+          : value
+              .toStringAsPrecision(10)
+              .replaceAll(RegExp(r'0+$'), '')
+              .replaceAll(RegExp(r'\\.$'), '');
       setState(() {
         result = formatted;
         error = null;
@@ -657,42 +662,143 @@ class _CalculatorWorkspaceState extends State<CalculatorWorkspace> {
   }
 
   @override
-  void dispose() { expression.dispose(); super.dispose(); }
+  void dispose() {
+    expression.dispose();
+    super.dispose();
+  }
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.all(24),
-    child: Row(children: [
-      Expanded(flex: 3, child: _Panel(padding: const EdgeInsets.all(23), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        const _Intro(eyebrow: 'QUICK TOOLS', title: 'Calculator', subtitle: 'A safe arithmetic calculator for everyday work.'),
-        const SizedBox(height: 18),
-        TextField(controller: expression, onSubmitted: (_) => _calculate(), decoration: const InputDecoration(prefixIcon: Icon(Icons.functions_rounded), hintText: 'Example: (24 + 18) / 3')),
-        const SizedBox(height: 10),
-        Align(alignment: Alignment.centerRight, child: Text(result, style: const TextStyle(fontSize: 36, fontWeight: FontWeight.w900, color: accent))),
-        if (error != null) Text(error!, style: const TextStyle(color: Color(0xFFFF8D9C))),
-        const SizedBox(height: 16),
-        Wrap(spacing: 8, runSpacing: 8, children: ['7','8','9','/','4','5','6','*','1','2','3','-','0','.','%','+','(',')','^'].map((key) => SizedBox(width: 64, height: 48, child: FilledButton.tonal(onPressed: () => _insert(key), child: Text(key, style: const TextStyle(fontSize: 16)))).toList()),
-        const Spacer(),
-        Row(children: [
-          OutlinedButton.icon(onPressed: () { expression.clear(); setState(() { result = '0'; error = null; }); }, icon: const Icon(Icons.backspace_outlined), label: const Text('Clear')),
-          const Spacer(),
-          FilledButton.icon(onPressed: _calculate, icon: const Icon(Icons.calculate_rounded), label: const Text('Calculate')),
-        ]),
-      ]))),
-      const SizedBox(width: 18),
-      Expanded(flex: 2, child: _Panel(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        const Text('Recent calculations', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
-        const SizedBox(height: 12),
-        Expanded(child: history.isEmpty
-          ? const _Empty(icon: Icons.history_rounded, title: 'No history yet', subtitle: 'Recent results will appear here.')
-          : ListView.separated(itemCount: history.length, separatorBuilder: (_, _) => const Divider(color: line), itemBuilder: (context, index) => ListTile(
-              dense: true, title: Text(history[index], style: const TextStyle(fontSize: 12)),
-              trailing: IconButton(icon: const Icon(Icons.copy_rounded, size: 16), onPressed: () => Clipboard.setData(ClipboardData(text: history[index].split(' = ').last))),
-            )),
-        ),
-      ]))),
-    ]),
-  );
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.all(24),
+      child: Row(
+        children: [
+          Expanded(
+            flex: 3,
+            child: _Panel(
+              padding: const EdgeInsets.all(23),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const _Intro(
+                    eyebrow: 'QUICK TOOLS',
+                    title: 'Calculator',
+                    subtitle: 'A safe arithmetic calculator for everyday work.',
+                  ),
+                  const SizedBox(height: 18),
+                  TextField(
+                    controller: expression,
+                    onSubmitted: (_) => _calculate(),
+                    decoration: const InputDecoration(
+                      prefixIcon: Icon(Icons.functions_rounded),
+                      hintText: 'Example: (24 + 18) / 3',
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: Text(
+                      result,
+                      style: const TextStyle(
+                        fontSize: 36,
+                        fontWeight: FontWeight.w900,
+                        color: accent,
+                      ),
+                    ),
+                  ),
+                  if (error != null)
+                    Text(error!, style: const TextStyle(color: Color(0xFFFF8D9C))),
+                  const SizedBox(height: 16),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      '7', '8', '9', '/', '4', '5', '6', '*', '1', '2', '3',
+                      '-', '0', '.', '%', '+', '(', ')', '^',
+                    ].map((key) {
+                      return SizedBox(
+                        width: 64,
+                        height: 48,
+                        child: FilledButton.tonal(
+                          onPressed: () => _insert(key),
+                          child: Text(key, style: const TextStyle(fontSize: 16)),
+                        ),
+                      );
+                    }).toList(),
+                  ),
+                  const Spacer(),
+                  Row(
+                    children: [
+                      OutlinedButton.icon(
+                        onPressed: () {
+                          expression.clear();
+                          setState(() {
+                            result = '0';
+                            error = null;
+                          });
+                        },
+                        icon: const Icon(Icons.backspace_outlined),
+                        label: const Text('Clear'),
+                      ),
+                      const Spacer(),
+                      FilledButton.icon(
+                        onPressed: _calculate,
+                        icon: const Icon(Icons.calculate_rounded),
+                        label: const Text('Calculate'),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(width: 18),
+          Expanded(
+            flex: 2,
+            child: _Panel(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'Recent calculations',
+                    style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15),
+                  ),
+                  const SizedBox(height: 12),
+                  Expanded(
+                    child: history.isEmpty
+                        ? const _Empty(
+                            icon: Icons.history_rounded,
+                            title: 'No history yet',
+                            subtitle: 'Recent results will appear here.',
+                          )
+                        : ListView.separated(
+                            itemCount: history.length,
+                            separatorBuilder: (_, _) => const Divider(color: line),
+                            itemBuilder: (context, index) => ListTile(
+                              dense: true,
+                              title: Text(
+                                history[index],
+                                style: const TextStyle(fontSize: 12),
+                              ),
+                              trailing: IconButton(
+                                icon: const Icon(Icons.copy_rounded, size: 16),
+                                onPressed: () => Clipboard.setData(
+                                  ClipboardData(
+                                    text: history[index].split(' = ').last,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 class SettingsWorkspace extends StatefulWidget {
