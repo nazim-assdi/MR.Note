@@ -10,6 +10,7 @@ on:
       - 'pubspec.lock'
       - 'tool/**'
       - 'assets/**'
+      - 'installer/**'
       - 'README-NATIVE.md'
       - '.github/workflows/build-native.yml'
   workflow_dispatch:
@@ -129,10 +130,27 @@ jobs:
           Compress-Archive -Path dist/* -DestinationPath MR.Note-Windows-x64.zip -Force
           if ((Get-Item 'MR.Note-Windows-x64.zip').Length -le 0) { throw 'The Windows application archive is empty.' }
           Get-Item $exe, 'MR.Note-Windows-x64.zip' | Format-List FullName,Length
+      - name: Install Inno Setup
+        shell: pwsh
+        run: |
+          choco install innosetup -y --no-progress
+          $iscc = Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6\\ISCC.exe'
+          if (-not (Test-Path $iscc)) { throw "Inno Setup compiler not found: $iscc" }
+          Add-Content -Path $env:GITHUB_PATH -Value (Split-Path $iscc)
+      - name: Compile Windows setup installer
+        shell: pwsh
+        run: |
+          iscc installer/MR.Note.iss
+          $installer = 'dist/MR.Note-Setup-x64.exe'
+          if (-not (Test-Path $installer)) { throw 'Windows setup installer was not produced.' }
+          if ((Get-Item $installer).Length -le 0) { throw 'Windows setup installer is empty.' }
+          Get-Item $installer | Format-List FullName,Length
       - uses: actions/upload-artifact@v4
         with:
-          name: MR.Note-Windows-x64-EXE
-          path: MR.Note-Windows-x64.zip
+          name: MR.Note-Windows-Installer-x64
+          path: |
+            MR.Note-Windows-x64.zip
+            dist/MR.Note-Setup-x64.exe
           if-no-files-found: error
           retention-days: 30
 
