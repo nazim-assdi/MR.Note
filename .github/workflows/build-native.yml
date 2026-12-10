@@ -75,6 +75,14 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Make unzip available to Flutter setup
+        shell: pwsh
+        run: |
+          $gitUsrBin = Join-Path $env:ProgramFiles 'Git\\usr\\bin'
+          if (-not (Test-Path (Join-Path $gitUsrBin 'unzip.exe'))) {
+            throw "Git for Windows unzip.exe was not found at $gitUsrBin"
+          }
+          Add-Content -Path $env:GITHUB_PATH -Value $gitUsrBin
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
