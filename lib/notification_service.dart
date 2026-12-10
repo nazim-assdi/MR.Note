@@ -153,9 +153,9 @@ class NotificationService {
         id: _notificationId(reminder.id),
         title: reminder.title,
         body: 'A reminder from MR. Note',
-        notificationDetails: const NotificationDetails(
+        notificationDetails: NotificationDetails(
           linux: LinuxNotificationDetails(),
-          windows: WindowsNotificationDetails(),
+          windows: const WindowsNotificationDetails(),
         ),
         payload: reminder.noteId,
       );
@@ -206,10 +206,10 @@ class NotificationService {
       id: 9001,
       title: 'MR. Note is ready',
       body: 'Your reminders are working on this device.',
-      notificationDetails: const NotificationDetails(
+      notificationDetails: NotificationDetails(
         android: const AndroidNotificationDetails('mr_note_reminders', 'Note reminders'),
-        linux: LinuxNotificationDetails(category: LinuxNotificationCategory.reminder),
-        windows: WindowsNotificationDetails(),
+        linux: LinuxNotificationDetails(),
+        windows: const WindowsNotificationDetails(),
       ),
     );
   }
