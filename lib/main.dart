@@ -1,0 +1,825 @@
+import 'dart:async';
+import 'dart:io' show Platform;
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:intl/intl.dart';
+import 'package:window_manager/window_manager.dart';
+
+import 'app_state.dart';
+import 'calculator_engine.dart';
+import 'models.dart';
+import 'notification_service.dart';
+
+const bg = Color(0xFF090E19);
+const panel = Color(0xFF111A2A);
+const panel2 = Color(0xFF172236);
+const line = Color(0xFF26334A);
+const muted = Color(0xFF8290A7);
+const accent = Color(0xFF9BA8FF);
+const mint = Color(0xFF79DCC3);
+
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await NotificationService.instance.initialize();
+  if (Platform.isWindows || Platform.isLinux) {
+    await windowManager.ensureInitialized();
+    const options = WindowOptions(
+      size: Size(1380, 880),
+      minimumSize: Size(980, 660),
+      center: true,
+      backgroundColor: bg,
+      title: 'MR. Note — Your private workspace',
+    );
+    await windowManager.waitUntilReadyToShow(options, () async {
+      await windowManager.show();
+      await windowManager.focus();
+    });
+  }
+  runApp(const MrNoteApp());
+}
+
+class MrNoteApp extends StatefulWidget {
+  const MrNoteApp({super.key});
+  @override
+  State<MrNoteApp> createState() => _MrNoteAppState();
+}
+
+class _MrNoteAppState extends State<MrNoteApp> {
+  final controller = AppController();
+  bool ready = false;
+
+  @override
+  void initState() {
+    super.initState();
+    controller.initialize().then((_) {
+      if (mounted) setState(() => ready = true);
+    });
+  }
+
+  @override
+  void dispose() {
+    controller.dispose();
+    NotificationService.instance.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = ColorScheme.fromSeed(seedColor: accent, brightness: Brightness.dark)
+        .copyWith(primary: accent, secondary: mint, surface: panel);
+    final theme = ThemeData(
+      useMaterial3: true,
+      brightness: Brightness.dark,
+      colorScheme: scheme,
+      scaffoldBackgroundColor: bg,
+      fontFamily: 'Segoe UI',
+      inputDecorationTheme: InputDecorationTheme(
+        filled: true,
+        fillColor: panel2,
+        hintStyle: const TextStyle(color: muted),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(13), borderSide: BorderSide.none),
+        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(13), borderSide: const BorderSide(color: line)),
+        focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(13), borderSide: const BorderSide(color: accent, width: 1.25)),
+      ),
+      snackBarTheme: SnackBarThemeData(behavior: SnackBarBehavior.floating, backgroundColor: const Color(0xFF26334A), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
+      dialogTheme: DialogThemeData(backgroundColor: panel, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20))),
+    );
+    return AnimatedBuilder(
+      animation: controller,
+      builder: (context, _) => MaterialApp(
+        debugShowCheckedModeBanner: false,
+        title: 'MR. Note',
+        theme: theme,
+        home: ready ? AppShell(controller: controller) : const _Splash(),
+      ),
+    );
+  }
+}
+
+class _Splash extends StatelessWidget {
+  const _Splash();
+  @override
+  Widget build(BuildContext context) => const Scaffold(
+    body: Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
+      _Mark(size: 72), SizedBox(height: 18),
+      Text('MR. Note', style: TextStyle(fontSize: 26, fontWeight: FontWeight.w900)),
+      SizedBox(height: 7),
+      Text('Your ideas, beautifully organized', style: TextStyle(color: muted)),
+      SizedBox(height: 25), SizedBox(width: 90, child: LinearProgressIndicator(minHeight: 3)),
+    ])),
+  );
+}
+
+class _Mark extends StatelessWidget {
+  const _Mark({this.size = 38});
+  final double size;
+  @override
+  Widget build(BuildContext context) => Container(
+    width: size, height: size,
+    decoration: BoxDecoration(
+      gradient: const LinearGradient(colors: [accent, Color(0xFF6879E8)]),
+      borderRadius: BorderRadius.circular(size * .31),
+      boxShadow: [BoxShadow(color: accent.withValues(alpha: .2), blurRadius: 24)],
+    ),
+    child: Icon(Icons.auto_awesome_rounded, color: bg, size: size * .52),
+  );
+}
+
+enum _Page { notes, favorites, reminders, calculator, settings, trash }
+
+class AppShell extends StatefulWidget {
+  const AppShell({super.key, required this.controller});
+  final AppController controller;
+  @override
+  State<AppShell> createState() => _AppShellState();
+}
+
+class _AppShellState extends State<AppShell> {
+  _Page page = _Page.notes;
+  String search = '';
+  DateTime now = DateTime.now();
+  Timer? clock;
+
+  @override
+  void initState() {
+    super.initState();
+    clock = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (mounted) setState(() => now = DateTime.now());
+    });
+  }
+
+  @override
+  void dispose() {
+    clock?.cancel();
+    super.dispose();
+  }
+
+  void _go(_Page p) {
+    setState(() {
+      page = p;
+      search = '';
+      if (p == _Page.notes) widget.controller.setFolder('All notes');
+      if (p == _Page.favorites) widget.controller.setFolder('Favorites');
+      if (p == _Page.trash) widget.controller.setFolder('Trash');
+    });
+  }
+
+  void _folder(String value) {
+    setState(() {
+      page = _Page.notes;
+      search = '';
+      widget.controller.setFolder(value);
+    });
+  }
+
+  void _message(String value) {
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(value)));
+  }
+
+  Future<void> _addReminder(Note? note) async {
+    final notes = widget.controller.notes.where((n) => !n.trashed).toList();
+    if (notes.isEmpty) { _message('Create a note before setting a reminder.'); return; }
+    final selected = note ?? widget.controller.selectedNote ?? notes.first;
+    final title = TextEditingController(text: selected.title);
+    var due = DateTime.now().add(const Duration(hours: 1));
+    var repeat = 'Never';
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, refresh) => AlertDialog(
+          title: const Text('Create a reminder'),
+          content: SizedBox(width: 370, child: Column(mainAxisSize: MainAxisSize.min, children: [
+            TextField(controller: title, decoration: const InputDecoration(labelText: 'Reminder title')),
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.event_rounded),
+              title: Text(DateFormat('EEE, d MMM yyyy').format(due)),
+              onTap: () async {
+                final date = await showDatePicker(context: context, initialDate: due, firstDate: DateTime.now(), lastDate: DateTime.now().add(const Duration(days: 3650)));
+                if (date != null) refresh(() => due = DateTime(date.year, date.month, date.day, due.hour, due.minute));
+              },
+            ),
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.schedule_rounded),
+              title: Text(DateFormat('h:mm a').format(due)),
+              onTap: () async {
+                final time = await showTimePicker(context: context, initialTime: TimeOfDay.fromDateTime(due));
+                if (time != null) refresh(() => due = DateTime(due.year, due.month, due.day, time.hour, time.minute));
+              },
+            ),
+            DropdownButtonFormField<String>(
+              value: repeat,
+              decoration: const InputDecoration(labelText: 'Repeat'),
+              items: const ['Never', 'Daily', 'Weekly'].map((v) => DropdownMenuItem(value: v, child: Text(v))).toList(),
+              onChanged: (v) => refresh(() => repeat = v ?? 'Never'),
+            ),
+          ])),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancel')),
+            FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('Save reminder')),
+          ],
+        ),
+      ),
+    );
+    if (ok == true) {
+      await widget.controller.addReminder(title: title.text.trim().isEmpty ? selected.title : title.text.trim(), noteId: selected.id, dueAt: due, repeat: repeat);
+      _message('Reminder saved.');
+    }
+    title.dispose();
+  }
+
+  String get _title => switch (page) {
+    _Page.notes => widget.controller.activeFolder == 'All notes' ? 'Your workspace' : widget.controller.activeFolder,
+    _Page.favorites => 'Favorites',
+    _Page.reminders => 'Reminders',
+    _Page.calculator => 'Quick calculator',
+    _Page.settings => 'Settings & sync',
+    _Page.trash => 'Recently deleted',
+  };
+
+  Widget _sidebar({required bool compact}) {
+    final c = widget.controller;
+    return Container(
+      width: compact ? 76 : 244,
+      decoration: const BoxDecoration(color: panel, border: Border(right: BorderSide(color: line))),
+      child: Column(children: [
+        Padding(
+          padding: EdgeInsets.fromLTRB(compact ? 12 : 20, 22, 12, 18),
+          child: Row(children: [
+            const _Mark(),
+            if (!compact) ...[
+              const SizedBox(width: 11),
+              const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text('MR. Note', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
+                Text('PRIVATE WORKSPACE', style: TextStyle(color: muted, fontSize: 8, letterSpacing: 1.2)),
+              ])),
+            ],
+          ]),
+        ),
+        if (!compact) _Stats(notes: c.activeNoteCount, pins: c.pinnedCount, reminders: c.reminderCount),
+        const SizedBox(height: 15),
+        _Nav(icon: Icons.notes_rounded, label: 'All notes', active: page == _Page.notes && c.activeFolder == 'All notes', compact: compact, onTap: () => _go(_Page.notes)),
+        _Nav(icon: Icons.star_rounded, label: 'Favorites', active: page == _Page.favorites, compact: compact, onTap: () => _go(_Page.favorites)),
+        _Nav(icon: Icons.notifications_active_rounded, label: 'Reminders', active: page == _Page.reminders, compact: compact, onTap: () => _go(_Page.reminders)),
+        _Nav(icon: Icons.calculate_rounded, label: 'Calculator', active: page == _Page.calculator, compact: compact, onTap: () => _go(_Page.calculator)),
+        if (!compact) const Padding(padding: EdgeInsets.fromLTRB(20, 17, 20, 7), child: Align(alignment: Alignment.centerLeft, child: Text('YOUR FOLDERS', style: TextStyle(color: muted, fontSize: 9, letterSpacing: 1.2, fontWeight: FontWeight.w800)))),
+        Expanded(child: ListView(
+          padding: const EdgeInsets.symmetric(horizontal: 8),
+          children: c.folders.map((f) => _Nav(icon: Icons.folder_rounded, label: f, active: page == _Page.notes && c.activeFolder == f, compact: compact, small: true, onTap: () => _folder(f))).toList(),
+        )),
+        _Nav(icon: Icons.delete_outline_rounded, label: 'Trash', active: page == _Page.trash, compact: compact, onTap: () => _go(_Page.trash)),
+        _Nav(icon: Icons.tune_rounded, label: 'Settings & sync', active: page == _Page.settings, compact: compact, onTap: () => _go(_Page.settings)),
+        if (!compact) const Padding(padding: EdgeInsets.fromLTRB(20, 10, 20, 18), child: Align(alignment: Alignment.centerLeft, child: Text('DEVELOPER: N TECH', style: TextStyle(color: muted, fontSize: 9, letterSpacing: 1.1)))),
+      ]),
+    );
+  }
+
+  Widget _notes({required bool desktop}) {
+    final c = widget.controller;
+    final list = c.filteredNotes(search);
+    return Container(
+      width: desktop ? 330 : null,
+      decoration: const BoxDecoration(color: Color(0xFF0D1422), border: Border(right: BorderSide(color: line))),
+      child: Column(children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 17, 14, 11),
+          child: Row(children: [
+            const Expanded(child: Text('Your notes', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15))),
+            IconButton.filledTonal(onPressed: () => setState(() => c.createNote(folder: c.folders.contains(c.activeFolder) ? c.activeFolder : 'Personal')), icon: const Icon(Icons.add_rounded), tooltip: 'Create note'),
+          ]),
+        ),
+        Padding(padding: const EdgeInsets.symmetric(horizontal: 14), child: TextField(onChanged: (v) => setState(() => search = v), decoration: const InputDecoration(prefixIcon: Icon(Icons.search_rounded, size: 19), hintText: 'Search notes', isDense: true))),
+        const SizedBox(height: 12),
+        Expanded(child: list.isEmpty
+          ? const _Empty(icon: Icons.note_add_outlined, title: 'Nothing here yet', subtitle: 'Create a note or try another search.')
+          : ListView.separated(
+              padding: const EdgeInsets.fromLTRB(12, 2, 12, 14),
+              itemCount: list.length,
+              separatorBuilder: (_, _) => const SizedBox(height: 8),
+              itemBuilder: (context, index) {
+                final note = list[index];
+                return _NoteTile(
+                  note: note,
+                  selected: note.id == c.selectedNoteId,
+                  trash: page == _Page.trash,
+                  onTap: () {
+                    c.selectNote(note.id);
+                    if (!desktop) {
+                      Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => NoteDetailPage(controller: c, note: note, onReminder: () => _addReminder(note))));
+                    }
+                  },
+                  onRestore: () => c.restoreNote(note.id),
+                  onDelete: () => c.deleteForever(note.id),
+                );
+              },
+            ),
+        ),
+        Padding(padding: const EdgeInsets.fromLTRB(15, 6, 15, 14), child: Row(children: [
+          const Icon(Icons.cloud_done_outlined, color: mint, size: 14),
+          const SizedBox(width: 7),
+          Expanded(child: Text(c.driveStatus == 'Not connected' ? 'Saved on this device' : c.driveStatus, style: const TextStyle(color: muted, fontSize: 10), maxLines: 1, overflow: TextOverflow.ellipsis)),
+        ])),
+      ]),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final width = MediaQuery.sizeOf(context).width;
+    final desktop = width >= 1040;
+    final c = widget.controller;
+    final content = switch (page) {
+      _Page.notes || _Page.favorites || _Page.trash => Row(children: [
+        Expanded(child: _notes(desktop: desktop)),
+        if (desktop) Expanded(child: c.selectedNote == null ? const _Empty(icon: Icons.edit_note_rounded, title: 'Choose a note', subtitle: 'Select a note to start writing.') : NoteEditor(controller: c, note: c.selectedNote!, onReminder: () => _addReminder(c.selectedNote))),
+      ]),
+      _Page.reminders => ReminderWorkspace(controller: c),
+      _Page.calculator => const CalculatorWorkspace(),
+      _Page.settings => SettingsWorkspace(controller: c, onMessage: _message),
+    };
+
+    return Scaffold(
+      drawer: width < 760 ? Drawer(backgroundColor: panel, child: _sidebar(compact: false)) : null,
+      appBar: width < 760 ? AppBar(
+        backgroundColor: panel, title: const Text('MR. Note'),
+        leading: Builder(builder: (ctx) => IconButton(icon: const Icon(Icons.menu_rounded), onPressed: () => Scaffold.of(ctx).openDrawer())),
+      ) : null,
+      body: SafeArea(child: Row(children: [
+        if (width >= 760) _sidebar(compact: width < 1040),
+        Expanded(child: Column(children: [
+          Container(
+            height: 76,
+            padding: const EdgeInsets.symmetric(horizontal: 25),
+            decoration: const BoxDecoration(color: bg, border: Border(bottom: BorderSide(color: line))),
+            child: Row(children: [
+              Expanded(child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(_title, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w900, letterSpacing: -.4)),
+                Text(DateFormat('EEEE, d MMMM yyyy').format(now), style: const TextStyle(color: muted, fontSize: 10)),
+              ])),
+              Text(DateFormat('hh:mm:ss a').format(now), style: const TextStyle(color: accent, fontSize: 13)),
+              const SizedBox(width: 12),
+              IconButton(tooltip: 'Settings', onPressed: () => _go(_Page.settings), icon: const Icon(Icons.settings_outlined, color: muted)),
+            ]),
+          ),
+          Expanded(child: content),
+        ])),
+      ])),
+    );
+  }
+}
+
+class _Stats extends StatelessWidget {
+  const _Stats({required this.notes, required this.pins, required this.reminders});
+  final int notes, pins, reminders;
+  @override
+  Widget build(BuildContext context) => Container(
+    margin: const EdgeInsets.symmetric(horizontal: 14),
+    padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
+    decoration: BoxDecoration(color: panel2, borderRadius: BorderRadius.circular(13)),
+    child: Row(mainAxisAlignment: MainAxisAlignment.spaceAround, children: [
+      _Stat(value: notes, label: 'NOTES'), _Stat(value: pins, label: 'PINNED'), _Stat(value: reminders, label: 'ALERTS'),
+    ]),
+  );
+}
+
+class _Stat extends StatelessWidget {
+  const _Stat({required this.value, required this.label});
+  final int value;
+  final String label;
+  @override
+  Widget build(BuildContext context) => Column(children: [
+    Text('$value', style: const TextStyle(color: accent, fontWeight: FontWeight.w900, fontSize: 15)),
+    Text(label, style: const TextStyle(color: muted, fontSize: 8, letterSpacing: .7)),
+  ]);
+}
+
+class _Nav extends StatelessWidget {
+  const _Nav({required this.icon, required this.label, required this.active, required this.compact, required this.onTap, this.small = false});
+  final IconData icon;
+  final String label;
+  final bool active, compact, small;
+  final VoidCallback onTap;
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: EdgeInsets.fromLTRB(8, small ? 1 : 3, 8, small ? 1 : 3),
+    child: Tooltip(
+      message: compact ? label : '',
+      child: Material(
+        color: active ? accent.withValues(alpha: .13) : Colors.transparent,
+        borderRadius: BorderRadius.circular(11),
+        child: InkWell(
+          onTap: onTap, borderRadius: BorderRadius.circular(11),
+          child: SizedBox(height: small ? 39 : 43, child: Row(children: [
+            const SizedBox(width: 13),
+            Icon(icon, size: 18, color: active ? accent : muted),
+            if (!compact) ...[
+              const SizedBox(width: 12),
+              Expanded(child: Text(label, style: TextStyle(color: active ? Colors.white : muted, fontWeight: active ? FontWeight.w700 : FontWeight.w500, fontSize: 12))),
+              if (active) Container(width: 4, height: 20, decoration: BoxDecoration(color: accent, borderRadius: BorderRadius.circular(4))),
+              const SizedBox(width: 9),
+            ],
+          ])),
+        ),
+      ),
+    ),
+  );
+}
+
+class _Panel extends StatelessWidget {
+  const _Panel({required this.child, this.padding = const EdgeInsets.all(18)});
+  final Widget child;
+  final EdgeInsets padding;
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: padding,
+    decoration: BoxDecoration(color: panel, borderRadius: BorderRadius.circular(18), border: Border.all(color: line.withValues(alpha: .8))),
+    child: child,
+  );
+}
+
+class _NoteTile extends StatelessWidget {
+  const _NoteTile({required this.note, required this.selected, required this.onTap, this.trash = false, this.onRestore, this.onDelete});
+  final Note note;
+  final bool selected, trash;
+  final VoidCallback onTap;
+  final VoidCallback? onRestore, onDelete;
+  @override
+  Widget build(BuildContext context) {
+    final preview = note.body.trim().replaceAll('\n', ' ');
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(13),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 150),
+        padding: const EdgeInsets.all(13),
+        decoration: BoxDecoration(
+          color: selected ? accent.withValues(alpha: .12) : panel2.withValues(alpha: .55),
+          borderRadius: BorderRadius.circular(13),
+          border: Border.all(color: selected ? accent.withValues(alpha: .5) : line.withValues(alpha: .55)),
+        ),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [
+            Expanded(child: Text(note.title.isEmpty ? 'Untitled note' : note.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800))),
+            if (trash) ...[
+              IconButton(visualDensity: VisualDensity.compact, tooltip: 'Restore', onPressed: onRestore, icon: const Icon(Icons.restore_rounded, size: 15, color: mint)),
+              IconButton(visualDensity: VisualDensity.compact, tooltip: 'Delete permanently', onPressed: onDelete, icon: const Icon(Icons.delete_forever_outlined, size: 15, color: Color(0xFFFF8D9C))),
+            ] else if (note.pinned) const Icon(Icons.star_rounded, size: 14, color: Color(0xFFF1C879)),
+          ]),
+          const SizedBox(height: 5),
+          Text(preview.isEmpty ? 'No additional text' : preview, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 10, height: 1.5, color: muted)),
+          const SizedBox(height: 9),
+          Row(children: [ _Pill(note.folder), const Spacer(), Text(DateFormat('MMM d').format(note.updatedAt), style: const TextStyle(fontSize: 9, color: muted)) ]),
+        ]),
+      ),
+    );
+  }
+}
+
+class NoteEditor extends StatefulWidget {
+  const NoteEditor({super.key, required this.controller, required this.note, required this.onReminder});
+  final AppController controller;
+  final Note note;
+  final VoidCallback onReminder;
+  @override
+  State<NoteEditor> createState() => _NoteEditorState();
+}
+
+class _NoteEditorState extends State<NoteEditor> {
+  late final TextEditingController title, body, tags;
+  @override
+  void initState() {
+    super.initState();
+    title = TextEditingController(text: widget.note.title);
+    body = TextEditingController(text: widget.note.body);
+    tags = TextEditingController(text: widget.note.tags.join(', '));
+  }
+
+  @override
+  void didUpdateWidget(covariant NoteEditor oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.note.id != widget.note.id) {
+      title.text = widget.note.title;
+      body.text = widget.note.body;
+      tags.text = widget.note.tags.join(', ');
+    }
+  }
+
+  @override
+  void dispose() { title.dispose(); body.dispose(); tags.dispose(); super.dispose(); }
+
+  void _save({String? folder}) {
+    widget.controller.updateNote(
+      widget.note.id,
+      title: title.text,
+      body: body.text,
+      folder: folder,
+      tags: tags.text.split(',').map((v) => v.trim()).where((v) => v.isNotEmpty).toList(),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final words = body.text.trim().isEmpty ? 0 : body.text.trim().split(RegExp(r'\s+')).length;
+    return Padding(
+      padding: const EdgeInsets.all(22),
+      child: _Panel(
+        padding: const EdgeInsets.fromLTRB(22, 16, 22, 12),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [
+            _Pill(widget.note.folder),
+            const SizedBox(width: 8),
+            Expanded(child: Text('Edited ${DateFormat('MMM d • h:mm a').format(widget.note.updatedAt)}', style: const TextStyle(fontSize: 10, color: muted))),
+            IconButton(tooltip: 'Add reminder', onPressed: widget.onReminder, icon: const Icon(Icons.alarm_add_rounded, color: mint)),
+            IconButton(tooltip: 'Pin note', onPressed: () => widget.controller.togglePin(widget.note.id), icon: Icon(widget.note.pinned ? Icons.star_rounded : Icons.star_border_rounded, color: widget.note.pinned ? const Color(0xFFF1C879) : muted)),
+            IconButton(tooltip: 'Move to trash', onPressed: () => widget.controller.trashNote(widget.note.id), icon: const Icon(Icons.delete_outline_rounded, color: muted)),
+          ]),
+          const SizedBox(height: 10),
+          TextField(controller: title, onChanged: (_) => _save(), maxLines: 1, style: const TextStyle(fontSize: 25, fontWeight: FontWeight.w900, letterSpacing: -.7), decoration: const InputDecoration(hintText: 'Note title', filled: false, border: InputBorder.none, enabledBorder: InputBorder.none, focusedBorder: InputBorder.none, contentPadding: EdgeInsets.zero)),
+          Row(children: [
+            DropdownButton<String>(
+              value: widget.controller.folders.contains(widget.note.folder) ? widget.note.folder : widget.controller.folders.first,
+              underline: const SizedBox.shrink(),
+              items: widget.controller.folders.map((f) => DropdownMenuItem(value: f, child: Text(f))).toList(),
+              onChanged: (v) { if (v != null) _save(folder: v); },
+            ),
+            const SizedBox(width: 12),
+            Expanded(child: TextField(controller: tags, onSubmitted: (_) => _save(), onChanged: (_) => _save(), style: const TextStyle(fontSize: 11), decoration: const InputDecoration(hintText: 'Tags, separated by commas', filled: false, border: InputBorder.none, enabledBorder: InputBorder.none, focusedBorder: InputBorder.none, contentPadding: EdgeInsets.zero))),
+          ]),
+          const Divider(color: line, height: 20),
+          Row(children: [
+            const Icon(Icons.format_bold_rounded, color: muted, size: 15), const SizedBox(width: 7),
+            const Icon(Icons.format_italic_rounded, color: muted, size: 15), const SizedBox(width: 7),
+            const Icon(Icons.format_list_bulleted_rounded, color: muted, size: 15),
+            const Spacer(), Text('$words words', style: const TextStyle(color: muted, fontSize: 10)),
+          ]),
+          const SizedBox(height: 8),
+          Expanded(child: TextField(
+            controller: body,
+            onChanged: (_) { setState(() {}); _save(); },
+            expands: true, minLines: null, maxLines: null,
+            keyboardType: TextInputType.multiline,
+            textAlignVertical: TextAlignVertical.top,
+            style: const TextStyle(fontSize: 14, height: 1.8, color: Color(0xFFD5DCEE)),
+            decoration: const InputDecoration(hintText: 'Start writing...\n\nA thought, a plan, a meeting note — keep it here.', filled: false, border: InputBorder.none, enabledBorder: InputBorder.none, focusedBorder: InputBorder.none, contentPadding: EdgeInsets.zero),
+          )),
+          const Divider(color: line, height: 17),
+          const Row(children: [Icon(Icons.cloud_done_outlined, color: mint, size: 15), SizedBox(width: 6), Text('Saved locally', style: TextStyle(color: muted, fontSize: 10)), Spacer(), Text('Auto-save on', style: TextStyle(color: muted, fontSize: 10))]),
+        ]),
+      ),
+    );
+  }
+}
+
+class NoteDetailPage extends StatelessWidget {
+  const NoteDetailPage({super.key, required this.controller, required this.note, required this.onReminder});
+  final AppController controller;
+  final Note note;
+  final VoidCallback onReminder;
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: const Text('Edit note'), backgroundColor: panel),
+    body: NoteEditor(controller: controller, note: note, onReminder: onReminder),
+  );
+}
+
+class ReminderWorkspace extends StatelessWidget {
+  const ReminderWorkspace({super.key, required this.controller});
+  final AppController controller;
+  @override
+  Widget build(BuildContext context) {
+    final reminders = [...controller.reminders]..sort((a, b) => a.dueAt.compareTo(b.dueAt));
+    return Padding(
+      padding: const EdgeInsets.all(24),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const _Intro(eyebrow: 'STAY ON TRACK', title: 'A little nudge at the right time.', subtitle: 'Reminders stay attached to the notes they came from.'),
+        const SizedBox(height: 18),
+        Expanded(child: reminders.isEmpty
+          ? const _Empty(icon: Icons.notifications_none_rounded, title: 'No reminders yet', subtitle: 'Open a note and tap the alarm icon to add one.')
+          : ListView.separated(
+              itemCount: reminders.length,
+              separatorBuilder: (_, _) => const SizedBox(height: 9),
+              itemBuilder: (context, index) {
+                final r = reminders[index];
+                final found = controller.notes.where((n) => n.id == r.noteId);
+                final note = found.isEmpty ? null : found.first;
+                return _Panel(child: Row(children: [
+                  Container(width: 42, height: 42, decoration: BoxDecoration(color: mint.withValues(alpha: .12), borderRadius: BorderRadius.circular(13)), child: const Icon(Icons.alarm_rounded, color: mint)),
+                  const SizedBox(width: 12),
+                  Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(r.title, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13)),
+                    Text('${DateFormat('EEE, d MMM • h:mm a').format(r.dueAt)}  •  ${r.repeat}', style: const TextStyle(color: muted, fontSize: 10)),
+                    Text(note?.title ?? 'Note unavailable', style: const TextStyle(color: accent, fontSize: 10)),
+                  ])),
+                  Switch(value: r.enabled, onChanged: (_) => controller.toggleReminder(r), activeThumbColor: mint),
+                  IconButton(onPressed: () => controller.deleteReminder(r), icon: const Icon(Icons.close_rounded, color: muted, size: 18)),
+                ]));
+              },
+            )),
+      ]),
+    );
+  }
+}
+
+class CalculatorWorkspace extends StatefulWidget {
+  const CalculatorWorkspace({super.key});
+  @override
+  State<CalculatorWorkspace> createState() => _CalculatorWorkspaceState();
+}
+
+class _CalculatorWorkspaceState extends State<CalculatorWorkspace> {
+  final expression = TextEditingController();
+  final history = <String>[];
+  String result = '0';
+  String? error;
+
+  void _calculate() {
+    try {
+      final value = CalculatorEngine(expression.text).calculate();
+      final formatted = value == value.roundToDouble() ? value.toInt().toString() : value.toStringAsPrecision(10).replaceAll(RegExp(r'0+$'), '').replaceAll(RegExp(r'\.$'), '');
+      setState(() {
+        result = formatted;
+        error = null;
+        history.insert(0, '${expression.text} = $formatted');
+        if (history.length > 8) history.removeLast();
+      });
+    } catch (e) {
+      setState(() => error = e.toString().replaceFirst('FormatException: ', ''));
+    }
+  }
+
+  void _insert(String value) {
+    expression.text += value;
+    expression.selection = TextSelection.collapsed(offset: expression.text.length);
+    setState(() => error = null);
+  }
+
+  @override
+  void dispose() { expression.dispose(); super.dispose(); }
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.all(24),
+    child: Row(children: [
+      Expanded(flex: 3, child: _Panel(padding: const EdgeInsets.all(23), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const _Intro(eyebrow: 'QUICK TOOLS', title: 'Calculator', subtitle: 'A safe arithmetic calculator for everyday work.'),
+        const SizedBox(height: 18),
+        TextField(controller: expression, onSubmitted: (_) => _calculate(), decoration: const InputDecoration(prefixIcon: Icon(Icons.functions_rounded), hintText: 'Example: (24 + 18) / 3')),
+        const SizedBox(height: 10),
+        Align(alignment: Alignment.centerRight, child: Text(result, style: const TextStyle(fontSize: 36, fontWeight: FontWeight.w900, color: accent))),
+        if (error != null) Text(error!, style: const TextStyle(color: Color(0xFFFF8D9C))),
+        const SizedBox(height: 16),
+        Wrap(spacing: 8, runSpacing: 8, children: ['7','8','9','/','4','5','6','*','1','2','3','-','0','.','%','+','(',')','^'].map((key) => SizedBox(width: 64, height: 48, child: FilledButton.tonal(onPressed: () => _insert(key), child: Text(key, style: const TextStyle(fontSize: 16)))).toList()),
+        const Spacer(),
+        Row(children: [
+          OutlinedButton.icon(onPressed: () { expression.clear(); setState(() { result = '0'; error = null; }); }, icon: const Icon(Icons.backspace_outlined), label: const Text('Clear')),
+          const Spacer(),
+          FilledButton.icon(onPressed: _calculate, icon: const Icon(Icons.calculate_rounded), label: const Text('Calculate')),
+        ]),
+      ]))),
+      const SizedBox(width: 18),
+      Expanded(flex: 2, child: _Panel(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const Text('Recent calculations', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+        const SizedBox(height: 12),
+        Expanded(child: history.isEmpty
+          ? const _Empty(icon: Icons.history_rounded, title: 'No history yet', subtitle: 'Recent results will appear here.')
+          : ListView.separated(itemCount: history.length, separatorBuilder: (_, _) => const Divider(color: line), itemBuilder: (context, index) => ListTile(
+              dense: true, title: Text(history[index], style: const TextStyle(fontSize: 12)),
+              trailing: IconButton(icon: const Icon(Icons.copy_rounded, size: 16), onPressed: () => Clipboard.setData(ClipboardData(text: history[index].split(' = ').last))),
+            )),
+        ),
+      ]))),
+    ]),
+  );
+}
+
+class SettingsWorkspace extends StatefulWidget {
+  const SettingsWorkspace({super.key, required this.controller, required this.onMessage});
+  final AppController controller;
+  final ValueChanged<String> onMessage;
+  @override
+  State<SettingsWorkspace> createState() => _SettingsWorkspaceState();
+}
+
+class _SettingsWorkspaceState extends State<SettingsWorkspace> {
+  late final TextEditingController clientId, clientSecret;
+  bool busy = false;
+  @override
+  void initState() {
+    super.initState();
+    clientId = TextEditingController(text: widget.controller.savedClientId);
+    clientSecret = TextEditingController(text: widget.controller.savedClientSecret);
+  }
+  @override
+  void dispose() { clientId.dispose(); clientSecret.dispose(); super.dispose(); }
+
+  Future<void> _connect() async {
+    setState(() => busy = true);
+    try {
+      await widget.controller.connectDrive(clientId: clientId.text, clientSecret: clientSecret.text);
+      widget.onMessage('Google Drive connected.');
+    } catch (e) {
+      widget.onMessage('Google sign-in failed: $e');
+    } finally { if (mounted) setState(() => busy = false); }
+  }
+
+  Future<void> _restore() async {
+    final input = TextEditingController();
+    final ok = await showDialog<bool>(context: context, builder: (ctx) => AlertDialog(
+      title: const Text('Restore JSON backup'),
+      content: SizedBox(width: 480, child: TextField(controller: input, minLines: 6, maxLines: 10, decoration: const InputDecoration(hintText: 'Paste your MR. Note backup JSON here...'))),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+        FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Restore')),
+      ],
+    ));
+    if (ok == true) {
+      try { await widget.controller.importBackup(input.text); widget.onMessage('Backup restored.'); }
+      catch (e) { widget.onMessage('Could not restore backup: $e'); }
+    }
+    input.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => ListView(padding: const EdgeInsets.all(24), children: [
+    const _Intro(eyebrow: 'PREFERENCES', title: 'Your space, your rules.', subtitle: 'Privacy-first settings and optional cloud sync.'),
+    const SizedBox(height: 18),
+    _Panel(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: const [
+      Row(children: [Icon(Icons.palette_outlined, color: accent), SizedBox(width: 10), Text('Appearance', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15))]),
+      SizedBox(height: 8), Text('Midnight Aurora · a low-glare dark workspace', style: TextStyle(color: muted, fontSize: 12)),
+    ])),
+    const SizedBox(height: 12),
+    _Panel(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      const Row(children: [Icon(Icons.cloud_sync_outlined, color: mint), SizedBox(width: 10), Text('Google Drive backup', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15))]),
+      const SizedBox(height: 8),
+      Text(widget.controller.driveStatus, style: const TextStyle(color: muted, fontSize: 11)),
+      const SizedBox(height: 12),
+      TextField(controller: clientId, decoration: const InputDecoration(labelText: 'Google OAuth Client ID')),
+      const SizedBox(height: 10),
+      TextField(controller: clientSecret, obscureText: true, decoration: const InputDecoration(labelText: 'Desktop OAuth Client Secret (optional on Android)')),
+      const SizedBox(height: 13),
+      Wrap(spacing: 8, runSpacing: 8, children: [
+        FilledButton.icon(onPressed: busy ? null : _connect, icon: busy ? const SizedBox(width: 15, height: 15, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.login_rounded), label: Text(busy ? 'Connecting...' : 'Continue with Google')),
+        if (widget.controller.driveEmail != null)
+          OutlinedButton.icon(onPressed: () async { await widget.controller.disconnectDrive(); widget.onMessage('Google Drive disconnected.'); }, icon: const Icon(Icons.link_off_rounded), label: const Text('Disconnect')),
+      ]),
+      const SizedBox(height: 10),
+      const Text('Only the drive.file scope is requested. Configure your OAuth client in Google Cloud Console.', style: TextStyle(color: muted, fontSize: 10, height: 1.5)),
+    ])),
+    const SizedBox(height: 12),
+    _Panel(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      const Row(children: [Icon(Icons.backup_outlined, color: accent), SizedBox(width: 10), Text('Backup & restore', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15))]),
+      const SizedBox(height: 12),
+      Wrap(spacing: 8, runSpacing: 8, children: [
+        OutlinedButton.icon(onPressed: () async { await Clipboard.setData(ClipboardData(text: await widget.controller.exportBackup())); widget.onMessage('Backup JSON copied to clipboard.'); }, icon: const Icon(Icons.copy_rounded), label: const Text('Copy JSON backup')),
+        OutlinedButton.icon(onPressed: _restore, icon: const Icon(Icons.restore_rounded), label: const Text('Restore from JSON')),
+        OutlinedButton.icon(onPressed: () => NotificationService.instance.showTestNotification().then((_) => widget.onMessage('Test notification requested.')).catchError((e) => widget.onMessage('Notification error: $e')), icon: const Icon(Icons.notifications_active_outlined), label: const Text('Test reminder')),
+      ]),
+    ])),
+    const SizedBox(height: 16),
+    const Center(child: Text('Developer: N Tech', style: TextStyle(color: muted, fontSize: 10, letterSpacing: 1.1))),
+  ]);
+}
+
+class _Intro extends StatelessWidget {
+  const _Intro({required this.eyebrow, required this.title, required this.subtitle});
+  final String eyebrow, title, subtitle;
+  @override
+  Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+    Text(eyebrow, style: const TextStyle(color: mint, fontSize: 9, letterSpacing: 1.6, fontWeight: FontWeight.w900)),
+    const SizedBox(height: 6),
+    Text(title, style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w900, letterSpacing: -.5)),
+    const SizedBox(height: 4),
+    Text(subtitle, style: const TextStyle(color: muted, fontSize: 11)),
+  ]);
+}
+
+class _Pill extends StatelessWidget {
+  const _Pill(this.text);
+  final String text;
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+    decoration: BoxDecoration(color: accent.withValues(alpha: .12), borderRadius: BorderRadius.circular(30)),
+    child: Text(text, style: const TextStyle(color: accent, fontSize: 9, fontWeight: FontWeight.w800)),
+  );
+}
+
+class _Empty extends StatelessWidget {
+  const _Empty({required this.icon, required this.title, required this.subtitle});
+  final IconData icon;
+  final String title, subtitle;
+  @override
+  Widget build(BuildContext context) => Center(child: Padding(
+    padding: const EdgeInsets.all(24),
+    child: Column(mainAxisSize: MainAxisSize.min, children: [
+      Container(width: 58, height: 58, decoration: BoxDecoration(color: panel2, borderRadius: BorderRadius.circular(18)), child: Icon(icon, color: accent, size: 28)),
+      const SizedBox(height: 13),
+      Text(title, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14)),
+      const SizedBox(height: 5),
+      Text(subtitle, textAlign: TextAlign.center, style: const TextStyle(color: muted, fontSize: 11)),
+    ]),
+  ));
+}
