@@ -1,11 +1,14 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:math';
+import 'dart:io' show Platform;
 
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'google_drive_service.dart';
+import 'firebase_service.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'models.dart';
 import 'notification_service.dart';
 
@@ -15,6 +18,11 @@ class AppController extends ChangeNotifier {
   static const _themeKey = 'mr_note_flutter_dark_theme';
   static const _clientIdKey = 'mr_note_google_client_id';
   static const _clientSecretKey = 'mr_note_google_client_secret';
+  static const _firebaseApiKeyKey = 'mr_note_firebase_api_key';
+  static const _firebaseAndroidAppIdKey = 'mr_note_firebase_android_app_id';
+  static const _firebaseWindowsAppIdKey = 'mr_note_firebase_windows_app_id';
+  static const _firebaseProjectIdKey = 'mr_note_firebase_project_id';
+  static const _firebaseSenderIdKey = 'mr_note_firebase_sender_id';
 
   final SharedPreferencesAsync _prefs = SharedPreferencesAsync();
   final List<String> folders = ['Personal', 'Work', 'Ideas', 'Finance', 'Study'];
@@ -26,11 +34,23 @@ class AppController extends ChangeNotifier {
   bool loading = true;
   String driveStatus = 'Not connected';
   String? driveEmail;
+  String firebaseStatus = 'Not connected';
+  String cloudSaveStatus = 'Cloud backup is off';
+  String saveStatus = 'All changes saved';
+  DateTime? lastSavedAt;
+  String? firebaseEmail;
   Timer? _saveTimer;
   Timer? _driveTimer;
+  Timer? _firebaseTimer;
   GoogleDriveService? _drive;
+  FirebaseWorkspaceService? _firebase;
   String? _clientId;
   String? _clientSecret;
+  String? _firebaseApiKey;
+  String? _firebaseAndroidAppId;
+  String? _firebaseWindowsAppId;
+  String? _firebaseProjectId;
+  String? _firebaseSenderId;
 
   Note? get selectedNote {
     for (final note in notes) {
@@ -43,6 +63,11 @@ class AppController extends ChangeNotifier {
 
   String get savedClientId => _clientId ?? '';
   String get savedClientSecret => _clientSecret ?? '';
+  String get savedFirebaseApiKey => _firebaseApiKey ?? '';
+  String get savedFirebaseAndroidAppId => _firebaseAndroidAppId ?? '';
+  String get savedFirebaseWindowsAppId => _firebaseWindowsAppId ?? '';
+  String get savedFirebaseProjectId => _firebaseProjectId ?? '';
+  String get savedFirebaseSenderId => _firebaseSenderId ?? '';
   int get activeNoteCount => notes.where((n) => !n.trashed).length;
   int get pinnedCount => notes.where((n) => !n.trashed && n.pinned).length;
   int get reminderCount => reminders.where((r) => r.enabled).length;
@@ -54,6 +79,11 @@ class AppController extends ChangeNotifier {
       reminders = Reminder.decodeAll(await _prefs.getString(_remindersKey));
       _clientId = await _prefs.getString(_clientIdKey);
       _clientSecret = await _prefs.getString(_clientSecretKey);
+      _firebaseApiKey = await _prefs.getString(_firebaseApiKeyKey);
+      _firebaseAndroidAppId = await _prefs.getString(_firebaseAndroidAppIdKey);
+      _firebaseWindowsAppId = await _prefs.getString(_firebaseWindowsAppIdKey);
+      _firebaseProjectId = await _prefs.getString(_firebaseProjectIdKey);
+      _firebaseSenderId = await _prefs.getString(_firebaseSenderIdKey);
       if (notes.isEmpty) {
         final now = DateTime.now();
         notes = [
@@ -83,6 +113,7 @@ class AppController extends ChangeNotifier {
       selectedNoteId = active.isEmpty ? '' : active.first.id;
       await NotificationService.instance.initialize();
       await NotificationService.instance.rescheduleAll(reminders);
+      await _restoreFirebaseSession();
     } catch (e) {
       driveStatus = 'Local storage needs attention';
     } finally {
@@ -99,19 +130,41 @@ class AppController extends ChangeNotifier {
   }
 
   void _changed({bool cloud = true}) {
+    saveStatus = 'Changes pending';
     notifyListeners();
     _saveTimer?.cancel();
-    _saveTimer = Timer(const Duration(milliseconds: 280), () async {
+    _saveTimer = Timer(const Duration(milliseconds: 350), () async {
+      saveStatus = 'Saving locally…';
+      notifyListeners();
       try {
         await _persist();
+        lastSavedAt = DateTime.now();
+        saveStatus = 'Saved on this device';
         if (cloud && _drive != null) {
           _queueDriveSync();
         }
+        if (cloud && _firebase?.isSignedIn == true) {
+          _queueFirebaseSync();
+        }
       } catch (_) {
-        driveStatus = 'Local save failed';
-        notifyListeners();
+        saveStatus = 'Local save failed';
       }
+      notifyListeners();
     });
+  }
+
+  Future<void> flushLocalSave() async {
+    _saveTimer?.cancel();
+    try {
+      await _persist();
+      lastSavedAt = DateTime.now();
+      saveStatus = 'Saved on this device';
+      notifyListeners();
+    } catch (_) {
+      saveStatus = 'Local save failed';
+      notifyListeners();
+      rethrow;
+    }
   }
 
   void selectNote(String id) {
@@ -302,6 +355,131 @@ class AppController extends ChangeNotifier {
     notifyListeners();
   }
 
+  Future<void> _restoreFirebaseSession() async {
+    final configured = (_firebaseApiKey ?? '').isNotEmpty &&
+        (_firebaseProjectId ?? '').isNotEmpty &&
+        (_firebaseSenderId ?? '').isNotEmpty &&
+        (_clientId ?? '').isNotEmpty;
+    if (!configured || (!Platform.isAndroid && !Platform.isWindows)) return;
+    try {
+      final appId = Platform.isAndroid ? _firebaseAndroidAppId : _firebaseWindowsAppId;
+      if (appId == null || appId.isEmpty) return;
+      final service = _createFirebaseService(appId);
+      await service.initialize();
+      _firebase = service;
+      firebaseEmail = service.email;
+      if (service.isSignedIn) {
+        final remote = await service.downloadBackup();
+        if (remote != null) await _mergeBackup(remote);
+        firebaseStatus = 'Connected';
+        cloudSaveStatus = 'Cloud backup ready';
+      } else {
+        firebaseStatus = 'Configured · sign in to sync';
+      }
+    } catch (_) {
+      firebaseStatus = 'Firebase setup needs attention';
+      cloudSaveStatus = 'Cloud backup unavailable';
+    }
+  }
+
+  FirebaseWorkspaceService _createFirebaseService(String appId) => FirebaseWorkspaceService(
+        apiKey: _firebaseApiKey!,
+        appId: appId,
+        projectId: _firebaseProjectId!,
+        messagingSenderId: _firebaseSenderId!,
+        googleClientId: _clientId!,
+        googleClientSecret: _clientSecret ?? '',
+      );
+
+  Future<void> connectFirebase({
+    required String apiKey,
+    required String androidAppId,
+    required String windowsAppId,
+    required String projectId,
+    required String senderId,
+    required String googleClientId,
+    required String googleClientSecret,
+  }) async {
+    if (!Platform.isAndroid && !Platform.isWindows) {
+      throw UnsupportedError('Firebase sign-in is currently enabled for Android and Windows builds.');
+    }
+    if (apiKey.trim().isEmpty || projectId.trim().isEmpty || senderId.trim().isEmpty ||
+        googleClientId.trim().isEmpty) {
+      throw ArgumentError('Enter the Firebase API key, project ID, sender ID and Google OAuth client ID.');
+    }
+    final appId = Platform.isAndroid ? androidAppId.trim() : windowsAppId.trim();
+    if (appId.isEmpty) {
+      throw ArgumentError(Platform.isAndroid
+          ? 'Enter the Android Firebase App ID.'
+          : 'Enter the Windows Firebase App ID.');
+    }
+    _firebaseApiKey = apiKey.trim();
+    _firebaseAndroidAppId = androidAppId.trim();
+    _firebaseWindowsAppId = windowsAppId.trim();
+    _firebaseProjectId = projectId.trim();
+    _firebaseSenderId = senderId.trim();
+    _clientId = googleClientId.trim();
+    _clientSecret = googleClientSecret.trim();
+    await _prefs.setString(_firebaseApiKeyKey, _firebaseApiKey!);
+    await _prefs.setString(_firebaseAndroidAppIdKey, _firebaseAndroidAppId!);
+    await _prefs.setString(_firebaseWindowsAppIdKey, _firebaseWindowsAppId!);
+    await _prefs.setString(_firebaseProjectIdKey, _firebaseProjectId!);
+    await _prefs.setString(_firebaseSenderIdKey, _firebaseSenderId!);
+    await _prefs.setString(_clientIdKey, _clientId!);
+    await _prefs.setString(_clientSecretKey, _clientSecret!);
+
+    final service = _createFirebaseService(appId);
+    firebaseStatus = 'Connecting to Firebase…';
+    cloudSaveStatus = 'Waiting for Google sign-in';
+    notifyListeners();
+    try {
+      await service.initialize();
+      firebaseEmail = await service.signInWithGoogle();
+      _firebase = service;
+      final remote = await service.downloadBackup();
+      if (remote != null) {
+        await _mergeBackup(remote);
+      }
+      firebaseStatus = 'Connected';
+      cloudSaveStatus = 'Cloud backup ready';
+      notifyListeners();
+      _queueFirebaseSync(immediate: true);
+    } catch (error) {
+      firebaseStatus = 'Connection failed';
+      cloudSaveStatus = 'Cloud backup paused';
+      notifyListeners();
+      rethrow;
+    }
+  }
+
+  Future<void> disconnectFirebase() async {
+    await _firebase?.signOut();
+    _firebase = null;
+    firebaseEmail = null;
+    firebaseStatus = 'Not connected';
+    cloudSaveStatus = 'Cloud backup is off';
+    notifyListeners();
+  }
+
+  void _queueFirebaseSync({bool immediate = false}) {
+    _firebaseTimer?.cancel();
+    cloudSaveStatus = 'Changes pending';
+    notifyListeners();
+    _firebaseTimer = Timer(immediate ? Duration.zero : const Duration(seconds: 2), () async {
+      final service = _firebase;
+      if (service == null || !service.isSignedIn) return;
+      try {
+        cloudSaveStatus = 'Syncing to Firebase…';
+        notifyListeners();
+        await service.uploadBackup(_backupPayload());
+        cloudSaveStatus = 'Synced to Firebase';
+      } catch (_) {
+        cloudSaveStatus = 'Cloud sync paused · retry on next edit';
+      }
+      notifyListeners();
+    });
+  }
+
   Future<void> _mergeBackup(Map<String, dynamic> remote) async {
     final remoteNotes = Note.decodeAll(jsonEncode(remote['notes'] ?? []));
     final remoteReminders = Reminder.decodeAll(jsonEncode(remote['reminders'] ?? remote['alarms'] ?? []));
@@ -363,6 +541,7 @@ class AppController extends ChangeNotifier {
   void dispose() {
     _saveTimer?.cancel();
     _driveTimer?.cancel();
+    _firebaseTimer?.cancel();
     super.dispose();
   }
 }
