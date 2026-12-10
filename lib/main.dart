@@ -342,7 +342,7 @@ class _AppShellState extends State<AppShell> {
         Padding(padding: const EdgeInsets.fromLTRB(15, 6, 15, 14), child: Row(children: [
           const Icon(Icons.cloud_done_outlined, color: mint, size: 14),
           const SizedBox(width: 7),
-          Expanded(child: Text(c.driveStatus == 'Not connected' ? 'Saved on this device' : c.driveStatus, style: const TextStyle(color: muted, fontSize: 10), maxLines: 1, overflow: TextOverflow.ellipsis)),
+          Expanded(child: Text(c.firebaseEmail != null ? c.cloudSaveStatus : c.driveStatus != 'Not connected' ? c.driveStatus : c.saveStatus, style: const TextStyle(color: muted, fontSize: 10), maxLines: 1, overflow: TextOverflow.ellipsis)),
         ])),
       ]),
     );
@@ -572,9 +572,7 @@ class _NoteEditorState extends State<NoteEditor> {
           ]),
           const Divider(color: line, height: 20),
           Row(children: [
-            const Icon(Icons.format_bold_rounded, color: muted, size: 15), const SizedBox(width: 7),
-            const Icon(Icons.format_italic_rounded, color: muted, size: 15), const SizedBox(width: 7),
-            const Icon(Icons.format_list_bulleted_rounded, color: muted, size: 15),
+            const Text('NOTE CONTENT', style: TextStyle(color: muted, fontSize: 9, fontWeight: FontWeight.w800, letterSpacing: 1.1)),
             const Spacer(), Text('$words words  ·  ${body.text.length} characters', style: const TextStyle(color: muted, fontSize: 10)),
           ]),
           const SizedBox(height: 8),
@@ -954,7 +952,7 @@ class _SettingsWorkspaceState extends State<SettingsWorkspace> {
           OutlinedButton.icon(onPressed: () async { await widget.controller.disconnectFirebase(); widget.onMessage('Firebase account disconnected. Local notes remain on this device.'); }, icon: const Icon(Icons.logout_rounded), label: const Text('Sign out')),
       ]),
       const SizedBox(height: 10),
-      const Text('Enable Google in Firebase Authentication, create a Cloud Firestore database, and publish the included firestore.rules. Use the matching Firebase App ID for Android and Windows.', style: TextStyle(color: muted, fontSize: 10, height: 1.5)),
+      const Text('Google OAuth Client ID and secret are shared with the Google Drive section below. Enable Google in Firebase Authentication, create a Cloud Firestore database, and publish the included firestore.rules. Use the matching Firebase App ID for Android and Windows.', style: TextStyle(color: muted, fontSize: 10, height: 1.5)),
     ])),
     const SizedBox(height: 12),
     _Panel(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
