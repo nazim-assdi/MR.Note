@@ -34,7 +34,9 @@ class AppController extends ChangeNotifier {
 
   Note? get selectedNote {
     for (final note in notes) {
-      if (note.id == selectedNoteId && !note.trashed) return note;
+      if (note.id == selectedNoteId && !note.trashed) {
+        return note;
+      }
     }
     return null;
   }
@@ -131,17 +133,29 @@ class AppController extends ChangeNotifier {
   List<Note> filteredNotes(String query) {
     final q = query.trim().toLowerCase();
     return notes.where((note) {
-      if (activeFolder == 'Trash' && !note.trashed) return false;
-      if (activeFolder != 'Trash' && note.trashed) return false;
-      if (activeFolder == 'Favorites' && !note.pinned) return false;
-      if (activeFolder != 'All notes' && activeFolder != 'Trash' && activeFolder != 'Favorites' && note.folder != activeFolder) return false;
-      if (q.isEmpty) return true;
+      if (activeFolder == 'Trash' && !note.trashed) {
+        return false;
+      }
+      if (activeFolder != 'Trash' && note.trashed) {
+        return false;
+      }
+      if (activeFolder == 'Favorites' && !note.pinned) {
+        return false;
+      }
+      if (activeFolder != 'All notes' && activeFolder != 'Trash' && activeFolder != 'Favorites' && note.folder != activeFolder) {
+        return false;
+      }
+      if (q.isEmpty) {
+        return true;
+      }
       return note.title.toLowerCase().contains(q) ||
           note.body.toLowerCase().contains(q) ||
           note.tags.any((tag) => tag.toLowerCase().contains(q));
     }).toList()
       ..sort((a, b) {
-        if (a.pinned != b.pinned) return a.pinned ? -1 : 1;
+        if (a.pinned != b.pinned) {
+          return a.pinned ? -1 : 1;
+        }
         return b.updatedAt.compareTo(a.updatedAt);
       });
   }
@@ -166,7 +180,9 @@ class AppController extends ChangeNotifier {
 
   void updateNote(String id, {String? title, String? body, String? folder, List<String>? tags}) {
     final index = notes.indexWhere((n) => n.id == id);
-    if (index < 0) return;
+    if (index < 0) {
+      return;
+    }
     notes[index] = notes[index].copyWith(
       title: title,
       body: body,
@@ -179,14 +195,18 @@ class AppController extends ChangeNotifier {
 
   void togglePin(String id) {
     final index = notes.indexWhere((n) => n.id == id);
-    if (index < 0) return;
+    if (index < 0) {
+      return;
+    }
     notes[index] = notes[index].copyWith(pinned: !notes[index].pinned, updatedAt: DateTime.now());
     _changed();
   }
 
   void trashNote(String id) {
     final index = notes.indexWhere((n) => n.id == id);
-    if (index < 0) return;
+    if (index < 0) {
+      return;
+    }
     notes[index] = notes[index].copyWith(trashed: true, pinned: false, updatedAt: DateTime.now());
     if (selectedNoteId == id) {
       final next = notes.where((n) => !n.trashed).toList();
@@ -197,7 +217,9 @@ class AppController extends ChangeNotifier {
 
   void restoreNote(String id) {
     final index = notes.indexWhere((n) => n.id == id);
-    if (index < 0) return;
+    if (index < 0) {
+      return;
+    }
     notes[index] = notes[index].copyWith(trashed: false, updatedAt: DateTime.now());
     activeFolder = 'All notes';
     selectedNoteId = id;
@@ -206,7 +228,9 @@ class AppController extends ChangeNotifier {
 
   void deleteForever(String id) {
     notes.removeWhere((n) => n.id == id);
-    if (selectedNoteId == id) selectedNoteId = '';
+    if (selectedNoteId == id) {
+      selectedNoteId = '';
+    }
     _changed();
   }
 
@@ -220,7 +244,9 @@ class AppController extends ChangeNotifier {
 
   Future<void> toggleReminder(Reminder reminder) async {
     final index = reminders.indexWhere((r) => r.id == reminder.id);
-    if (index < 0) return;
+    if (index < 0) {
+      return;
+    }
     final changed = reminder.copyWith(enabled: !reminder.enabled);
     reminders[index] = changed;
     if (changed.enabled) {
@@ -238,7 +264,9 @@ class AppController extends ChangeNotifier {
   }
 
   Future<void> connectDrive({required String clientId, required String clientSecret}) async {
-    if (clientId.trim().isEmpty) throw Exception('Enter your Google OAuth Client ID first.');
+    if (clientId.trim().isEmpty) {
+      throw Exception('Enter your Google OAuth Client ID first.');
+    }
     _clientId = clientId.trim();
     _clientSecret = clientSecret.trim();
     await _prefs.setString(_clientIdKey, _clientId!);
@@ -252,7 +280,9 @@ class AppController extends ChangeNotifier {
       driveEmail = service.email;
       driveStatus = 'Connected';
       final remote = await service.downloadBackup();
-      if (remote != null) await _mergeBackup(remote);
+      if (remote != null) {
+        await _mergeBackup(remote);
+      }
       _queueDriveSync(immediate: true);
       notifyListeners();
     } catch (e) {
