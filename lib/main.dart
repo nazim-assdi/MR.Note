@@ -11,13 +11,13 @@ import 'calculator_engine.dart';
 import 'models.dart';
 import 'notification_service.dart';
 
-const bg = Color(0xFF090E19);
-const panel = Color(0xFF111A2A);
-const panel2 = Color(0xFF172236);
-const line = Color(0xFF26334A);
-const muted = Color(0xFF8290A7);
-const accent = Color(0xFF9BA8FF);
-const mint = Color(0xFF79DCC3);
+const bg = Color(0xFF0C120F);
+const panel = Color(0xFF141E18);
+const panel2 = Color(0xFF1B2921);
+const line = Color(0xFF304237);
+const muted = Color(0xFF9BAAA0);
+const accent = Color(0xFFC0D2B5);
+const mint = Color(0xFF91C3A7);
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -41,13 +41,14 @@ class MrNoteApp extends StatefulWidget {
   State<MrNoteApp> createState() => _MrNoteAppState();
 }
 
-class _MrNoteAppState extends State<MrNoteApp> {
+class _MrNoteAppState extends State<MrNoteApp> with WidgetsBindingObserver {
   final controller = AppController();
   bool ready = false;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     controller.initialize().then((_) {
       if (mounted) {
         setState(() => ready = true);
@@ -56,7 +57,15 @@ class _MrNoteAppState extends State<MrNoteApp> {
   }
 
   @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.inactive || state == AppLifecycleState.paused || state == AppLifecycleState.detached) {
+      controller.flushLocalSave();
+    }
+  }
+
+  @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     controller.dispose();
     NotificationService.instance.dispose();
     super.dispose();
@@ -72,6 +81,9 @@ class _MrNoteAppState extends State<MrNoteApp> {
       colorScheme: scheme,
       scaffoldBackgroundColor: bg,
       fontFamily: 'Segoe UI',
+      iconTheme: const IconThemeData(color: muted, size: 20),
+      appBarTheme: const AppBarTheme(backgroundColor: panel, foregroundColor: accent, elevation: 0, centerTitle: false),
+      cardTheme: CardThemeData(color: panel, elevation: 0, margin: EdgeInsets.zero, shape: RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(18)), side: BorderSide(color: line))),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: panel2,
@@ -121,7 +133,7 @@ class _Mark extends StatelessWidget {
       borderRadius: BorderRadius.circular(size * .31),
       boxShadow: [BoxShadow(color: accent.withValues(alpha: .2), blurRadius: 24)],
     ),
-    child: Icon(Icons.auto_awesome_rounded, color: bg, size: size * .52),
+    child: Icon(Icons.note_alt_rounded, color: bg, size: size * .52),
   );
 }
 
@@ -563,7 +575,7 @@ class _NoteEditorState extends State<NoteEditor> {
             const Icon(Icons.format_bold_rounded, color: muted, size: 15), const SizedBox(width: 7),
             const Icon(Icons.format_italic_rounded, color: muted, size: 15), const SizedBox(width: 7),
             const Icon(Icons.format_list_bulleted_rounded, color: muted, size: 15),
-            const Spacer(), Text('$words words', style: const TextStyle(color: muted, fontSize: 10)),
+            const Spacer(), Text('$words words  ·  ${body.text.length} characters', style: const TextStyle(color: muted, fontSize: 10)),
           ]),
           const SizedBox(height: 8),
           Expanded(child: TextField(
@@ -576,7 +588,13 @@ class _NoteEditorState extends State<NoteEditor> {
             decoration: const InputDecoration(hintText: 'Start writing...\n\nA thought, a plan, a meeting note — keep it here.', filled: false, border: InputBorder.none, enabledBorder: InputBorder.none, focusedBorder: InputBorder.none, contentPadding: EdgeInsets.zero),
           )),
           const Divider(color: line, height: 17),
-          const Row(children: [Icon(Icons.cloud_done_outlined, color: mint, size: 15), SizedBox(width: 6), Text('Saved locally', style: TextStyle(color: muted, fontSize: 10)), Spacer(), Text('Auto-save on', style: TextStyle(color: muted, fontSize: 10))]),
+          Row(children: [
+            Icon(widget.controller.saveStatus.contains('failed') ? Icons.warning_amber_rounded : Icons.check_circle_outline_rounded, color: widget.controller.saveStatus.contains('failed') ? const Color(0xFFE0A16D) : mint, size: 15),
+            const SizedBox(width: 7),
+            Expanded(child: Text(widget.controller.saveStatus, style: const TextStyle(color: muted, fontSize: 10), maxLines: 1, overflow: TextOverflow.ellipsis)),
+            const SizedBox(width: 8),
+            Text(widget.controller.firebaseEmail == null ? 'Device autosave' : widget.controller.cloudSaveStatus, style: const TextStyle(color: muted, fontSize: 9), maxLines: 1, overflow: TextOverflow.ellipsis),
+          ]),
         ]),
       ),
     );
@@ -823,15 +841,47 @@ class SettingsWorkspace extends StatefulWidget {
 
 class _SettingsWorkspaceState extends State<SettingsWorkspace> {
   late final TextEditingController clientId, clientSecret;
+  late final TextEditingController firebaseApiKey, firebaseAndroidAppId, firebaseWindowsAppId, firebaseProjectId, firebaseSenderId;
   bool busy = false;
+  bool firebaseBusy = false;
   @override
   void initState() {
     super.initState();
     clientId = TextEditingController(text: widget.controller.savedClientId);
     clientSecret = TextEditingController(text: widget.controller.savedClientSecret);
+    firebaseApiKey = TextEditingController(text: widget.controller.savedFirebaseApiKey);
+    firebaseAndroidAppId = TextEditingController(text: widget.controller.savedFirebaseAndroidAppId);
+    firebaseWindowsAppId = TextEditingController(text: widget.controller.savedFirebaseWindowsAppId);
+    firebaseProjectId = TextEditingController(text: widget.controller.savedFirebaseProjectId);
+    firebaseSenderId = TextEditingController(text: widget.controller.savedFirebaseSenderId);
   }
   @override
-  void dispose() { clientId.dispose(); clientSecret.dispose(); super.dispose(); }
+  void dispose() {
+    clientId.dispose(); clientSecret.dispose();
+    firebaseApiKey.dispose(); firebaseAndroidAppId.dispose(); firebaseWindowsAppId.dispose();
+    firebaseProjectId.dispose(); firebaseSenderId.dispose();
+    super.dispose();
+  }
+
+  Future<void> _connectFirebase() async {
+    setState(() => firebaseBusy = true);
+    try {
+      await widget.controller.connectFirebase(
+        apiKey: firebaseApiKey.text,
+        androidAppId: firebaseAndroidAppId.text,
+        windowsAppId: firebaseWindowsAppId.text,
+        projectId: firebaseProjectId.text,
+        senderId: firebaseSenderId.text,
+        googleClientId: clientId.text,
+        googleClientSecret: clientSecret.text,
+      );
+      widget.onMessage('Firebase Google login connected. Cloud autosave is on.');
+    } catch (e) {
+      widget.onMessage('Firebase login failed: $e');
+    } finally {
+      if (mounted) setState(() => firebaseBusy = false);
+    }
+  }
 
   Future<void> _connect() async {
     setState(() => busy = true);
@@ -868,9 +918,43 @@ class _SettingsWorkspaceState extends State<SettingsWorkspace> {
   Widget build(BuildContext context) => ListView(padding: const EdgeInsets.all(24), children: [
     const _Intro(eyebrow: 'PREFERENCES', title: 'Your space, your rules.', subtitle: 'Privacy-first settings and optional cloud sync.'),
     const SizedBox(height: 18),
-    _Panel(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: const [
-      Row(children: [Icon(Icons.palette_outlined, color: accent), SizedBox(width: 10), Text('Appearance', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15))]),
-      SizedBox(height: 8), Text('Midnight Aurora · a low-glare dark workspace', style: TextStyle(color: muted, fontSize: 12)),
+    _Panel(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      const Row(children: [Icon(Icons.palette_outlined, color: accent), SizedBox(width: 10), Text('Appearance', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15))]),
+      const SizedBox(height: 8),
+      const Text('Sage Night · an eye-comfort workspace with softened contrast and calm green tones.', style: TextStyle(color: muted, fontSize: 12, height: 1.5)),
+      const SizedBox(height: 14),
+      Row(children: [
+        for (final color in const [Color(0xFF0C120F), Color(0xFF141E18), Color(0xFF1B2921), Color(0xFFC0D2B5), Color(0xFF91C3A7)])
+          Container(width: 34, height: 34, margin: const EdgeInsets.only(right: 9), decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(11), border: Border.all(color: line))),
+        const Spacer(),
+        const _Pill('ACTIVE THEME'),
+      ]),
+    ])),
+    const SizedBox(height: 12),
+    _Panel(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      const Row(children: [Icon(Icons.verified_user_outlined, color: mint), SizedBox(width: 10), Text('Firebase account & cloud autosave', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15))]),
+      const SizedBox(height: 8),
+      Text(widget.controller.firebaseEmail == null ? widget.controller.firebaseStatus : 'Signed in as ${widget.controller.firebaseEmail}', style: const TextStyle(color: muted, fontSize: 11)),
+      const SizedBox(height: 5),
+      Text(widget.controller.cloudSaveStatus, style: const TextStyle(color: mint, fontSize: 10)),
+      const SizedBox(height: 13),
+      TextField(controller: firebaseApiKey, decoration: const InputDecoration(labelText: 'Firebase Web API Key')),
+      const SizedBox(height: 9),
+      TextField(controller: firebaseProjectId, decoration: const InputDecoration(labelText: 'Firebase Project ID')),
+      const SizedBox(height: 9),
+      TextField(controller: firebaseSenderId, decoration: const InputDecoration(labelText: 'Firebase Messaging Sender ID')),
+      const SizedBox(height: 9),
+      TextField(controller: firebaseAndroidAppId, decoration: const InputDecoration(labelText: 'Android Firebase App ID')),
+      const SizedBox(height: 9),
+      TextField(controller: firebaseWindowsAppId, decoration: const InputDecoration(labelText: 'Windows Firebase App ID')),
+      const SizedBox(height: 13),
+      Wrap(spacing: 8, runSpacing: 8, children: [
+        FilledButton.icon(onPressed: firebaseBusy ? null : _connectFirebase, icon: firebaseBusy ? const SizedBox(width: 15, height: 15, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.login_rounded), label: Text(firebaseBusy ? 'Connecting…' : 'Sign in with Google')),
+        if (widget.controller.firebaseEmail != null)
+          OutlinedButton.icon(onPressed: () async { await widget.controller.disconnectFirebase(); widget.onMessage('Firebase account disconnected. Local notes remain on this device.'); }, icon: const Icon(Icons.logout_rounded), label: const Text('Sign out')),
+      ]),
+      const SizedBox(height: 10),
+      const Text('Enable Google in Firebase Authentication, create a Cloud Firestore database, and publish the included firestore.rules. Use the matching Firebase App ID for Android and Windows.', style: TextStyle(color: muted, fontSize: 10, height: 1.5)),
     ])),
     const SizedBox(height: 12),
     _Panel(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
