@@ -82,11 +82,14 @@ jobs:
       - name: Make unzip available to Flutter setup
         shell: pwsh
         run: |
-          $gitUsrBin = Join-Path $env:ProgramFiles 'Git\\usr\\bin'
-          if (-not (Test-Path (Join-Path $gitUsrBin 'unzip.exe'))) {
-            throw "Git for Windows unzip.exe was not found at $gitUsrBin"
+          choco install unzip --version=6.0.0.20250209 -y --no-progress
+          $chocoBin = Join-Path $env:ChocolateyInstall 'bin'
+          $unzip = Join-Path $chocoBin 'unzip.exe'
+          if (-not (Test-Path $unzip)) {
+            throw "Chocolatey unzip.exe was not installed at $unzip"
           }
-          Add-Content -Path $env:GITHUB_PATH -Value $gitUsrBin
+          Add-Content -Path $env:GITHUB_PATH -Value $chocoBin
+          & $unzip -v
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
