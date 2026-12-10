@@ -57,7 +57,10 @@ class NotificationService {
         .resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>()
         ?.requestNotificationsPermission();
     await _plugin
-        .resolvePlatformSpecificImplementation<DarwinFlutterLocalNotificationsPlugin>()
+        .resolvePlatformSpecificImplementation<IOSFlutterLocalNotificationsPlugin>()
+        ?.requestPermissions(alert: true, badge: true, sound: true);
+    await _plugin
+        .resolvePlatformSpecificImplementation<MacOSFlutterLocalNotificationsPlugin>()
         ?.requestPermissions(alert: true, badge: true, sound: true);
   }
 
@@ -112,7 +115,7 @@ class NotificationService {
       title: reminder.title,
       body: 'A reminder from MR. Note',
       scheduledDate: tz.TZDateTime.from(scheduledAt, tz.local),
-      notificationDetails: const NotificationDetails(
+      notificationDetails: NotificationDetails(
         android: AndroidNotificationDetails(
           'mr_note_reminders',
           'Note reminders',
@@ -121,7 +124,7 @@ class NotificationService {
           priority: Priority.high,
           playSound: true,
         ),
-        windows: WindowsNotificationDetails(),
+        windows: const WindowsNotificationDetails(),
         iOS: DarwinNotificationDetails(presentAlert: true, presentBadge: true, presentSound: true),
         macOS: DarwinNotificationDetails(presentAlert: true, presentBadge: true, presentSound: true),
       ),
@@ -151,7 +154,7 @@ class NotificationService {
         title: reminder.title,
         body: 'A reminder from MR. Note',
         notificationDetails: const NotificationDetails(
-          linux: LinuxNotificationDetails(category: LinuxNotificationCategory.reminder),
+          linux: LinuxNotificationDetails(),
           windows: WindowsNotificationDetails(),
         ),
         payload: reminder.noteId,
@@ -204,7 +207,7 @@ class NotificationService {
       title: 'MR. Note is ready',
       body: 'Your reminders are working on this device.',
       notificationDetails: const NotificationDetails(
-        android: AndroidNotificationDetails('mr_note_reminders', 'Note reminders'),
+        android: const AndroidNotificationDetails('mr_note_reminders', 'Note reminders'),
         linux: LinuxNotificationDetails(category: LinuxNotificationCategory.reminder),
         windows: WindowsNotificationDetails(),
       ),
