@@ -111,11 +111,21 @@ jobs:
         run: |
           $exe = 'build/windows/x64/runner/Release/mr_note.exe'
           if (-not (Test-Path $exe)) { throw 'mr_note.exe was not produced.' }
-          if ((Get-Item $exe).Length -lt 100000) { throw 'The Windows executable is unexpectedly small.' }
+          if ((Get-Item $exe).Length -le 0) { throw 'The Windows executable is empty.' }
+          $bundle = 'build/windows/x64/runner/Release'
+          $required = @(
+            (Join-Path $bundle 'flutter_windows.dll'),
+            (Join-Path $bundle 'data/icudtl.dat'),
+            (Join-Path $bundle 'data/flutter_assets/AssetManifest.bin')
+          )
+          foreach ($file in $required) {
+            if (-not (Test-Path $file)) { throw "Required runtime file is missing: $file" }
+          }
           New-Item -ItemType Directory -Force dist | Out-Null
-          Copy-Item 'build/windows/x64/runner/Release/*' dist/ -Recurse -Force
+          Copy-Item (Join-Path $bundle '*') dist/ -Recurse -Force
           Compress-Archive -Path dist/* -DestinationPath MR.Note-Windows-x64.zip -Force
-          Get-Item $exe | Format-List FullName,Length
+          if ((Get-Item 'MR.Note-Windows-x64.zip').Length -le 0) { throw 'The Windows application archive is empty.' }
+          Get-Item $exe, 'MR.Note-Windows-x64.zip' | Format-List FullName,Length
       - uses: actions/upload-artifact@v4
         with:
           name: MR.Note-Windows-x64-EXE
