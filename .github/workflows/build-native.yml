@@ -11,6 +11,7 @@ on:
       - 'tool/**'
       - 'assets/**'
       - 'installer/**'
+      - 'firestore.rules'
       - 'README-NATIVE.md'
       - '.github/workflows/build-native.yml'
   workflow_dispatch:
