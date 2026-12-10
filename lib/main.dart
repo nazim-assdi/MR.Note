@@ -4,7 +4,7 @@ import 'dart:io' show Platform;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
-import 'package:window_manager/legacy.dart';
+import 'package:window_manager/window_manager.dart';
 
 import 'app_state.dart';
 import 'calculator_engine.dart';
@@ -23,18 +23,14 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await NotificationService.instance.initialize();
   if (Platform.isWindows || Platform.isLinux) {
-    await windowManager.ensureInitialized();
-    const options = WindowOptions(
-      size: Size(1380, 880),
-      minimumSize: Size(980, 660),
-      center: true,
-      backgroundColor: bg,
-      title: 'MR. Note — Your private workspace',
-    );
-    await windowManager.waitUntilReadyToShow(options, () async {
-      await windowManager.show();
-      await windowManager.focus();
-    });
+    final window = WindowManager.instance.getCurrent();
+    if (window != null) {
+      window.title = 'MR. Note — Your private workspace';
+      window.minimumSize = const Size(980, 660).toNative();
+      window.setSize(const Size(1380, 880).toNative(), false);
+      window.center();
+      window.show();
+    }
   }
   runApp(const MrNoteApp());
 }
@@ -53,7 +49,9 @@ class _MrNoteAppState extends State<MrNoteApp> {
   void initState() {
     super.initState();
     controller.initialize().then((_) {
-      if (mounted) setState(() => ready = true);
+      if (mounted) {
+        setState(() => ready = true);
+      }
     });
   }
 
@@ -146,7 +144,9 @@ class _AppShellState extends State<AppShell> {
   void initState() {
     super.initState();
     clock = Timer.periodic(const Duration(seconds: 1), (_) {
-      if (mounted) setState(() => now = DateTime.now());
+      if (mounted) {
+        setState(() => now = DateTime.now());
+      }
     });
   }
 
@@ -160,9 +160,15 @@ class _AppShellState extends State<AppShell> {
     setState(() {
       page = p;
       search = '';
-      if (p == _Page.notes) widget.controller.setFolder('All notes');
-      if (p == _Page.favorites) widget.controller.setFolder('Favorites');
-      if (p == _Page.trash) widget.controller.setFolder('Trash');
+      if (p == _Page.notes) {
+        widget.controller.setFolder('All notes');
+      }
+      if (p == _Page.favorites) {
+        widget.controller.setFolder('Favorites');
+      }
+      if (p == _Page.trash) {
+        widget.controller.setFolder('Trash');
+      }
     });
   }
 
@@ -198,7 +204,9 @@ class _AppShellState extends State<AppShell> {
               title: Text(DateFormat('EEE, d MMM yyyy').format(due)),
               onTap: () async {
                 final date = await showDatePicker(context: context, initialDate: due, firstDate: DateTime.now(), lastDate: DateTime.now().add(const Duration(days: 3650)));
-                if (date != null) refresh(() => due = DateTime(date.year, date.month, date.day, due.hour, due.minute));
+                if (date != null) {
+                  refresh(() => due = DateTime(date.year, date.month, date.day, due.hour, due.minute));
+                }
               },
             ),
             ListTile(
@@ -207,11 +215,13 @@ class _AppShellState extends State<AppShell> {
               title: Text(DateFormat('h:mm a').format(due)),
               onTap: () async {
                 final time = await showTimePicker(context: context, initialTime: TimeOfDay.fromDateTime(due));
-                if (time != null) refresh(() => due = DateTime(due.year, due.month, due.day, time.hour, time.minute));
+                if (time != null) {
+                  refresh(() => due = DateTime(due.year, due.month, due.day, time.hour, time.minute));
+                }
               },
             ),
             DropdownButtonFormField<String>(
-              value: repeat,
+              initialValue: repeat,
               decoration: const InputDecoration(labelText: 'Repeat'),
               items: const ['Never', 'Daily', 'Weekly'].map((v) => DropdownMenuItem(value: v, child: Text(v))).toList(),
               onChanged: (v) => refresh(() => repeat = v ?? 'Never'),
@@ -648,7 +658,9 @@ class _CalculatorWorkspaceState extends State<CalculatorWorkspace> {
         result = formatted;
         error = null;
         history.insert(0, '${expression.text} = $formatted');
-        if (history.length > 8) history.removeLast();
+        if (history.length > 8) {
+          history.removeLast();
+        }
       });
     } catch (e) {
       setState(() => error = e.toString().replaceFirst('FormatException: ', ''));
@@ -828,7 +840,11 @@ class _SettingsWorkspaceState extends State<SettingsWorkspace> {
       widget.onMessage('Google Drive connected.');
     } catch (e) {
       widget.onMessage('Google sign-in failed: $e');
-    } finally { if (mounted) setState(() => busy = false); }
+    } finally {
+      if (mounted) {
+        setState(() => busy = false);
+      }
+    }
   }
 
   Future<void> _restore() async {

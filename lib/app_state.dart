@@ -102,7 +102,9 @@ class AppController extends ChangeNotifier {
     _saveTimer = Timer(const Duration(milliseconds: 280), () async {
       try {
         await _persist();
-        if (cloud && _drive != null) _queueDriveSync();
+        if (cloud && _drive != null) {
+          _queueDriveSync();
+        }
       } catch (_) {
         driveStatus = 'Local save failed';
         notifyListeners();
@@ -276,7 +278,9 @@ class AppController extends ChangeNotifier {
     final noteMap = {for (final note in notes) note.id: note};
     for (final item in remoteNotes) {
       final local = noteMap[item.id];
-      if (local == null || item.updatedAt.isAfter(local.updatedAt)) noteMap[item.id] = item;
+      if (local == null || item.updatedAt.isAfter(local.updatedAt)) {
+        noteMap[item.id] = item;
+      }
     }
     final reminderMap = {for (final reminder in reminders) reminder.id: reminder};
     for (final item in remoteReminders) {
@@ -302,7 +306,9 @@ class AppController extends ChangeNotifier {
     notifyListeners();
     _driveTimer = Timer(immediate ? Duration.zero : const Duration(seconds: 2), () async {
       final service = _drive;
-      if (service == null) return;
+      if (service == null) {
+        return;
+      }
       try {
         driveStatus = 'Syncing…';
         notifyListeners();

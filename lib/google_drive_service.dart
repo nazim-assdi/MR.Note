@@ -26,9 +26,13 @@ class GoogleDriveService {
 
   Future<void> connect() async {
     final credentials = await _google.signIn();
-    if (credentials == null) throw Exception('Google sign-in was cancelled.');
+    if (credentials == null) {
+      throw Exception('Google sign-in was cancelled.');
+    }
     final client = await _google.authenticatedClient;
-    if (client == null) throw Exception('Could not create an authorized Google client.');
+    if (client == null) {
+      throw Exception('Could not create an authorized Google client.');
+    }
     final response = await client.get(Uri.https('www.googleapis.com', '/oauth2/v2/userinfo'));
     if (response.statusCode >= 400) {
       throw Exception('Google profile request failed (${response.statusCode}).');
@@ -44,7 +48,9 @@ class GoogleDriveService {
 
   Future<dynamic> _request(String method, Uri uri, {Map<String, String>? headers, String? body}) async {
     final client = await _google.authenticatedClient;
-    if (client == null) throw Exception('Google session expired. Connect your account again.');
+    if (client == null) {
+      throw Exception('Google session expired. Connect your account again.');
+    }
     final response = switch (method) {
       'GET' => await client.get(uri, headers: headers),
       'POST' => await client.post(uri, headers: headers, body: body),
@@ -54,7 +60,9 @@ class GoogleDriveService {
     if (response.statusCode >= 400) {
       throw Exception('Google Drive returned ${response.statusCode}: ${response.body}');
     }
-    if (response.body.isEmpty) return null;
+    if (response.body.isEmpty) {
+      return null;
+    }
     return jsonDecode(response.body);
   }
 
@@ -69,7 +77,9 @@ class GoogleDriveService {
       }),
     ) as Map<String, dynamic>;
     final files = (result['files'] as List<dynamic>? ?? const []);
-    if (files.isNotEmpty) return (files.first as Map<String, dynamic>)['id'] as String;
+    if (files.isNotEmpty) {
+      return (files.first as Map<String, dynamic>)['id'] as String;
+    }
     final created = await _request(
       'POST',
       Uri.https('www.googleapis.com', '/drive/v3/files', {'fields': 'id,name'}),
@@ -91,10 +101,14 @@ class GoogleDriveService {
       }),
     ) as Map<String, dynamic>;
     final files = result['files'] as List<dynamic>? ?? const [];
-    if (files.isEmpty) return null;
+    if (files.isEmpty) {
+      return null;
+    }
     final id = (files.first as Map<String, dynamic>)['id'] as String;
     final client = await _google.authenticatedClient;
-    if (client == null) throw Exception('Google session expired.');
+    if (client == null) {
+      throw Exception('Google session expired.');
+    }
     final response = await client.get(Uri.https('www.googleapis.com', '/drive/v3/files/$id', {'alt': 'media'}));
     if (response.statusCode >= 400) {
       throw Exception('Could not download Drive backup (${response.statusCode}).');
@@ -116,7 +130,9 @@ class GoogleDriveService {
     final files = result['files'] as List<dynamic>? ?? const [];
     final payload = jsonEncode(backup);
     final client = await _google.authenticatedClient;
-    if (client == null) throw Exception('Google session expired.');
+    if (client == null) {
+      throw Exception('Google session expired.');
+    }
     if (files.isEmpty) {
       final created = await _request(
         'POST',

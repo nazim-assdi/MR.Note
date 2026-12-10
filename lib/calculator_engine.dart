@@ -64,7 +64,9 @@ class CalculatorEngine {
     if (_take('(')) {
       final value = _expression();
       _spaces();
-      if (!_take(')')) throw const FormatException('Missing closing parenthesis');
+      if (!_take(')')) {
+        throw const FormatException('Missing closing parenthesis');
+      }
       return value;
     }
     final start = _index;
@@ -94,7 +96,9 @@ class CalculatorEngine {
 
   double? _integerPower(double base, double exponent) {
     if (exponent.abs() > 1000) return null;
-    if (exponent == exponent.roundToDouble()) return _powInt(base, exponent.toInt());
+    if (exponent == exponent.roundToDouble()) {
+      return _powInt(base, exponent.toInt());
+    }
     if (base < 0) return null;
     return _powFractional(base, exponent);
   }
