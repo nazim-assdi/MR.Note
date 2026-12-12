@@ -5,31 +5,24 @@ MR. Note is an offline-first notes workspace with a low-glare **Sage Night** the
 ## Included
 - Notes, folders, tags, favourites, search, trash and restore
 - Local auto-save with a visible save state; pending edits are flushed when the app is backgrounded
-- Optional Firebase Google Authentication and per-user Cloud Firestore backup
+- Supabase Google Authentication and private per-user cloud backup
+- Realtime cross-device backup updates
 - Optional Google Drive JSON backup
 - One-time, daily and weekly reminders
 - Calculator and live local date/time
 - Android APK, Windows x64 installer and Linux packages
 
-## Firebase Google login and cloud auto-save
+## Supabase Google login and cloud sync
 
-1. Create a Firebase project.
-2. In **Authentication → Sign-in method**, enable **Google**.
-3. Create a Cloud Firestore database.
-4. Register an Android app and a Windows app in the same Firebase project. Copy each platform's App ID separately.
-5. In MR. Note → **Settings & sync → Firebase account & cloud autosave**, enter the Firebase Web API Key, Project ID, Messaging Sender ID, Android App ID and Windows App ID.
-6. In **Google Drive backup**, enter the Google OAuth Web Client ID (and the desktop client secret where required). This OAuth client is also used by Firebase Google login.
-7. Publish the included `firestore.rules` rules to the project's Firestore database.
+The app connects to the Supabase project configured in `lib/main.dart`. It stores each user's complete workspace in `public.workspace_backups`, protected by Row Level Security. The primary key is the authenticated user ID, so one account cannot access another user's backup.
 
-MR. Note stores the signed-in user's backup at `users/{uid}/backups/main`. The included rules only allow an authenticated user to read or write their own backup. Local note auto-save remains active when signed out or offline; cloud sync is queued after local persistence.
+Before Google sign-in works, enable **Google** in Supabase Dashboard → Authentication → Sign In / Providers, and enter a Google OAuth Web Client ID and Client Secret. Configure the Google OAuth consent screen and add the Supabase callback URL shown on the Google provider page to the Google Cloud OAuth client's Authorized redirect URIs. The same Web OAuth client ID is used by the app's native Google sign-in flow. Windows/Linux desktop OAuth uses the local redirect port 8000; mobile sign-in uses the platform Google identity integration.
 
-The Firebase API key and app identifiers are client configuration values, not service-account secrets. Never put a Firebase service-account private key in the app.
-
-**Platform note:** Firebase Authentication and Cloud Firestore for Windows are currently documented as beta. Android is the recommended platform for dependable Firebase cloud sync; the Windows app still retains local auto-save and optional Google Drive backup.
+The app uses only the Supabase publishable key. Never put a Supabase secret/service-role key in the client. Local auto-save works while signed out or offline. When signed in, edits are debounced and uploaded to the user's private backup row; Realtime broadcasts changes to other signed-in devices. Conflicts are merged by note timestamps.
 
 ## Google Drive backup
 
-Configure a Google OAuth client ID in **Settings & sync → Google Drive backup**. Desktop sign-in uses the localhost redirect port 8000. Android OAuth setup must match the package name and signing certificate fingerprints. Only the `drive.file` scope is requested for Drive backup.
+Configure a Google OAuth client ID in **Settings & sync → Google Drive backup**. Desktop sign-in uses localhost redirect port 8000. Only the `drive.file` scope is requested.
 
 ## Build and test
 
