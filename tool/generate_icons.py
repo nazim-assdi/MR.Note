@@ -95,10 +95,10 @@ def main() -> None:
             import re
             rc_text = rc.read_text(encoding="utf-8")
             icon_line = 'IDI_APP_ICON ICON "resources\\\\app_icon.ico"'
-            if re.search(r"(?m)^\\s*IDI_APP_ICON\\s+ICON\\s+.*$", rc_text):
-                rc_text = re.sub(r"(?m)^\\s*IDI_APP_ICON\\s+ICON\\s+.*$", icon_line, rc_text)
+            if re.search(r"(?m)^\s*IDI_APP_ICON\s+ICON\s+.*$", rc_text):
+                rc_text = re.sub(r"(?m)^\s*IDI_APP_ICON\s+ICON\s+.*$", icon_line, rc_text)
             else:
-                rc_text += "\\n" + icon_line + "\\n"
+                rc_text += "\n" + icon_line + "\n"
             rc.write_text(rc_text, encoding="utf-8")
 
     print(f"Generated shared MR. Note icons: {png_path} and {ico_path}")
