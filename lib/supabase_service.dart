@@ -5,7 +5,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 class SupabaseWorkspaceService {
   SupabaseWorkspaceService();
 
-  static const redirectUri = 'mrnote://login-callback/';
+  static const redirectUri = 'mrnote://login-callback';
 
   final SupabaseClient _client = Supabase.instance.client;
 
