@@ -20,6 +20,16 @@ Before Google sign-in works, enable **Google** in Supabase Dashboard → Authent
 
 The app uses only the Supabase publishable key. Never put a Supabase secret/service-role key in the client. Local auto-save works while signed out or offline. When signed in, edits are debounced and uploaded to the user's private backup row; Realtime broadcasts changes to other signed-in devices. Conflicts are merged by note timestamps.
 
+
+### OAuth credential notes
+
+Use one Google Cloud **Web application** OAuth client for the Supabase Google provider and the desktop sign-in flow. Add these Authorized redirect URIs to that client:
+
+- `https://rmgzkztemzxrmzgiswqz.supabase.co/auth/v1/callback`
+- `http://localhost:8000`
+
+Keep Authorized JavaScript origins empty for this native desktop/mobile app. In Supabase Dashboard, enable Google and save the same Web Client ID and Client Secret. In MR. Note Settings, the Web Client ID is already filled in. Windows/Linux desktop sign-in also needs the Client Secret in the local Settings field; Android can leave that field blank. The desktop OAuth secret is part of a public native-app OAuth flow and is not a service-account key; do not commit it to GitHub.
+
 ## Google Drive backup
 
 Configure a Google OAuth client ID in **Settings & sync → Google Drive backup**. Desktop sign-in uses localhost redirect port 8000. Only the `drive.file` scope is requested.
