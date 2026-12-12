@@ -7,8 +7,12 @@ class SpreadsheetEngine {
 
   String display(String address) {
     final raw = cells[address.toUpperCase()] ?? '';
-    if (raw.trim().isEmpty) return '';
-    if (!raw.trim().startsWith('=')) return raw;
+    if (raw.trim().isEmpty) {
+      return '';
+    }
+    if (!raw.trim().startsWith('=')) {
+      return raw;
+    }
     try {
       return format(evaluate(address));
     } catch (_) {
@@ -23,12 +27,16 @@ class SpreadsheetEngine {
       throw const FormatException('Invalid cell reference');
     }
     final raw = (cells[address] ?? '').trim();
-    if (raw.isEmpty) return 0;
+    if (raw.isEmpty) {
+      return 0;
+    }
     if (!raw.startsWith('=')) {
       final number = double.tryParse(raw.replaceAll(',', ''));
       return number ?? 0;
     }
-    if (!stack.add(address)) throw const FormatException('Circular reference');
+    if (!stack.add(address)) {
+      throw const FormatException('Circular reference');
+    }
     try {
       return _formula(raw.substring(1), stack);
     } finally {
@@ -43,8 +51,12 @@ class SpreadsheetEngine {
       final values = _range(match.group(2)!, match.group(3)!, stack);
       final numbers = values.where((value) => value != null).cast<double>().toList();
       final fn = match.group(1)!;
-      if (fn == 'COUNT') return numbers.length.toString();
-      if (numbers.isEmpty) return '0';
+      if (fn == 'COUNT') {
+        return numbers.length.toString();
+      }
+      if (numbers.isEmpty) {
+        return '0';
+      }
       final result = switch (fn) {
         'SUM' => numbers.fold<double>(0, (sum, value) => sum + value),
         'AVERAGE' => numbers.reduce((a, b) => a + b) / numbers.length,
@@ -74,7 +86,9 @@ class SpreadsheetEngine {
       for (var col = minCol; col <= maxCol; col++) {
         final address = '${_columnName(col)}$row';
         final raw = (cells[address] ?? '').trim();
-        if (raw.isEmpty) continue;
+        if (raw.isEmpty) {
+          continue;
+        }
         result.add(_cell(address, stack));
       }
     }
@@ -102,7 +116,9 @@ class SpreadsheetEngine {
   }
 
   static String format(double value) {
-    if (value == value.roundToDouble()) return value.toInt().toString();
+    if (value == value.roundToDouble()) {
+      return value.toInt().toString();
+    }
     return value.toStringAsPrecision(10).replaceFirst(RegExp(r'\.?0+$'), '');
   }
 }
