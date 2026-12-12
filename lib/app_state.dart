@@ -16,6 +16,8 @@ class AppController extends ChangeNotifier {
   static const _notesKey = 'mr_note_flutter_notes_v1';
   static const _remindersKey = 'mr_note_flutter_reminders_v1';
   static const _themeKey = 'mr_note_flutter_dark_theme';
+  static const _themePresetKey = 'mr_note_flutter_theme_preset';
+  static const _sheetsKey = 'mr_note_flutter_spreadsheets_v1';
   static const _clientIdKey = 'mr_note_google_client_id';
   static const _clientSecretKey = 'mr_note_google_client_secret';
 
@@ -23,6 +25,8 @@ class AppController extends ChangeNotifier {
   final List<String> folders = ['Personal', 'Work', 'Ideas', 'Finance', 'Study'];
   List<Note> notes = [];
   List<Reminder> reminders = [];
+  List<SpreadsheetBook> spreadsheets = [];
+  String themePreset = 'eye';
   String activeFolder = 'All notes';
   String selectedNoteId = '';
   bool darkMode = true;
@@ -60,9 +64,15 @@ class AppController extends ChangeNotifier {
 
   Future<void> initialize() async {
     try {
-      darkMode = await _prefs.getBool(_themeKey) ?? true;
+      themePreset = await _prefs.getString(_themePresetKey) ?? ((await _prefs.getBool(_themeKey) ?? true) ? 'eye' : 'paper');
+      darkMode = themePreset == 'midnight';
       notes = Note.decodeAll(await _prefs.getString(_notesKey));
       reminders = Reminder.decodeAll(await _prefs.getString(_remindersKey));
+      spreadsheets = SpreadsheetBook.decodeAll(await _prefs.getString(_sheetsKey));
+      if (spreadsheets.isEmpty) {
+        spreadsheets = [SpreadsheetBook(id: _id(), title: 'My first spreadsheet', cells: const {'A1': 'Category', 'B1': 'Amount'}, updatedAt: DateTime.now())];
+        await _prefs.setString(_sheetsKey, SpreadsheetBook.encodeAll(spreadsheets));
+      }
       _clientId = _defaultGoogleClientId;
       await _prefs.setString(_clientIdKey, _defaultGoogleClientId);
       _clientSecret = await _prefs.getString(_clientSecretKey);
@@ -106,9 +116,45 @@ class AppController extends ChangeNotifier {
 
   String _id() => '${DateTime.now().microsecondsSinceEpoch}-${Random.secure().nextInt(1 << 32)}';
 
+  SpreadsheetBook createSpreadsheet({String title = 'Untitled spreadsheet'}) {
+    final book = SpreadsheetBook(id: _id(), title: title, cells: const {}, updatedAt: DateTime.now());
+    spreadsheets.insert(0, book);
+    _changed();
+    return book;
+  }
+
+  void renameSpreadsheet(String id, String title) {
+    final index = spreadsheets.indexWhere((book) => book.id == id);
+    if (index < 0 || title.trim().isEmpty) return;
+    spreadsheets[index] = spreadsheets[index].copyWith(title: title.trim(), updatedAt: DateTime.now());
+    _changed();
+  }
+
+  void updateSpreadsheetCell(String id, String address, String value) {
+    final index = spreadsheets.indexWhere((book) => book.id == id);
+    if (index < 0) return;
+    final current = spreadsheets[index];
+    final cells = Map<String, String>.from(current.cells);
+    final key = address.toUpperCase();
+    if (value.trim().isEmpty) {
+      cells.remove(key);
+    } else {
+      cells[key] = value;
+    }
+    spreadsheets[index] = current.copyWith(cells: cells, updatedAt: DateTime.now());
+    _changed();
+  }
+
+  void deleteSpreadsheet(String id) {
+    if (spreadsheets.length <= 1) return;
+    spreadsheets.removeWhere((book) => book.id == id);
+    _changed();
+  }
+
   Future<void> _persist() async {
     await _prefs.setString(_notesKey, Note.encodeAll(notes));
     await _prefs.setString(_remindersKey, Reminder.encodeAll(reminders));
+    await _prefs.setString(_sheetsKey, SpreadsheetBook.encodeAll(spreadsheets));
   }
 
   void _changed({bool cloud = true}) {
@@ -165,9 +211,14 @@ class AppController extends ChangeNotifier {
     notifyListeners();
   }
 
-  void setTheme(bool isDark) {
-    darkMode = isDark;
-    _prefs.setBool(_themeKey, isDark);
+  void setTheme(bool isDark) => setThemePreset(isDark ? 'midnight' : 'paper');
+
+  void setThemePreset(String preset) {
+    if (!const {'paper', 'eye', 'midnight'}.contains(preset)) return;
+    themePreset = preset;
+    darkMode = preset == 'midnight';
+    unawaited(_prefs.setString(_themePresetKey, preset));
+    unawaited(_prefs.setBool(_themeKey, darkMode));
     notifyListeners();
   }
 
@@ -365,6 +416,11 @@ class AppController extends ChangeNotifier {
     }
   }
 
+  Future<void> connectGoogleAccount() => connectSupabase(
+    googleClientId: _defaultGoogleClientId,
+    googleClientSecret: '',
+  );
+
   Future<void> connectSupabase({required String googleClientId, required String googleClientSecret}) async {
     if (googleClientId.trim().isEmpty) {
       throw ArgumentError('Google OAuth Client ID is required.');
@@ -455,6 +511,7 @@ class AppController extends ChangeNotifier {
   Future<void> _mergeBackup(Map<String, dynamic> remote) async {
     final remoteNotes = Note.decodeAll(jsonEncode(remote['notes'] ?? []));
     final remoteReminders = Reminder.decodeAll(jsonEncode(remote['reminders'] ?? remote['alarms'] ?? []));
+    final remoteSheets = SpreadsheetBook.decodeAll(jsonEncode(remote['sheets'] ?? []));
     final noteMap = {for (final note in notes) note.id: note};
     for (final item in remoteNotes) {
       final local = noteMap[item.id];
@@ -468,6 +525,14 @@ class AppController extends ChangeNotifier {
     }
     notes = noteMap.values.toList();
     reminders = reminderMap.values.toList();
+    final sheetMap = {for (final sheet in spreadsheets) sheet.id: sheet};
+    for (final incoming in remoteSheets) {
+      final local = sheetMap[incoming.id];
+      if (local == null || incoming.updatedAt.isAfter(local.updatedAt)) {
+        sheetMap[incoming.id] = incoming;
+      }
+    }
+    spreadsheets = sheetMap.values.toList();
     await _persist();
     await NotificationService.instance.rescheduleAll(reminders);
   }
@@ -478,6 +543,7 @@ class AppController extends ChangeNotifier {
         'updatedAt': DateTime.now().toIso8601String(),
         'notes': notes.map((n) => n.toJson()).toList(),
         'reminders': reminders.map((r) => r.toJson()).toList(),
+        'sheets': spreadsheets.map((sheet) => sheet.toJson()).toList(),
       };
 
   void _queueDriveSync({bool immediate = false}) {
