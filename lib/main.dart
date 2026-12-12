@@ -154,7 +154,7 @@ class _Mark extends StatelessWidget {
   );
 }
 
-enum _Page { notes, favorites, reminders, calculator, settings, trash }
+enum _Page { notes, favorites, reminders, calculator, spreadsheet, settings, trash }
 
 class AppShell extends StatefulWidget {
   const AppShell({super.key, required this.controller});
@@ -211,6 +211,50 @@ class _AppShellState extends State<AppShell> {
 
   void _message(String value) {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(value)));
+  }
+
+  Future<void> _showAccountDialog() async {
+    var busy = false;
+    await showDialog<void>(context: context, builder: (dialogContext) => StatefulBuilder(
+      builder: (dialogContext, refresh) {
+        final email = widget.controller.supabaseEmail;
+        return AlertDialog(
+          title: Row(children: [Icon(Icons.account_circle_rounded, color: accent), SizedBox(width: 10), Text('Your account')]),
+          content: SizedBox(width: 390, child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(email == null ? 'Connect your Gmail account to sync notes and spreadsheets across your devices.' : 'Signed in as', style: TextStyle(color: muted, height: 1.5)),
+            if (email != null) ...[
+              SizedBox(height: 12),
+              Container(width: double.infinity, padding: EdgeInsets.all(14), decoration: BoxDecoration(color: panel2, borderRadius: BorderRadius.circular(14), border: Border.all(color: line)), child: Row(children: [Icon(Icons.mail_outline_rounded, color: mint), SizedBox(width: 10), Expanded(child: Text(email, style: TextStyle(fontWeight: FontWeight.w700), overflow: TextOverflow.ellipsis))])),
+              SizedBox(height: 10),
+              Text(widget.controller.cloudSaveStatus, style: TextStyle(color: mint, fontSize: 12)),
+              Text('Changes save on this device first, then sync automatically.', style: TextStyle(color: muted, fontSize: 11)),
+            ],
+          ])),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(dialogContext), child: Text('Close')),
+            if (email == null)
+              FilledButton.icon(onPressed: busy ? null : () async {
+                refresh(() => busy = true);
+                try {
+                  await widget.controller.connectGoogleAccount();
+                  if (dialogContext.mounted) Navigator.pop(dialogContext);
+                  _message('Account connected. Automatic sync is on.');
+                } catch (error) {
+                  _message('Could not connect account: $error');
+                } finally {
+                  if (dialogContext.mounted) refresh(() => busy = false);
+                }
+              }, icon: busy ? SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)) : Icon(Icons.login_rounded), label: Text(busy ? 'Connecting…' : 'Continue with Google'))
+            else
+              OutlinedButton.icon(onPressed: () async {
+                await widget.controller.disconnectSupabase();
+                if (dialogContext.mounted) Navigator.pop(dialogContext);
+                _message('Account disconnected. Your local data stays on this device.');
+              }, icon: Icon(Icons.logout_rounded), label: Text('Sign out')),
+          ],
+        );
+      },
+    ));
   }
 
   Future<void> _addReminder(Note? note) async {
@@ -274,8 +318,9 @@ class _AppShellState extends State<AppShell> {
     _Page.notes => widget.controller.activeFolder == 'All notes' ? 'Your workspace' : widget.controller.activeFolder,
     _Page.favorites => 'Favorites',
     _Page.reminders => 'Reminders',
-    _Page.calculator => 'Quick calculator',
-    _Page.settings => 'Settings & sync',
+    _Page.calculator => 'Calculator',
+    _Page.spreadsheet => 'Spreadsheet',
+    _Page.settings => 'Settings',
     _Page.trash => 'Recently deleted',
   };
 
@@ -304,6 +349,7 @@ class _AppShellState extends State<AppShell> {
         _Nav(icon: Icons.star_rounded, label: 'Favorites', active: page == _Page.favorites, compact: compact, onTap: () => _go(_Page.favorites)),
         _Nav(icon: Icons.notifications_active_rounded, label: 'Reminders', active: page == _Page.reminders, compact: compact, onTap: () => _go(_Page.reminders)),
         _Nav(icon: Icons.calculate_rounded, label: 'Calculator', active: page == _Page.calculator, compact: compact, onTap: () => _go(_Page.calculator)),
+        _Nav(icon: Icons.grid_on_rounded, label: 'Spreadsheet', active: page == _Page.spreadsheet, compact: compact, onTap: () => _go(_Page.spreadsheet)),
         if (!compact) const Padding(padding: EdgeInsets.fromLTRB(20, 17, 20, 7), child: Align(alignment: Alignment.centerLeft, child: Text('YOUR FOLDERS', style: TextStyle(color: muted, fontSize: 9, letterSpacing: 1.2, fontWeight: FontWeight.w800)))),
         Expanded(child: ListView(
           padding: const EdgeInsets.symmetric(horizontal: 8),
@@ -321,7 +367,7 @@ class _AppShellState extends State<AppShell> {
     final list = c.filteredNotes(search);
     return Container(
       width: desktop ? 330 : null,
-      decoration: const BoxDecoration(color: Color(0xFF0D1422), border: Border(right: BorderSide(color: line))),
+      decoration: BoxDecoration(color: panel2, border: Border(right: BorderSide(color: line))),
       child: Column(children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 17, 14, 11),
@@ -377,6 +423,7 @@ class _AppShellState extends State<AppShell> {
       ]),
       _Page.reminders => ReminderWorkspace(controller: c),
       _Page.calculator => const CalculatorWorkspace(),
+      _Page.spreadsheet => SpreadsheetWorkspace(controller: c),
       _Page.settings => SettingsWorkspace(controller: c, onMessage: _message),
     };
 
@@ -385,7 +432,7 @@ class _AppShellState extends State<AppShell> {
       appBar: width < 760 ? AppBar(
         backgroundColor: panel, title: const Text('MR. Note'),
         leading: Builder(builder: (ctx) => IconButton(icon: const Icon(Icons.menu_rounded), onPressed: () => Scaffold.of(ctx).openDrawer())),
-        actions: [IconButton(tooltip: c.supabaseEmail == null ? 'Supabase account' : c.supabaseEmail!, onPressed: () => _go(_Page.settings), icon: Icon(c.supabaseEmail == null ? Icons.account_circle_outlined : Icons.account_circle_rounded, color: c.supabaseEmail == null ? muted : mint))],
+        actions: [IconButton(tooltip: c.supabaseEmail == null ? 'Supabase account' : c.supabaseEmail!, onPressed: _showAccountDialog, icon: Icon(c.supabaseEmail == null ? Icons.account_circle_outlined : Icons.account_circle_rounded, color: c.supabaseEmail == null ? muted : mint))],
       ) : null,
       body: SafeArea(child: Row(children: [
         if (width >= 760) _sidebar(compact: width < 1040),
@@ -401,7 +448,7 @@ class _AppShellState extends State<AppShell> {
               ])),
               Text(DateFormat('hh:mm:ss a').format(now), style: const TextStyle(color: accent, fontSize: 13)),
               const SizedBox(width: 12),
-              IconButton(tooltip: c.supabaseEmail == null ? 'Firebase account' : c.supabaseEmail!, onPressed: () => _go(_Page.settings), icon: Icon(c.supabaseEmail == null ? Icons.account_circle_outlined : Icons.account_circle_rounded, color: c.supabaseEmail == null ? muted : mint)),
+              IconButton(tooltip: c.supabaseEmail == null ? 'Firebase account' : c.supabaseEmail!, onPressed: _showAccountDialog, icon: Icon(c.supabaseEmail == null ? Icons.account_circle_outlined : Icons.account_circle_rounded, color: c.supabaseEmail == null ? muted : mint)),
               IconButton(tooltip: 'Settings', onPressed: () => _go(_Page.settings), icon: const Icon(Icons.settings_outlined, color: muted)),
             ]),
           ),
@@ -458,7 +505,7 @@ class _Nav extends StatelessWidget {
             Icon(icon, size: 18, color: active ? accent : muted),
             if (!compact) ...[
               const SizedBox(width: 12),
-              Expanded(child: Text(label, style: TextStyle(color: active ? Colors.white : muted, fontWeight: active ? FontWeight.w700 : FontWeight.w500, fontSize: 12))),
+              Expanded(child: Text(label, style: TextStyle(color: active ? fg : muted, fontWeight: active ? FontWeight.w700 : FontWeight.w500, fontSize: 12))),
               if (active) Container(width: 4, height: 20, decoration: BoxDecoration(color: accent, borderRadius: BorderRadius.circular(4))),
               const SizedBox(width: 9),
             ],
@@ -601,7 +648,7 @@ class _NoteEditorState extends State<NoteEditor> {
             expands: true, minLines: null, maxLines: null,
             keyboardType: TextInputType.multiline,
             textAlignVertical: TextAlignVertical.top,
-            style: const TextStyle(fontSize: 14, height: 1.8, color: Color(0xFFD5DCEE)),
+            style: TextStyle(fontSize: 14, height: 1.8, color: fg),
             decoration: const InputDecoration(hintText: 'Start writing...\n\nA thought, a plan, a meeting note — keep it here.', filled: false, border: InputBorder.none, enabledBorder: InputBorder.none, focusedBorder: InputBorder.none, contentPadding: EdgeInsets.zero),
           )),
           const Divider(color: line, height: 17),
