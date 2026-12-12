@@ -27,9 +27,15 @@ Color get panel => _activePalette.panel;
 Color get panel2 => _activePalette.panel2;
 Color get line => _activePalette.line;
 Color get muted => _activePalette.muted;
-Color get accent => _activePalette.accent;
-Color get mint => _activePalette.mint;
+Color _designAccent = const Color(0xFF2876E8);
+Color _designMint = const Color(0xFF3AA7A0);
+double _designRadius = 16;
+double _designFontScale = 1;
+bool _designCompact = false;
+Color get accent => _designAccent;
+Color get mint => _designMint;
 Color get fg => _activePalette.fg;
+double get uiRadius => _designRadius;
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -98,6 +104,19 @@ class _MrNoteAppState extends State<MrNoteApp> with WidgetsBindingObserver {
           _ => _eyePalette,
         };
         final brightness = _activePalette.dark ? Brightness.dark : Brightness.light;
+        final accentPair = switch (controller.accentPreset) {
+          'teal' => (Color(0xFF087F8C), Color(0xFF32A89B)),
+          'violet' => (Color(0xFF7754C8), Color(0xFF9A7BE8)),
+          'amber' => (Color(0xFFB97816), Color(0xFFE0A43B)),
+          'rose' => (Color(0xFFC04471), Color(0xFFE07998)),
+          'sage' => (Color(0xFF52775B), Color(0xFF648A6C)),
+          _ => (Color(0xFF2876E8), Color(0xFF3AA7A0)),
+        };
+        _designAccent = accentPair.$1;
+        _designMint = accentPair.$2;
+        _designRadius = controller.cornerRadius;
+        _designFontScale = controller.fontScale;
+        _designCompact = controller.compactLayout;
         final scheme = ColorScheme.fromSeed(seedColor: accent, brightness: brightness)
             .copyWith(primary: accent, secondary: mint, surface: panel, onSurface: fg);
         final theme = ThemeData(
@@ -105,22 +124,33 @@ class _MrNoteAppState extends State<MrNoteApp> with WidgetsBindingObserver {
           brightness: brightness,
           colorScheme: scheme,
           scaffoldBackgroundColor: bg,
+          visualDensity: _designCompact ? VisualDensity.compact : VisualDensity.standard,
+          materialTapTargetSize: _designCompact ? MaterialTapTargetSize.shrinkWrap : MaterialTapTargetSize.padded,
           fontFamily: 'Segoe UI',
           textTheme: ThemeData(brightness: brightness).textTheme.apply(bodyColor: fg, displayColor: fg),
           iconTheme: IconThemeData(color: muted, size: 20),
           appBarTheme: AppBarTheme(backgroundColor: panel, foregroundColor: fg, elevation: 0, centerTitle: false),
-          cardTheme: CardThemeData(color: panel, elevation: 0, margin: EdgeInsets.zero, shape: RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(18)), side: BorderSide(color: line))),
+          cardTheme: CardThemeData(color: panel, elevation: 0, margin: EdgeInsets.zero, shape: RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(uiRadius)), side: BorderSide(color: line))),
           inputDecorationTheme: InputDecorationTheme(
             filled: true, fillColor: panel2, hintStyle: TextStyle(color: muted),
             contentPadding: EdgeInsets.symmetric(horizontal: 14, vertical: 13),
-            border: OutlineInputBorder(borderRadius: BorderRadius.circular(13), borderSide: BorderSide.none),
-            enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(13), borderSide: BorderSide(color: line)),
-            focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(13), borderSide: BorderSide(color: accent, width: 1.25)),
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(uiRadius * .78), borderSide: BorderSide.none),
+            enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(uiRadius * .78), borderSide: BorderSide(color: line)),
+            focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(uiRadius * .78), borderSide: BorderSide(color: accent, width: 1.25)),
           ),
           snackBarTheme: SnackBarThemeData(behavior: SnackBarBehavior.floating, backgroundColor: _activePalette.dark ? Color(0xFF26334A) : Color(0xFF344253), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
-          dialogTheme: DialogThemeData(backgroundColor: panel, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20))),
+          dialogTheme: DialogThemeData(backgroundColor: panel, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(uiRadius + 3))),
         );
-        return MaterialApp(debugShowCheckedModeBanner: false, title: 'MR. Note', theme: theme, home: ready ? AppShell(controller: controller) : _Splash());
+        return MaterialApp(
+          debugShowCheckedModeBanner: false,
+          title: 'MR. Note',
+          theme: theme,
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(_designFontScale)),
+            child: child ?? SizedBox.shrink(),
+          ),
+          home: ready ? AppShell(controller: controller) : _Splash(),
+        );
       },
     );
   }
@@ -144,14 +174,23 @@ class _Mark extends StatelessWidget {
   const _Mark({this.size = 38});
   final double size;
   @override
-  Widget build(BuildContext context) => Container(
-    width: size, height: size,
-    decoration: BoxDecoration(
-      gradient: LinearGradient(colors: [accent, Color(0xFF6879E8)]),
-      borderRadius: BorderRadius.circular(size * .31),
-      boxShadow: [BoxShadow(color: accent.withValues(alpha: .2), blurRadius: 24)],
+  Widget build(BuildContext context) => ClipRRect(
+    borderRadius: BorderRadius.circular(size * .30),
+    child: Image.asset(
+      'assets/mr_note.png',
+      width: size,
+      height: size,
+      fit: BoxFit.cover,
+      errorBuilder: (context, error, stack) => Container(
+        width: size,
+        height: size,
+        decoration: BoxDecoration(
+          color: accent.withValues(alpha: .14),
+          borderRadius: BorderRadius.circular(size * .30),
+        ),
+        child: Icon(Icons.edit_note_rounded, color: accent, size: size * .58),
+      ),
     ),
-    child: Icon(Icons.note_alt_rounded, color: bg, size: size * .52),
   );
 }
 
@@ -530,7 +569,7 @@ class _Panel extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
     padding: padding,
-    decoration: BoxDecoration(color: panel, borderRadius: BorderRadius.circular(18), border: Border.all(color: line.withValues(alpha: .8))),
+    decoration: BoxDecoration(color: panel, borderRadius: BorderRadius.circular(uiRadius), border: Border.all(color: line.withValues(alpha: .8))),
     child: child,
   );
 }
@@ -546,7 +585,7 @@ class _NoteTile extends StatelessWidget {
     final preview = note.body.trim().replaceAll('\n', ' ');
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(13),
+      borderRadius: BorderRadius.circular(uiRadius * .82),
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 150),
         padding: const EdgeInsets.all(13),
