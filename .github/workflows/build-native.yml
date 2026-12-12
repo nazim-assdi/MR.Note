@@ -146,12 +146,18 @@ jobs:
           if (-not (Test-Path $installer)) { throw 'Windows setup installer was not produced.' }
           if ((Get-Item $installer).Length -le 0) { throw 'Windows setup installer is empty.' }
           Get-Item $installer | Format-List FullName,Length
-      - uses: actions/upload-artifact@v4
+      - name: Upload Windows portable package
+        uses: actions/upload-artifact@v4
         with:
-          name: MR.Note-Windows-Installer-x64
-          path: |
-            MR.Note-Windows-x64.zip
-            dist/MR.Note-Setup-x64.exe
+          name: MR.Note-Windows-Portable-x64
+          path: MR.Note-Windows-x64.zip
+          if-no-files-found: error
+          retention-days: 30
+      - name: Upload Windows setup installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: MR.Note-Windows-Setup-x64
+          path: dist/MR.Note-Setup-x64.exe
           if-no-files-found: error
           retention-days: 30
 
