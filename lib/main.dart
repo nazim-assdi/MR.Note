@@ -949,9 +949,7 @@ class _SettingsWorkspaceState extends State<SettingsWorkspace> {
       const SizedBox(height: 8),
       Text(widget.controller.driveStatus, style: const TextStyle(color: muted, fontSize: 11)),
       const SizedBox(height: 12),
-      TextField(controller: clientId, decoration: const InputDecoration(labelText: 'Google OAuth Client ID')),
-      const SizedBox(height: 10),
-      TextField(controller: clientSecret, obscureText: true, decoration: const InputDecoration(labelText: 'Desktop OAuth Client Secret (optional on Android)')),
+      const Text('Uses the Google OAuth credentials configured above.', style: TextStyle(color: muted, fontSize: 11)),
       const SizedBox(height: 13),
       Wrap(spacing: 8, runSpacing: 8, children: [
         FilledButton.icon(onPressed: busy ? null : _connect, icon: busy ? const SizedBox(width: 15, height: 15, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.login_rounded), label: Text(busy ? 'Connecting...' : 'Continue with Google')),
