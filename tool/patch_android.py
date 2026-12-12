@@ -80,6 +80,24 @@ def patch_manifest(path: Path) -> None:
 '''
         text = text.replace('</application>', receivers + '    </application>', 1)
     text = text.replace('android:label="${applicationName}"', 'android:label="MR. Note"')
+    deep_link = '''        
+        <meta-data
+            android:name="flutter_deeplinking_enabled"
+            android:value="false" />
+        <intent-filter>
+            <action android:name="android.intent.action.VIEW" />
+            <category android:name="android.intent.category.DEFAULT" />
+            <category android:name="android.intent.category.BROWSABLE" />
+            <data android:scheme="mrnote" android:host="login-callback" />
+        </intent-filter>
+'''
+    if 'android:scheme="mrnote"' not in text:
+        text = text.replace('</activity>', deep_link + '    </activity>', 1)
+    elif 'flutter_deeplinking_enabled' not in text:
+        text = text.replace('</activity>', '''        <meta-data
+            android:name="flutter_deeplinking_enabled"
+            android:value="false" />
+    </activity>''', 1)
     path.write_text(text, encoding='utf-8')
 
 
