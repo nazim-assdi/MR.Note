@@ -11,7 +11,6 @@ dependencies:
   cupertino_icons: ^1.0.8
   shared_preferences: ^2.5.6
   intl: ^0.20.2
-  google_sign_in_all_platforms: ^2.0.0
   supabase_flutter: ^2.18.5
   flutter_local_notifications: ^23.0.4
   flutter_timezone: ^5.1.1
