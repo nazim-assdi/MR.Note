@@ -1,4 +1,4 @@
-name: Build MR. Note
+name: Build MR. Note # Supabase cloud auth and sync build
 
 on:
   push:
