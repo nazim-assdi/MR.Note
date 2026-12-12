@@ -266,9 +266,7 @@ class _AppShellState extends State<AppShell> {
           builder: (dialogContext, refresh) {
             final email = widget.controller.supabaseEmail;
             final needsDesktopSecret =
-                email == null &&
-                (Platform.isWindows || Platform.isLinux) &&
-                widget.controller.savedClientSecret.isEmpty;
+                email == null && (Platform.isWindows || Platform.isLinux);
             return AlertDialog(
               title: Row(children: [
                 Icon(Icons.account_circle_rounded, color: accent),
@@ -290,7 +288,7 @@ class _AppShellState extends State<AppShell> {
                     if (needsDesktopSecret) ...[
                       SizedBox(height: 14),
                       Text(
-                        'Desktop sign-in needs the OAuth Web Client Secret once.',
+                        'Desktop sign-in needs the OAuth Web Client Secret. It is saved locally and prefilled next time.',
                         style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
                       ),
                       SizedBox(height: 8),
