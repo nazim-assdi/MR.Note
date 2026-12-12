@@ -746,7 +746,9 @@ class _CalculatorWorkspaceState extends State<CalculatorWorkspace> {
   }
 
   void _calculate() {
-    if (expression.text.trim().isEmpty) return;
+    if (expression.text.trim().isEmpty) {
+      return;
+    }
     try {
       final formatted = _format(CalculatorEngine(expression.text).calculate());
       setState(() {
@@ -775,7 +777,9 @@ class _CalculatorWorkspaceState extends State<CalculatorWorkspace> {
     final selection = expression.selection;
     final end = selection.isValid ? selection.end : expression.text.length;
     final start = selection.isValid && !selection.isCollapsed ? selection.start : (end > 0 ? end - 1 : 0);
-    if (start == end) return;
+    if (start == end) {
+      return;
+    }
     expression.value = TextEditingValue(
       text: expression.text.replaceRange(start, end, ''),
       selection: TextSelection.collapsed(offset: start),
@@ -890,7 +894,9 @@ class _CalculatorWorkspaceState extends State<CalculatorWorkspace> {
                 )),
           ]),
         );
-        if (narrow) return Column(children: [Expanded(flex: 5, child: calculator), SizedBox(height: 12), Expanded(flex: 3, child: recent)]);
+        if (narrow) {
+          return Column(children: [Expanded(flex: 5, child: calculator), SizedBox(height: 12), Expanded(flex: 3, child: recent)]);
+        }
         return Row(children: [Expanded(flex: 3, child: calculator), SizedBox(width: 16), Expanded(flex: 2, child: recent)]);
       }),
     );
@@ -924,7 +930,9 @@ class _SpreadsheetWorkspaceState extends State<SpreadsheetWorkspace> {
 
   SpreadsheetBook? get _book {
     for (final item in widget.controller.spreadsheets) {
-      if (item.id == _bookId) return item;
+      if (item.id == _bookId) {
+        return item;
+      }
     }
     return widget.controller.spreadsheets.isEmpty ? null : widget.controller.spreadsheets.first;
   }
@@ -957,7 +965,9 @@ class _SpreadsheetWorkspaceState extends State<SpreadsheetWorkspace> {
 
   void _applyFormula(String value) {
     final book = _book;
-    if (book == null) return;
+    if (book == null) {
+      return;
+    }
     widget.controller.updateSpreadsheetCell(book.id, _selectedCell, value);
   }
 
@@ -1008,7 +1018,9 @@ class _SpreadsheetWorkspaceState extends State<SpreadsheetWorkspace> {
   @override
   Widget build(BuildContext context) {
     final book = _book;
-    if (book == null) return Center(child: FilledButton.icon(onPressed: _newBook, icon: Icon(Icons.add), label: Text('Create spreadsheet')));
+    if (book == null) {
+      return Center(child: FilledButton.icon(onPressed: _newBook, icon: Icon(Icons.add), label: Text('Create spreadsheet')));
+    }
     final engine = SpreadsheetEngine(book.cells);
     return Padding(
       padding: EdgeInsets.all(18),
