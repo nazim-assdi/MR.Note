@@ -418,7 +418,7 @@ class AppController extends ChangeNotifier {
 
   Future<void> connectGoogleAccount() => connectSupabase(
     googleClientId: _defaultGoogleClientId,
-    googleClientSecret: '',
+    googleClientSecret: _clientSecret ?? '',
   );
 
   Future<void> connectSupabase({required String googleClientId, required String googleClientSecret}) async {
