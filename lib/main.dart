@@ -373,7 +373,7 @@ class _AppShellState extends State<AppShell> {
       appBar: width < 760 ? AppBar(
         backgroundColor: panel, title: const Text('MR. Note'),
         leading: Builder(builder: (ctx) => IconButton(icon: const Icon(Icons.menu_rounded), onPressed: () => Scaffold.of(ctx).openDrawer())),
-        actions: [IconButton(tooltip: c.firebaseEmail == null ? 'Supabase account' : c.firebaseEmail!, onPressed: () => _go(_Page.settings), icon: Icon(c.firebaseEmail == null ? Icons.account_circle_outlined : Icons.account_circle_rounded, color: c.firebaseEmail == null ? muted : mint))],
+        actions: [IconButton(tooltip: c.supabaseEmail == null ? 'Supabase account' : c.supabaseEmail!, onPressed: () => _go(_Page.settings), icon: Icon(c.supabaseEmail == null ? Icons.account_circle_outlined : Icons.account_circle_rounded, color: c.supabaseEmail == null ? muted : mint))],
       ) : null,
       body: SafeArea(child: Row(children: [
         if (width >= 760) _sidebar(compact: width < 1040),
@@ -389,7 +389,7 @@ class _AppShellState extends State<AppShell> {
               ])),
               Text(DateFormat('hh:mm:ss a').format(now), style: const TextStyle(color: accent, fontSize: 13)),
               const SizedBox(width: 12),
-              IconButton(tooltip: c.firebaseEmail == null ? 'Firebase account' : c.firebaseEmail!, onPressed: () => _go(_Page.settings), icon: Icon(c.firebaseEmail == null ? Icons.account_circle_outlined : Icons.account_circle_rounded, color: c.firebaseEmail == null ? muted : mint)),
+              IconButton(tooltip: c.supabaseEmail == null ? 'Firebase account' : c.supabaseEmail!, onPressed: () => _go(_Page.settings), icon: Icon(c.supabaseEmail == null ? Icons.account_circle_outlined : Icons.account_circle_rounded, color: c.supabaseEmail == null ? muted : mint)),
               IconButton(tooltip: 'Settings', onPressed: () => _go(_Page.settings), icon: const Icon(Icons.settings_outlined, color: muted)),
             ]),
           ),
@@ -598,7 +598,7 @@ class _NoteEditorState extends State<NoteEditor> {
             const SizedBox(width: 7),
             Expanded(child: Text(widget.controller.saveStatus, style: const TextStyle(color: muted, fontSize: 10), maxLines: 1, overflow: TextOverflow.ellipsis)),
             const SizedBox(width: 8),
-            Text(widget.controller.firebaseEmail == null ? 'Device autosave' : widget.controller.cloudSaveStatus, style: const TextStyle(color: muted, fontSize: 9), maxLines: 1, overflow: TextOverflow.ellipsis),
+            Text(widget.controller.supabaseEmail == null ? 'Device autosave' : widget.controller.cloudSaveStatus, style: const TextStyle(color: muted, fontSize: 9), maxLines: 1, overflow: TextOverflow.ellipsis),
           ]),
         ]),
       ),
