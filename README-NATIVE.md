@@ -22,11 +22,12 @@ In Google Cloud, the Web OAuth client's only Authorized redirect URI should be t
 
 - `https://rmgzkztemzxrmzgiswqz.supabase.co/auth/v1/callback`
 
-Then open Supabase Dashboard → Authentication → URL Configuration → Redirect URLs and add this app callback:
+Then open Supabase Dashboard → Authentication → URL Configuration → Additional Redirect URLs and add both app callback forms:
 
-- `mrnote://login-callback` (also allow `mrnote://login-callback/` for compatibility)
+- `mrnote://login-callback`
+- `mrnote://login-callback/`
 
-MR. Note opens Google sign-in in the system browser and uses Supabase Auth's PKCE flow to return to the app. The app uses the exact callback `mrnote://login-callback` (without a trailing slash) to match Supabase's scheme-and-host deep-link format. Add both the slash and non-slash forms under Additional Redirect URLs if you already configured the earlier trailing-slash version. The Windows installer registers the `mrnote://` protocol; the Android runner registers the same callback in its manifest. Users never enter or store a Google Client Secret in the app.
+MR. Note opens Google sign-in in the system browser and uses Supabase Auth's PKCE flow to return to the app. The app uses the exact callback `mrnote://login-callback` (without a trailing slash) to match Supabase's scheme-and-host deep-link format. Keep the Site URL as your normal website URL or its existing fallback; do not use `http://localhost:3000` as the app callback. The Windows installer registers the `mrnote://` protocol; the Android runner registers the same callback in its manifest. Users never enter or store a Google Client Secret in the app.
 
 The app uses only the Supabase publishable key. Never put a Supabase secret/service-role key in the client. Local auto-save works while signed out or offline. When signed in, edits are debounced and uploaded to the user's private backup row; Realtime broadcasts changes to other signed-in devices. Conflicts are merged by note timestamps.
 
