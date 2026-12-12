@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:math';
+import 'dart:io' show Platform;
 
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -463,10 +464,24 @@ class AppController extends ChangeNotifier {
     }
   }
 
-  Future<void> connectGoogleAccount() => connectSupabase(
-    googleClientId: _defaultGoogleClientId,
-    googleClientSecret: _clientSecret ?? '',
-  );
+  Future<void> connectGoogleAccount({String? clientSecret}) async {
+    final suppliedSecret = clientSecret?.trim();
+    if (suppliedSecret != null && suppliedSecret.isNotEmpty) {
+      _clientSecret = suppliedSecret;
+      await _prefs.setString(_clientSecretKey, suppliedSecret);
+    }
+    final secret = _clientSecret ?? '';
+    if ((Platform.isWindows || Platform.isLinux) && secret.isEmpty) {
+      throw StateError(
+        'Enter your Google OAuth Web Client Secret once to connect on desktop. '
+        'It will be saved locally on this device.',
+      );
+    }
+    await connectSupabase(
+      googleClientId: _defaultGoogleClientId,
+      googleClientSecret: secret,
+    );
+  }
 
   Future<void> connectSupabase({required String googleClientId, required String googleClientSecret}) async {
     if (googleClientId.trim().isEmpty) {
