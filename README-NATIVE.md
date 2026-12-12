@@ -16,7 +16,7 @@ MR. Note is an offline-first notes workspace with a low-glare **Sage Night** the
 
 The app connects to the Supabase project configured in `lib/main.dart`. It stores each user's complete workspace in `public.workspace_backups`, protected by Row Level Security. The primary key is the authenticated user ID, so one account cannot access another user's backup.
 
-Before Google sign-in works, enable **Google** in Supabase Dashboard → Authentication → Sign In / Providers, and enter a Google OAuth Web Client ID and Client Secret. Configure the Google OAuth consent screen and add the Supabase callback URL shown on the Google provider page to the Google Cloud OAuth client's Authorized redirect URIs. The same Web OAuth client ID is used by the app's native Google sign-in flow. Windows/Linux desktop OAuth requires the matching Web OAuth Client Secret and the authorized redirect URI `http://localhost:8000`. MR. Note asks for this once from the profile menu and stores it locally; Android does not need the secret.
+Before Google sign-in works, enable **Google** in Supabase Dashboard → Authentication → Sign In / Providers, and enter a Google OAuth Web Client ID and Client Secret. Configure the Google OAuth consent screen and add the Supabase callback URL shown on the Google provider page to the Google Cloud OAuth client's Authorized redirect URIs. MR. Note uses Supabase-managed Google OAuth with PKCE. The Google Web Client ID and Client Secret are configured only in Supabase Dashboard → Authentication → Sign In / Providers → Google; neither credential is shipped in the app or requested from users. In Google Cloud, the Web OAuth client's Authorized redirect URI must be the Supabase callback URL shown on that provider page.
 
 The app uses only the Supabase publishable key. Never put a Supabase secret/service-role key in the client. Local auto-save works while signed out or offline. When signed in, edits are debounced and uploaded to the user's private backup row; Realtime broadcasts changes to other signed-in devices. Conflicts are merged by note timestamps.
 
@@ -29,10 +29,6 @@ Use one Google Cloud **Web application** OAuth client for the Supabase Google pr
 - `http://localhost:8000`
 
 Keep Authorized JavaScript origins empty for this native desktop/mobile app. In Supabase Dashboard, enable Google and save the same Web Client ID and Client Secret. MR. Note already includes the Web Client ID. On Windows/Linux, enter the Web Client Secret once from the profile/account menu; it is stored locally on that device. Android does not need the secret. The desktop OAuth secret is part of a public native-app OAuth flow and is not a service-account key; do not commit it to GitHub.
-
-## Google Drive backup
-
-Configure a Google OAuth client ID in **Settings & sync → Google Drive backup**. Desktop sign-in uses localhost redirect port 8000. Only the `drive.file` scope is requested.
 
 ## Build and test
 
