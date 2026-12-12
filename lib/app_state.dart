@@ -125,14 +125,18 @@ class AppController extends ChangeNotifier {
 
   void renameSpreadsheet(String id, String title) {
     final index = spreadsheets.indexWhere((book) => book.id == id);
-    if (index < 0 || title.trim().isEmpty) return;
+    if (index < 0 || title.trim().isEmpty) {
+      return;
+    }
     spreadsheets[index] = spreadsheets[index].copyWith(title: title.trim(), updatedAt: DateTime.now());
     _changed();
   }
 
   void updateSpreadsheetCell(String id, String address, String value) {
     final index = spreadsheets.indexWhere((book) => book.id == id);
-    if (index < 0) return;
+    if (index < 0) {
+      return;
+    }
     final current = spreadsheets[index];
     final cells = Map<String, String>.from(current.cells);
     final key = address.toUpperCase();
@@ -146,7 +150,9 @@ class AppController extends ChangeNotifier {
   }
 
   void deleteSpreadsheet(String id) {
-    if (spreadsheets.length <= 1) return;
+    if (spreadsheets.length <= 1) {
+      return;
+    }
     spreadsheets.removeWhere((book) => book.id == id);
     _changed();
   }
@@ -214,7 +220,9 @@ class AppController extends ChangeNotifier {
   void setTheme(bool isDark) => setThemePreset(isDark ? 'midnight' : 'paper');
 
   void setThemePreset(String preset) {
-    if (!const {'paper', 'eye', 'midnight'}.contains(preset)) return;
+    if (!const {'paper', 'eye', 'midnight'}.contains(preset)) {
+      return;
+    }
     themePreset = preset;
     darkMode = preset == 'midnight';
     unawaited(_prefs.setString(_themePresetKey, preset));
