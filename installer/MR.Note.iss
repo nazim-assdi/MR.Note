@@ -35,5 +35,11 @@ Source: "..\dist\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs creat
 Name: "{autoprograms}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"
 Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; IconFilename: "{app}\{#MyAppExeName}"
 
+[Registry]
+Root: HKCU; Subkey: "Software\\Classes\\mrnote"; ValueType: string; ValueName: ""; ValueData: "URL:MR. Note"; Flags: uninsdeletekey
+Root: HKCU; Subkey: "Software\\Classes\\mrnote"; ValueType: string; ValueName: "URL Protocol"; ValueData: ""
+Root: HKCU; Subkey: "Software\\Classes\\mrnote\\DefaultIcon"; ValueType: string; ValueName: ""; ValueData: "{app}\\mr_note.exe,0"
+Root: HKCU; Subkey: "Software\\Classes\\mrnote\\shell\\open\\command"; ValueType: string; ValueName: ""; ValueData: """{app}\\mr_note.exe"" ""%1"""
+
 [Run]
 Filename: "{app}\{#MyAppExeName}"; Description: "Launch {#MyAppName}"; Flags: postinstall nowait skipifsilent
