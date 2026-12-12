@@ -1172,6 +1172,110 @@ class _SettingsWorkspaceState extends State<SettingsWorkspace> {
     input.dispose();
   }
 
+  Widget _designStudio() {
+    const options = <(String, String, Color)>[
+      ('blue', 'Ocean', Color(0xFF2876E8)),
+      ('teal', 'Teal', Color(0xFF087F8C)),
+      ('violet', 'Violet', Color(0xFF7754C8)),
+      ('amber', 'Amber', Color(0xFFB97816)),
+      ('rose', 'Rose', Color(0xFFC04471)),
+      ('sage', 'Sage', Color(0xFF52775B)),
+    ];
+    final controller = widget.controller;
+    return _Panel(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Row(children: [
+        Container(width: 38, height: 38, decoration: BoxDecoration(color: accent.withValues(alpha: .12), borderRadius: BorderRadius.circular(uiRadius * .7)), child: Icon(Icons.tune_rounded, color: accent)),
+        SizedBox(width: 10),
+        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text('Design Studio', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 15)),
+          Text('Personalize the look and feel of your workspace.', style: TextStyle(color: muted, fontSize: 10)),
+        ])),
+        _Pill('CUSTOM'),
+      ]),
+      SizedBox(height: 17),
+      Text('ACCENT COLOR', style: TextStyle(color: muted, fontSize: 9, fontWeight: FontWeight.w900, letterSpacing: 1.1)),
+      SizedBox(height: 9),
+      Wrap(spacing: 8, runSpacing: 8, children: [
+        for (final option in options)
+          InkWell(
+            borderRadius: BorderRadius.circular(14),
+            onTap: () => controller.setAccentPreset(option.$1),
+            child: AnimatedContainer(
+              duration: Duration(milliseconds: 140),
+              padding: EdgeInsets.symmetric(horizontal: 11, vertical: 9),
+              decoration: BoxDecoration(
+                color: controller.accentPreset == option.$1 ? option.$3.withValues(alpha: .12) : panel2,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: controller.accentPreset == option.$1 ? option.$3 : line, width: controller.accentPreset == option.$1 ? 1.5 : 1),
+              ),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                Container(width: 15, height: 15, decoration: BoxDecoration(color: option.$3, shape: BoxShape.circle)),
+                SizedBox(width: 7),
+                Text(option.$2, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: fg)),
+                if (controller.accentPreset == option.$1) ...[
+                  SizedBox(width: 5),
+                  Icon(Icons.check_rounded, size: 14, color: option.$3),
+                ],
+              ]),
+            ),
+          ),
+      ]),
+      SizedBox(height: 17),
+      Row(children: [
+        Expanded(child: Text('TEXT SIZE', style: TextStyle(color: muted, fontSize: 9, fontWeight: FontWeight.w900, letterSpacing: 1.1))),
+        Text('${(controller.fontScale * 100).round()}%', style: TextStyle(color: accent, fontSize: 11, fontWeight: FontWeight.w800)),
+      ]),
+      Slider(
+        value: controller.fontScale,
+        min: .9,
+        max: 1.2,
+        divisions: 6,
+        label: '${(controller.fontScale * 100).round()}%',
+        onChanged: controller.setFontScale,
+      ),
+      SizedBox(height: 5),
+      Row(children: [
+        Expanded(child: Text('CORNER ROUNDNESS', style: TextStyle(color: muted, fontSize: 9, fontWeight: FontWeight.w900, letterSpacing: 1.1))),
+        Text('${controller.cornerRadius.round()} px', style: TextStyle(color: accent, fontSize: 11, fontWeight: FontWeight.w800)),
+      ]),
+      Slider(
+        value: controller.cornerRadius,
+        min: 10,
+        max: 24,
+        divisions: 7,
+        label: '${controller.cornerRadius.round()} px',
+        onChanged: controller.setCornerRadius,
+      ),
+      SizedBox(height: 7),
+      Container(
+        padding: EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+        decoration: BoxDecoration(color: panel2, borderRadius: BorderRadius.circular(uiRadius * .72), border: Border.all(color: line)),
+        child: SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          value: controller.compactLayout,
+          onChanged: controller.setCompactLayout,
+          activeThumbColor: accent,
+          title: Text('Compact layout', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12)),
+          subtitle: Text('Tighter spacing and smaller controls for a denser workspace.', style: TextStyle(color: muted, fontSize: 10)),
+        ),
+      ),
+      SizedBox(height: 12),
+      Container(
+        padding: EdgeInsets.all(12),
+        decoration: BoxDecoration(color: panel2.withValues(alpha: .65), borderRadius: BorderRadius.circular(uiRadius * .72), border: Border.all(color: line)),
+        child: Row(children: [
+          Container(width: 34, height: 34, decoration: BoxDecoration(color: accent, borderRadius: BorderRadius.circular(uiRadius * .45)), child: Icon(Icons.edit_note_rounded, color: _activePalette.dark ? bg : Colors.white, size: 20)),
+          SizedBox(width: 10),
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('Live style preview', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 11)),
+            Text('Your selections update across the app and are saved automatically.', style: TextStyle(color: muted, fontSize: 9)),
+          ])),
+          Icon(Icons.check_circle_rounded, color: mint),
+        ]),
+      ),
+    ]));
+  }
+
   Widget _themeOption(String id, String title, String subtitle, Color swatch, Color surface) {
     final active = widget.controller.themePreset == id;
     return Expanded(child: InkWell(
@@ -1216,6 +1320,8 @@ class _SettingsWorkspaceState extends State<SettingsWorkspace> {
         _themeOption('midnight', 'Midnight', 'Deep, muted contrast', Color(0xFFC0D2B5), Color(0xFF141E18)),
       ]),
     ])),
+    SizedBox(height: 12),
+    _designStudio(),
     SizedBox(height: 12),
     _Panel(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Row(children: [Icon(Icons.sync_rounded, color: mint), SizedBox(width: 10), Text('Save & sync', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15))]),
