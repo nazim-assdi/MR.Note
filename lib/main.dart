@@ -238,18 +238,24 @@ class _AppShellState extends State<AppShell> {
                 refresh(() => busy = true);
                 try {
                   await widget.controller.connectGoogleAccount();
-                  if (dialogContext.mounted) Navigator.pop(dialogContext);
+                  if (dialogContext.mounted) {
+                    Navigator.pop(dialogContext);
+                  }
                   _message('Account connected. Automatic sync is on.');
                 } catch (error) {
                   _message('Could not connect account: $error');
                 } finally {
-                  if (dialogContext.mounted) refresh(() => busy = false);
+                  if (dialogContext.mounted) {
+                    refresh(() => busy = false);
+                  }
                 }
               }, icon: busy ? SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)) : Icon(Icons.login_rounded), label: Text(busy ? 'Connecting…' : 'Continue with Google'))
             else
               OutlinedButton.icon(onPressed: () async {
                 await widget.controller.disconnectSupabase();
-                if (dialogContext.mounted) Navigator.pop(dialogContext);
+                if (dialogContext.mounted) {
+                    Navigator.pop(dialogContext);
+                  }
                 _message('Account disconnected. Your local data stays on this device.');
               }, icon: Icon(Icons.logout_rounded), label: Text('Sign out')),
           ],
@@ -755,7 +761,9 @@ class _CalculatorWorkspaceState extends State<CalculatorWorkspace> {
         result = formatted;
         error = null;
         history.insert(0, '${expression.text} = $formatted');
-        if (history.length > 12) history.removeLast();
+        if (history.length > 12) {
+          history.removeLast();
+        }
       });
     } catch (e) {
       setState(() => error = e.toString().replaceFirst('FormatException: ', ''));
@@ -960,7 +968,9 @@ class _SpreadsheetWorkspaceState extends State<SpreadsheetWorkspace> {
 
   void _syncFormula() {
     final book = _book;
-    if (book != null) _formula.text = book.cells[_selectedCell] ?? '';
+    if (book != null) {
+      _formula.text = book.cells[_selectedCell] ?? '';
+    }
   }
 
   void _applyFormula(String value) {
@@ -992,7 +1002,9 @@ class _SpreadsheetWorkspaceState extends State<SpreadsheetWorkspace> {
       content: TextField(controller: name, autofocus: true, decoration: InputDecoration(labelText: 'Name')),
       actions: [TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text('Cancel')), FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text('Save'))],
     ));
-    if (ok == true) widget.controller.renameSpreadsheet(book.id, name.text);
+    if (ok == true) {
+      widget.controller.renameSpreadsheet(book.id, name.text);
+    }
     name.dispose();
   }
 
