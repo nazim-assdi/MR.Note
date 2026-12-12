@@ -58,7 +58,7 @@ jobs:
         run: |
           dart format lib test
           flutter analyze --no-pub
-          flutter test --no-pub test/calculator_engine_test.dart
+          flutter test --no-pub test/
       - name: Build universal release APK
         run: flutter build apk --release
       - name: Verify and stage APK
@@ -108,7 +108,7 @@ jobs:
         run: |
           dart format lib test
           flutter analyze --no-pub
-          flutter test --no-pub test/calculator_engine_test.dart
+          flutter test --no-pub test/
       - name: Build Windows release
         run: flutter build windows --release
       - name: Verify and stage portable application
@@ -186,7 +186,7 @@ jobs:
         run: |
           dart format lib test
           flutter analyze --no-pub
-          flutter test --no-pub test/calculator_engine_test.dart
+          flutter test --no-pub test/
       - name: Build Linux release
         run: flutter build linux --release
       - name: Package tarball and Debian package
