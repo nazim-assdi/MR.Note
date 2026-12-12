@@ -231,6 +231,7 @@ jobs:
           Icon=mr-note
           Terminal=false
           Categories=Office;Utility;
+          MimeType=x-scheme-handler/mrnote;
           DESKTOP
           dpkg-deb --build "$PKG" dist/MR.Note-Linux-amd64.deb
           dpkg-deb --info dist/MR.Note-Linux-amd64.deb
