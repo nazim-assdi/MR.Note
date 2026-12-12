@@ -344,7 +344,9 @@ class AppController extends ChangeNotifier {
       supabaseEmail = service.email;
       if (service.isSignedIn) {
         final remote = await service.downloadBackup();
-        if (remote != null) await _mergeBackup(remote);
+        if (remote != null) {
+          await _mergeBackup(remote);
+        }
         await _startRealtimeSync();
         supabaseStatus = 'Connected';
         cloudSaveStatus = 'Cloud backup ready';
