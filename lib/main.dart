@@ -931,7 +931,7 @@ class _SettingsWorkspaceState extends State<SettingsWorkspace> {
       const SizedBox(height: 5),
       Text(widget.controller.cloudSaveStatus, style: const TextStyle(color: mint, fontSize: 10)),
       const SizedBox(height: 13),
-      TextField(controller: clientId, decoration: const InputDecoration(labelText: 'Google OAuth Web Client ID')),
+      TextField(controller: clientId, readOnly: true, decoration: const InputDecoration(labelText: 'Google OAuth Web Client ID')),
       const SizedBox(height: 9),
       TextField(controller: clientSecret, obscureText: true, decoration: const InputDecoration(labelText: 'Google OAuth Client Secret')),
       const SizedBox(height: 13),
