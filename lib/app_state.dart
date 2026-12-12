@@ -141,6 +141,8 @@ class AppController extends ChangeNotifier {
       await _persist();
       lastSavedAt = DateTime.now();
       saveStatus = 'Saved on this device';
+      if (_drive != null) _queueDriveSync();
+      if (_supabase?.isSignedIn == true) _queueSupabaseSync();
       notifyListeners();
     } catch (_) {
       saveStatus = 'Local save failed';
