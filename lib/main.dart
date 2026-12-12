@@ -357,7 +357,7 @@ class _AppShellState extends State<AppShell> {
           children: c.folders.map((f) => _Nav(icon: Icons.folder_rounded, label: f, active: page == _Page.notes && c.activeFolder == f, compact: compact, small: true, onTap: () => _folder(f))).toList(),
         )),
         _Nav(icon: Icons.delete_outline_rounded, label: 'Trash', active: page == _Page.trash, compact: compact, onTap: () => _go(_Page.trash)),
-        _Nav(icon: Icons.tune_rounded, label: 'Settings & sync', active: page == _Page.settings, compact: compact, onTap: () => _go(_Page.settings)),
+        _Nav(icon: Icons.tune_rounded, label: 'Settings', active: page == _Page.settings, compact: compact, onTap: () => _go(_Page.settings)),
         if (!compact) Padding(padding: EdgeInsets.fromLTRB(20, 10, 20, 18), child: Align(alignment: Alignment.centerLeft, child: Text('DEVELOPER: N TECH', style: TextStyle(color: muted, fontSize: 9, letterSpacing: 1.1)))),
       ]),
     );
@@ -433,7 +433,7 @@ class _AppShellState extends State<AppShell> {
       appBar: width < 760 ? AppBar(
         backgroundColor: panel, title: Text('MR. Note'),
         leading: Builder(builder: (ctx) => IconButton(icon: Icon(Icons.menu_rounded), onPressed: () => Scaffold.of(ctx).openDrawer())),
-        actions: [IconButton(tooltip: c.supabaseEmail == null ? 'Supabase account' : c.supabaseEmail!, onPressed: _showAccountDialog, icon: Icon(c.supabaseEmail == null ? Icons.account_circle_outlined : Icons.account_circle_rounded, color: c.supabaseEmail == null ? muted : mint))],
+        actions: [IconButton(tooltip: c.supabaseEmail == null ? 'Connect account' : c.supabaseEmail!, onPressed: _showAccountDialog, icon: Icon(c.supabaseEmail == null ? Icons.account_circle_outlined : Icons.account_circle_rounded, color: c.supabaseEmail == null ? muted : mint))],
       ) : null,
       body: SafeArea(child: Row(children: [
         if (width >= 760) _sidebar(compact: width < 1040),
@@ -449,7 +449,7 @@ class _AppShellState extends State<AppShell> {
               ])),
               Text(DateFormat('hh:mm:ss a').format(now), style: TextStyle(color: accent, fontSize: 13)),
               SizedBox(width: 12),
-              IconButton(tooltip: c.supabaseEmail == null ? 'Firebase account' : c.supabaseEmail!, onPressed: _showAccountDialog, icon: Icon(c.supabaseEmail == null ? Icons.account_circle_outlined : Icons.account_circle_rounded, color: c.supabaseEmail == null ? muted : mint)),
+              IconButton(tooltip: c.supabaseEmail == null ? 'Connect account' : c.supabaseEmail!, onPressed: _showAccountDialog, icon: Icon(c.supabaseEmail == null ? Icons.account_circle_outlined : Icons.account_circle_rounded, color: c.supabaseEmail == null ? muted : mint)),
               IconButton(tooltip: 'Settings', onPressed: () => _go(_Page.settings), icon: Icon(Icons.settings_outlined, color: muted)),
             ]),
           ),
