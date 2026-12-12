@@ -50,6 +50,8 @@ jobs:
         run: flutter create --platforms=android --org com.ntech --project-name mr_note .
       - name: Remove generated Flutter template test
         run: python tool/prepare_flutter_project.py
+      - name: Generate shared MR. Note icons
+        run: python tool/generate_icons.py
       - name: Configure Android notifications and app icon
         run: python tool/patch_android.py
       - name: Resolve Flutter packages
@@ -81,6 +83,11 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.x'
+      - name: Install icon generator dependency
+        run: python -m pip install --upgrade pillow
       - name: Make unzip available to Flutter setup
         shell: pwsh
         run: |
@@ -100,6 +107,8 @@ jobs:
         run: flutter create --platforms=windows --org com.ntech --project-name mr_note .
       - name: Remove generated Flutter template test
         run: python tool/prepare_flutter_project.py
+      - name: Generate shared MR. Note icons
+        run: python tool/generate_icons.py
       - name: Configure C++ standard
         run: python tool/patch_cpp.py
       - name: Resolve Flutter packages
@@ -169,7 +178,7 @@ jobs:
       - name: Install Linux desktop dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev libx11-dev libxi-dev libnotify-dev dpkg-dev
+          sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev libx11-dev libxi-dev libnotify-dev dpkg-dev python3-pil
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
@@ -178,6 +187,8 @@ jobs:
         run: flutter create --platforms=linux --org com.ntech --project-name mr_note .
       - name: Remove generated Flutter template test
         run: python3 tool/prepare_flutter_project.py
+      - name: Generate shared MR. Note icons
+        run: python3 tool/generate_icons.py
       - name: Configure C++ standard
         run: python3 tool/patch_cpp.py
       - name: Resolve Flutter packages
