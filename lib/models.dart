@@ -129,6 +129,55 @@ class Reminder {
   }
 }
 
+
+class SpreadsheetBook {
+  const SpreadsheetBook({
+    required this.id,
+    required this.title,
+    required this.cells,
+    required this.updatedAt,
+  });
+
+  final String id;
+  final String title;
+  final Map<String, String> cells;
+  final DateTime updatedAt;
+
+  SpreadsheetBook copyWith({String? title, Map<String, String>? cells, DateTime? updatedAt}) => SpreadsheetBook(
+    id: id,
+    title: title ?? this.title,
+    cells: cells ?? this.cells,
+    updatedAt: updatedAt ?? this.updatedAt,
+  );
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'title': title,
+    'cells': cells,
+    'updatedAt': updatedAt.toIso8601String(),
+  };
+
+  factory SpreadsheetBook.fromJson(Map<String, dynamic> json) {
+    final rawCells = json['cells'];
+    return SpreadsheetBook(
+      id: (json['id'] ?? DateTime.now().microsecondsSinceEpoch.toString()).toString(),
+      title: (json['title'] ?? 'Untitled spreadsheet').toString(),
+      cells: rawCells is Map
+        ? rawCells.map((key, value) => MapEntry(key.toString().toUpperCase(), value.toString()))
+        : <String, String>{},
+      updatedAt: _readDate(json['updatedAt']),
+    );
+  }
+
+  static String encodeAll(List<SpreadsheetBook> books) => jsonEncode(books.map((book) => book.toJson()).toList());
+
+  static List<SpreadsheetBook> decodeAll(String? raw) {
+    if (raw == null || raw.isEmpty) return [];
+    final decoded = jsonDecode(raw) as List<dynamic>;
+    return decoded.map((item) => SpreadsheetBook.fromJson(item as Map<String, dynamic>)).toList();
+  }
+}
+
 DateTime _readDate(dynamic value) {
   if (value is num) return DateTime.fromMillisecondsSinceEpoch(value.toInt());
   if (value is String) return DateTime.tryParse(value) ?? DateTime.now();
