@@ -48,8 +48,9 @@ Future<void> main() async {
     final window = WindowManager.instance.getCurrent();
     if (window != null) {
       window.title = 'MR. Note — Your private workspace';
-      window.minimumSize = const Size(980, 660).toNative();
-      window.setSize(const Size(1380, 880).toNative(), false);
+      window.minimumSize = const Size(860, 580).toNative();
+      // Start in a comfortable windowed size instead of covering smaller displays.
+      window.setSize(const Size(1100, 700).toNative(), false);
       window.center();
       window.show();
     }
@@ -255,54 +256,153 @@ class _AppShellState extends State<AppShell> {
 
   Future<void> _showAccountDialog() async {
     var busy = false;
-    await showDialog<void>(context: context, builder: (dialogContext) => StatefulBuilder(
-      builder: (dialogContext, refresh) {
-        final email = widget.controller.supabaseEmail;
-        return AlertDialog(
-          title: Row(children: [Icon(Icons.account_circle_rounded, color: accent), SizedBox(width: 10), Text('Your account')]),
-          content: SizedBox(width: 390, child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(email == null ? 'Connect your Gmail account to sync notes and spreadsheets across your devices.' : 'Signed in as', style: TextStyle(color: muted, height: 1.5)),
-            if (email != null) ...[
-              SizedBox(height: 12),
-              Container(width: double.infinity, padding: EdgeInsets.all(14), decoration: BoxDecoration(color: panel2, borderRadius: BorderRadius.circular(14), border: Border.all(color: line)), child: Row(children: [Icon(Icons.mail_outline_rounded, color: mint), SizedBox(width: 10), Expanded(child: Text(email, style: TextStyle(fontWeight: FontWeight.w700), overflow: TextOverflow.ellipsis))])),
-              SizedBox(height: 10),
-              Text(widget.controller.cloudSaveStatus, style: TextStyle(color: mint, fontSize: 12)),
-              Text('Changes save on this device first, then sync automatically.', style: TextStyle(color: muted, fontSize: 11)),
-            ],
-          ])),
-          actions: [
-            TextButton(onPressed: () => Navigator.pop(dialogContext), child: Text('Close')),
-            if (email == null)
-              FilledButton.icon(onPressed: busy ? null : () async {
-                refresh(() => busy = true);
-                try {
-                  await widget.controller.connectGoogleAccount();
-                  if (dialogContext.mounted) {
-                    Navigator.pop(dialogContext);
-                  }
-                  _message('Account connected. Automatic sync is on.');
-                } catch (error) {
-                  _message('Could not connect account: $error');
-                } finally {
-                  if (dialogContext.mounted) {
-                    refresh(() => busy = false);
-                  }
-                }
-              }, icon: busy ? SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)) : Icon(Icons.login_rounded), label: Text(busy ? 'Connecting…' : 'Continue with Google'))
-            else
-              OutlinedButton.icon(onPressed: () async {
-                await widget.controller.disconnectSupabase();
-                if (dialogContext.mounted) {
-                    Navigator.pop(dialogContext);
-                  }
-                _message('Account disconnected. Your local data stays on this device.');
-              }, icon: Icon(Icons.logout_rounded), label: Text('Sign out')),
-          ],
-        );
-      },
-    ));
+    final clientSecret = TextEditingController(
+      text: widget.controller.savedClientSecret,
+    );
+    try {
+      await showDialog<void>(
+        context: context,
+        builder: (dialogContext) => StatefulBuilder(
+          builder: (dialogContext, refresh) {
+            final email = widget.controller.supabaseEmail;
+            final needsDesktopSecret =
+                email == null &&
+                (Platform.isWindows || Platform.isLinux) &&
+                widget.controller.savedClientSecret.isEmpty;
+            return AlertDialog(
+              title: Row(children: [
+                Icon(Icons.account_circle_rounded, color: accent),
+                SizedBox(width: 10),
+                Text('Your account'),
+              ]),
+              content: SizedBox(
+                width: 390,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      email == null
+                          ? 'Connect your Google account to sync notes and spreadsheets across your devices.'
+                          : 'Signed in as',
+                      style: TextStyle(color: muted, height: 1.5),
+                    ),
+                    if (needsDesktopSecret) ...[
+                      SizedBox(height: 14),
+                      Text(
+                        'Desktop sign-in needs the OAuth Web Client Secret once.',
+                        style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+                      ),
+                      SizedBox(height: 8),
+                      TextField(
+                        controller: clientSecret,
+                        obscureText: true,
+                        autocorrect: false,
+                        enableSuggestions: false,
+                        decoration: InputDecoration(
+                          labelText: 'Google OAuth Client Secret',
+                          hintText: 'Paste the Web client secret',
+                          prefixIcon: Icon(Icons.key_rounded),
+                        ),
+                      ),
+                      SizedBox(height: 7),
+                      Text(
+                        'In Google Cloud, add http://localhost:8000 as an Authorized redirect URI for the same Web OAuth client.',
+                        style: TextStyle(color: muted, fontSize: 10, height: 1.4),
+                      ),
+                    ],
+                    if (email != null) ...[
+                      SizedBox(height: 12),
+                      Container(
+                        width: double.infinity,
+                        padding: EdgeInsets.all(14),
+                        decoration: BoxDecoration(
+                          color: panel2,
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(color: line),
+                        ),
+                        child: Row(children: [
+                          Icon(Icons.mail_outline_rounded, color: mint),
+                          SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              email,
+                              style: TextStyle(fontWeight: FontWeight.w700),
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                        ]),
+                      ),
+                      SizedBox(height: 10),
+                      Text(
+                        widget.controller.cloudSaveStatus,
+                        style: TextStyle(color: mint, fontSize: 12),
+                      ),
+                      Text(
+                        'Changes save on this device first, then sync automatically.',
+                        style: TextStyle(color: muted, fontSize: 11),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(dialogContext),
+                  child: Text('Close'),
+                ),
+                if (email == null)
+                  FilledButton.icon(
+                    onPressed: busy
+                        ? null
+                        : () async {
+                            refresh(() => busy = true);
+                            try {
+                              await widget.controller.connectGoogleAccount(
+                                clientSecret: clientSecret.text,
+                              );
+                              if (dialogContext.mounted) {
+                                Navigator.pop(dialogContext);
+                              }
+                              _message('Account connected. Automatic sync is on.');
+                            } catch (error) {
+                              _message('Could not connect account: $error');
+                            } finally {
+                              if (dialogContext.mounted) {
+                                refresh(() => busy = false);
+                              }
+                            }
+                          },
+                    icon: busy
+                        ? SizedBox(
+                            width: 16,
+                            height: 16,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : Icon(Icons.login_rounded),
+                    label: Text(busy ? 'Connecting…' : 'Continue with Google'),
+                  )
+                else
+                  OutlinedButton.icon(
+                    onPressed: () async {
+                      await widget.controller.disconnectSupabase();
+                      if (dialogContext.mounted) {
+                        Navigator.pop(dialogContext);
+                      }
+                      _message('Account disconnected. Your local data stays on this device.');
+                    },
+                    icon: Icon(Icons.logout_rounded),
+                    label: Text('Sign out'),
+                  ),
+              ],
+            );
+          },
+        ),
+      );
+    } finally {
+      clientSecret.dispose();
+    }
   }
-
   Future<void> _addReminder(Note? note) async {
     final notes = widget.controller.notes.where((n) => !n.trashed).toList();
     if (notes.isEmpty) { _message('Create a note before setting a reminder.'); return; }
