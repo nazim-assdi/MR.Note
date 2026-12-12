@@ -34,36 +34,39 @@ def patch_windows_deep_links() -> None:
         for index, line in enumerate(lines):
             if line.startswith('#include '):
                 insert_at = index + 1
-        lines.insert(insert_at, include + '\n')
+        lines.insert(insert_at, include + '\\n')
         source = ''.join(lines)
 
-    # The method belongs to Win32Window so that links can be forwarded to
-    # the existing window when Windows launches the protocol handler again.
+    # Give this runner a unique window class so links are never forwarded
+    # to a different Flutter desktop application.
+    source = source.replace(
+        'constexpr const wchar_t kWindowClassName[] = L"FLUTTER_RUNNER_WIN32_WINDOW";',
+        'constexpr const wchar_t kWindowClassName[] = L"MR_NOTE_RUNNER_WIN32_WINDOW";',
+    )
+
+    # Add the instance-forwarding method to the Win32Window class. Flutter
+    # 3.50 uses Create()/Show(); older runners used CreateAndShow().
     if 'SendAppLinkToInstance(const std::wstring& title)' not in header_text:
-        marker = 'bool CreateAndShow('
-        start = header_text.find(marker)
-        if start < 0:
-            raise SystemExit('Could not find Win32Window::CreateAndShow declaration.')
-        end = header_text.find(');', start)
-        if end < 0:
-            raise SystemExit('Could not find end of CreateAndShow declaration.')
-        end += 2
+        class_start = header_text.find('class Win32Window')
+        class_end = header_text.rfind('};')
+        if class_start < 0 or class_end < class_start:
+            raise SystemExit('Could not locate Win32Window class in win32_window.h.')
         header_text = (
-            header_text[:end]
-            + '\n  bool SendAppLinkToInstance(const std::wstring& title);'
-            + header_text[end:]
+            header_text[:class_end]
+            + '  bool SendAppLinkToInstance(const std::wstring& title);\\n\\n'
+            + header_text[class_end:]
         )
 
     method = '''bool Win32Window::SendAppLinkToInstance(const std::wstring& title) {
-  // Find our exact window and dispatch the new OAuth link to it.
-  HWND hwnd = ::FindWindow(kWindowClassName, title.c_str());
+  (void)title;
+  // Find the existing MR. Note window and deliver the OAuth callback to it.
+  HWND hwnd = ::FindWindow(kWindowClassName, nullptr);
   if (!hwnd) {
     return false;
   }
 
   SendAppLink(hwnd);
 
-  // Restore and foreground the existing window after the browser redirect.
   WINDOWPLACEMENT place = { sizeof(WINDOWPLACEMENT) };
   GetWindowPlacement(hwnd, &place);
   switch (place.showCmd) {
@@ -85,28 +88,30 @@ def patch_windows_deep_links() -> None:
 
 '''
     if 'bool Win32Window::SendAppLinkToInstance(' not in source:
-        marker = 'bool Win32Window::CreateAndShow('
-        start = source.find(marker)
-        if start < 0:
-            raise SystemExit('Could not find Win32Window::CreateAndShow implementation.')
-        source = source[:start] + method + source[start:]
+        method_match = re.search(
+            r'bool\\s+Win32Window::(?:Create|CreateAndShow)\\s*\\(', source
+        )
+        if method_match is None:
+            raise SystemExit('Could not find Win32Window::Create implementation.')
+        source = source[:method_match.start()] + method + source[method_match.start():]
 
-    # When Windows invokes mrnote://..., route it into the already-open app
-    # before creating a second window.
-    marker = 'bool Win32Window::CreateAndShow('
-    start = source.find(marker)
-    if start < 0:
-        raise SystemExit('Could not find Win32Window::CreateAndShow implementation.')
-    brace = source.find('{', start)
+    # The current Flutter template has Create()/Show(); keep backwards
+    # compatibility with older CreateAndShow() templates as well.
+    create_match = re.search(
+        r'bool\\s+Win32Window::(?:Create|CreateAndShow)\\s*\\(', source
+    )
+    if create_match is None:
+        raise SystemExit('Could not find Win32Window creation method.')
+    brace = source.find('{', create_match.start())
     if brace < 0:
-        raise SystemExit('Could not find CreateAndShow function body.')
+        raise SystemExit('Could not find Win32Window creation method body.')
     body_start = brace + 1
-    if 'SendAppLinkToInstance(title)' not in source[body_start:body_start + 500]:
+    if 'SendAppLinkToInstance(title)' not in source[body_start:body_start + 700]:
         source = (
             source[:body_start]
-            + '\n  if (SendAppLinkToInstance(title)) {\n'
-            + '    return false;\n'
-            + '  }\n'
+            + '\\n  if (SendAppLinkToInstance(title)) {\\n'
+            + '    return false;\\n'
+            + '  }\\n'
             + source[body_start:]
         )
 
