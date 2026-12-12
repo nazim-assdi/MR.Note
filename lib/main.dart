@@ -41,17 +41,17 @@ Future<void> main() async {
     final window = WindowManager.instance.getCurrent();
     if (window != null) {
       window.title = 'MR. Note — Your private workspace';
-      window.minimumSize = const Size(980, 660).toNative();
-      window.setSize(const Size(1380, 880).toNative(), false);
+      window.minimumSize = Size(980, 660).toNative();
+      window.setSize(Size(1380, 880).toNative(), false);
       window.center();
       window.show();
     }
   }
-  runApp(const MrNoteApp());
+  runApp(MrNoteApp());
 }
 
 class MrNoteApp extends StatefulWidget {
-  const MrNoteApp({super.key});
+  MrNoteApp({super.key});
   @override
   State<MrNoteApp> createState() => _MrNoteAppState();
 }
@@ -126,9 +126,9 @@ class _MrNoteAppState extends State<MrNoteApp> with WidgetsBindingObserver {
 }
 
 class _Splash extends StatelessWidget {
-  const _Splash();
+  _Splash();
   @override
-  Widget build(BuildContext context) => const Scaffold(
+  Widget build(BuildContext context) => Scaffold(
     body: Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
       _Mark(size: 72), SizedBox(height: 18),
       Text('MR. Note', style: TextStyle(fontSize: 26, fontWeight: FontWeight.w900)),
@@ -140,13 +140,13 @@ class _Splash extends StatelessWidget {
 }
 
 class _Mark extends StatelessWidget {
-  const _Mark({this.size = 38});
+  _Mark({this.size = 38});
   final double size;
   @override
   Widget build(BuildContext context) => Container(
     width: size, height: size,
     decoration: BoxDecoration(
-      gradient: const LinearGradient(colors: [accent, Color(0xFF6879E8)]),
+      gradient: LinearGradient(colors: [accent, Color(0xFF6879E8)]),
       borderRadius: BorderRadius.circular(size * .31),
       boxShadow: [BoxShadow(color: accent.withValues(alpha: .2), blurRadius: 24)],
     ),
@@ -157,7 +157,7 @@ class _Mark extends StatelessWidget {
 enum _Page { notes, favorites, reminders, calculator, spreadsheet, settings, trash }
 
 class AppShell extends StatefulWidget {
-  const AppShell({super.key, required this.controller});
+  AppShell({super.key, required this.controller});
   final AppController controller;
   @override
   State<AppShell> createState() => _AppShellState();
@@ -172,7 +172,7 @@ class _AppShellState extends State<AppShell> {
   @override
   void initState() {
     super.initState();
-    clock = Timer.periodic(const Duration(seconds: 1), (_) {
+    clock = Timer.periodic(Duration(seconds: 1), (_) {
       if (mounted) {
         setState(() => now = DateTime.now());
       }
@@ -262,21 +262,21 @@ class _AppShellState extends State<AppShell> {
     if (notes.isEmpty) { _message('Create a note before setting a reminder.'); return; }
     final selected = note ?? widget.controller.selectedNote ?? notes.first;
     final title = TextEditingController(text: selected.title);
-    var due = DateTime.now().add(const Duration(hours: 1));
+    var due = DateTime.now().add(Duration(hours: 1));
     var repeat = 'Never';
     final ok = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => StatefulBuilder(
         builder: (context, refresh) => AlertDialog(
-          title: const Text('Create a reminder'),
+          title: Text('Create a reminder'),
           content: SizedBox(width: 370, child: Column(mainAxisSize: MainAxisSize.min, children: [
-            TextField(controller: title, decoration: const InputDecoration(labelText: 'Reminder title')),
+            TextField(controller: title, decoration: InputDecoration(labelText: 'Reminder title')),
             ListTile(
               contentPadding: EdgeInsets.zero,
-              leading: const Icon(Icons.event_rounded),
+              leading: Icon(Icons.event_rounded),
               title: Text(DateFormat('EEE, d MMM yyyy').format(due)),
               onTap: () async {
-                final date = await showDatePicker(context: context, initialDate: due, firstDate: DateTime.now(), lastDate: DateTime.now().add(const Duration(days: 3650)));
+                final date = await showDatePicker(context: context, initialDate: due, firstDate: DateTime.now(), lastDate: DateTime.now().add(Duration(days: 3650)));
                 if (date != null) {
                   refresh(() => due = DateTime(date.year, date.month, date.day, due.hour, due.minute));
                 }
@@ -284,7 +284,7 @@ class _AppShellState extends State<AppShell> {
             ),
             ListTile(
               contentPadding: EdgeInsets.zero,
-              leading: const Icon(Icons.schedule_rounded),
+              leading: Icon(Icons.schedule_rounded),
               title: Text(DateFormat('h:mm a').format(due)),
               onTap: () async {
                 final time = await showTimePicker(context: context, initialTime: TimeOfDay.fromDateTime(due));
@@ -295,14 +295,14 @@ class _AppShellState extends State<AppShell> {
             ),
             DropdownButtonFormField<String>(
               initialValue: repeat,
-              decoration: const InputDecoration(labelText: 'Repeat'),
-              items: const ['Never', 'Daily', 'Weekly'].map((v) => DropdownMenuItem(value: v, child: Text(v))).toList(),
+              decoration: InputDecoration(labelText: 'Repeat'),
+              items: ['Never', 'Daily', 'Weekly'].map((v) => DropdownMenuItem(value: v, child: Text(v))).toList(),
               onChanged: (v) => refresh(() => repeat = v ?? 'Never'),
             ),
           ])),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancel')),
-            FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('Save reminder')),
+            TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: Text('Cancel')),
+            FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: Text('Save reminder')),
           ],
         ),
       ),
@@ -328,15 +328,15 @@ class _AppShellState extends State<AppShell> {
     final c = widget.controller;
     return Container(
       width: compact ? 76 : 244,
-      decoration: const BoxDecoration(color: panel, border: Border(right: BorderSide(color: line))),
+      decoration: BoxDecoration(color: panel, border: Border(right: BorderSide(color: line))),
       child: Column(children: [
         Padding(
           padding: EdgeInsets.fromLTRB(compact ? 12 : 20, 22, 12, 18),
           child: Row(children: [
-            const _Mark(),
+            _Mark(),
             if (!compact) ...[
-              const SizedBox(width: 11),
-              const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              SizedBox(width: 11),
+              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text('MR. Note', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
                 Text('PRIVATE WORKSPACE', style: TextStyle(color: muted, fontSize: 8, letterSpacing: 1.2)),
               ])),
@@ -344,20 +344,20 @@ class _AppShellState extends State<AppShell> {
           ]),
         ),
         if (!compact) _Stats(notes: c.activeNoteCount, pins: c.pinnedCount, reminders: c.reminderCount),
-        const SizedBox(height: 15),
+        SizedBox(height: 15),
         _Nav(icon: Icons.notes_rounded, label: 'All notes', active: page == _Page.notes && c.activeFolder == 'All notes', compact: compact, onTap: () => _go(_Page.notes)),
         _Nav(icon: Icons.star_rounded, label: 'Favorites', active: page == _Page.favorites, compact: compact, onTap: () => _go(_Page.favorites)),
         _Nav(icon: Icons.notifications_active_rounded, label: 'Reminders', active: page == _Page.reminders, compact: compact, onTap: () => _go(_Page.reminders)),
         _Nav(icon: Icons.calculate_rounded, label: 'Calculator', active: page == _Page.calculator, compact: compact, onTap: () => _go(_Page.calculator)),
         _Nav(icon: Icons.grid_on_rounded, label: 'Spreadsheet', active: page == _Page.spreadsheet, compact: compact, onTap: () => _go(_Page.spreadsheet)),
-        if (!compact) const Padding(padding: EdgeInsets.fromLTRB(20, 17, 20, 7), child: Align(alignment: Alignment.centerLeft, child: Text('YOUR FOLDERS', style: TextStyle(color: muted, fontSize: 9, letterSpacing: 1.2, fontWeight: FontWeight.w800)))),
+        if (!compact) Padding(padding: EdgeInsets.fromLTRB(20, 17, 20, 7), child: Align(alignment: Alignment.centerLeft, child: Text('YOUR FOLDERS', style: TextStyle(color: muted, fontSize: 9, letterSpacing: 1.2, fontWeight: FontWeight.w800)))),
         Expanded(child: ListView(
-          padding: const EdgeInsets.symmetric(horizontal: 8),
+          padding: EdgeInsets.symmetric(horizontal: 8),
           children: c.folders.map((f) => _Nav(icon: Icons.folder_rounded, label: f, active: page == _Page.notes && c.activeFolder == f, compact: compact, small: true, onTap: () => _folder(f))).toList(),
         )),
         _Nav(icon: Icons.delete_outline_rounded, label: 'Trash', active: page == _Page.trash, compact: compact, onTap: () => _go(_Page.trash)),
         _Nav(icon: Icons.tune_rounded, label: 'Settings & sync', active: page == _Page.settings, compact: compact, onTap: () => _go(_Page.settings)),
-        if (!compact) const Padding(padding: EdgeInsets.fromLTRB(20, 10, 20, 18), child: Align(alignment: Alignment.centerLeft, child: Text('DEVELOPER: N TECH', style: TextStyle(color: muted, fontSize: 9, letterSpacing: 1.1)))),
+        if (!compact) Padding(padding: EdgeInsets.fromLTRB(20, 10, 20, 18), child: Align(alignment: Alignment.centerLeft, child: Text('DEVELOPER: N TECH', style: TextStyle(color: muted, fontSize: 9, letterSpacing: 1.1)))),
       ]),
     );
   }
@@ -370,20 +370,20 @@ class _AppShellState extends State<AppShell> {
       decoration: BoxDecoration(color: panel2, border: Border(right: BorderSide(color: line))),
       child: Column(children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(16, 17, 14, 11),
+          padding: EdgeInsets.fromLTRB(16, 17, 14, 11),
           child: Row(children: [
-            const Expanded(child: Text('Your notes', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15))),
-            IconButton.filledTonal(onPressed: () => setState(() => c.createNote(folder: c.folders.contains(c.activeFolder) ? c.activeFolder : 'Personal')), icon: const Icon(Icons.add_rounded), tooltip: 'Create note'),
+            Expanded(child: Text('Your notes', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15))),
+            IconButton.filledTonal(onPressed: () => setState(() => c.createNote(folder: c.folders.contains(c.activeFolder) ? c.activeFolder : 'Personal')), icon: Icon(Icons.add_rounded), tooltip: 'Create note'),
           ]),
         ),
-        Padding(padding: const EdgeInsets.symmetric(horizontal: 14), child: TextField(onChanged: (v) => setState(() => search = v), decoration: const InputDecoration(prefixIcon: Icon(Icons.search_rounded, size: 19), hintText: 'Search notes', isDense: true))),
-        const SizedBox(height: 12),
+        Padding(padding: EdgeInsets.symmetric(horizontal: 14), child: TextField(onChanged: (v) => setState(() => search = v), decoration: InputDecoration(prefixIcon: Icon(Icons.search_rounded, size: 19), hintText: 'Search notes', isDense: true))),
+        SizedBox(height: 12),
         Expanded(child: list.isEmpty
-          ? const _Empty(icon: Icons.note_add_outlined, title: 'Nothing here yet', subtitle: 'Create a note or try another search.')
+          ? _Empty(icon: Icons.note_add_outlined, title: 'Nothing here yet', subtitle: 'Create a note or try another search.')
           : ListView.separated(
-              padding: const EdgeInsets.fromLTRB(12, 2, 12, 14),
+              padding: EdgeInsets.fromLTRB(12, 2, 12, 14),
               itemCount: list.length,
-              separatorBuilder: (_, _) => const SizedBox(height: 8),
+              separatorBuilder: (_, _) => SizedBox(height: 8),
               itemBuilder: (context, index) {
                 final note = list[index];
                 return _NoteTile(
@@ -402,10 +402,10 @@ class _AppShellState extends State<AppShell> {
               },
             ),
         ),
-        Padding(padding: const EdgeInsets.fromLTRB(15, 6, 15, 14), child: Row(children: [
-          const Icon(Icons.cloud_done_outlined, color: mint, size: 14),
-          const SizedBox(width: 7),
-          Expanded(child: Text(c.supabaseEmail != null ? c.cloudSaveStatus : c.driveStatus != 'Not connected' ? c.driveStatus : c.saveStatus, style: const TextStyle(color: muted, fontSize: 10), maxLines: 1, overflow: TextOverflow.ellipsis)),
+        Padding(padding: EdgeInsets.fromLTRB(15, 6, 15, 14), child: Row(children: [
+          Icon(Icons.cloud_done_outlined, color: mint, size: 14),
+          SizedBox(width: 7),
+          Expanded(child: Text(c.supabaseEmail != null ? c.cloudSaveStatus : c.driveStatus != 'Not connected' ? c.driveStatus : c.saveStatus, style: TextStyle(color: muted, fontSize: 10), maxLines: 1, overflow: TextOverflow.ellipsis)),
         ])),
       ]),
     );
@@ -419,10 +419,10 @@ class _AppShellState extends State<AppShell> {
     final content = switch (page) {
       _Page.notes || _Page.favorites || _Page.trash => Row(children: [
         Expanded(child: _notes(desktop: desktop)),
-        if (desktop) Expanded(child: c.selectedNote == null ? const _Empty(icon: Icons.edit_note_rounded, title: 'Choose a note', subtitle: 'Select a note to start writing.') : NoteEditor(controller: c, note: c.selectedNote!, onReminder: () => _addReminder(c.selectedNote))),
+        if (desktop) Expanded(child: c.selectedNote == null ? _Empty(icon: Icons.edit_note_rounded, title: 'Choose a note', subtitle: 'Select a note to start writing.') : NoteEditor(controller: c, note: c.selectedNote!, onReminder: () => _addReminder(c.selectedNote))),
       ]),
       _Page.reminders => ReminderWorkspace(controller: c),
-      _Page.calculator => const CalculatorWorkspace(),
+      _Page.calculator => CalculatorWorkspace(),
       _Page.spreadsheet => SpreadsheetWorkspace(controller: c),
       _Page.settings => SettingsWorkspace(controller: c, onMessage: _message),
     };
@@ -430,8 +430,8 @@ class _AppShellState extends State<AppShell> {
     return Scaffold(
       drawer: width < 760 ? Drawer(backgroundColor: panel, child: _sidebar(compact: false)) : null,
       appBar: width < 760 ? AppBar(
-        backgroundColor: panel, title: const Text('MR. Note'),
-        leading: Builder(builder: (ctx) => IconButton(icon: const Icon(Icons.menu_rounded), onPressed: () => Scaffold.of(ctx).openDrawer())),
+        backgroundColor: panel, title: Text('MR. Note'),
+        leading: Builder(builder: (ctx) => IconButton(icon: Icon(Icons.menu_rounded), onPressed: () => Scaffold.of(ctx).openDrawer())),
         actions: [IconButton(tooltip: c.supabaseEmail == null ? 'Supabase account' : c.supabaseEmail!, onPressed: _showAccountDialog, icon: Icon(c.supabaseEmail == null ? Icons.account_circle_outlined : Icons.account_circle_rounded, color: c.supabaseEmail == null ? muted : mint))],
       ) : null,
       body: SafeArea(child: Row(children: [
@@ -439,17 +439,17 @@ class _AppShellState extends State<AppShell> {
         Expanded(child: Column(children: [
           Container(
             height: 76,
-            padding: const EdgeInsets.symmetric(horizontal: 25),
-            decoration: const BoxDecoration(color: bg, border: Border(bottom: BorderSide(color: line))),
+            padding: EdgeInsets.symmetric(horizontal: 25),
+            decoration: BoxDecoration(color: bg, border: Border(bottom: BorderSide(color: line))),
             child: Row(children: [
               Expanded(child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(_title, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w900, letterSpacing: -.4)),
-                Text(DateFormat('EEEE, d MMMM yyyy').format(now), style: const TextStyle(color: muted, fontSize: 10)),
+                Text(_title, style: TextStyle(fontSize: 19, fontWeight: FontWeight.w900, letterSpacing: -.4)),
+                Text(DateFormat('EEEE, d MMMM yyyy').format(now), style: TextStyle(color: muted, fontSize: 10)),
               ])),
-              Text(DateFormat('hh:mm:ss a').format(now), style: const TextStyle(color: accent, fontSize: 13)),
-              const SizedBox(width: 12),
+              Text(DateFormat('hh:mm:ss a').format(now), style: TextStyle(color: accent, fontSize: 13)),
+              SizedBox(width: 12),
               IconButton(tooltip: c.supabaseEmail == null ? 'Firebase account' : c.supabaseEmail!, onPressed: _showAccountDialog, icon: Icon(c.supabaseEmail == null ? Icons.account_circle_outlined : Icons.account_circle_rounded, color: c.supabaseEmail == null ? muted : mint)),
-              IconButton(tooltip: 'Settings', onPressed: () => _go(_Page.settings), icon: const Icon(Icons.settings_outlined, color: muted)),
+              IconButton(tooltip: 'Settings', onPressed: () => _go(_Page.settings), icon: Icon(Icons.settings_outlined, color: muted)),
             ]),
           ),
           Expanded(child: content),
@@ -460,12 +460,12 @@ class _AppShellState extends State<AppShell> {
 }
 
 class _Stats extends StatelessWidget {
-  const _Stats({required this.notes, required this.pins, required this.reminders});
+  _Stats({required this.notes, required this.pins, required this.reminders});
   final int notes, pins, reminders;
   @override
   Widget build(BuildContext context) => Container(
-    margin: const EdgeInsets.symmetric(horizontal: 14),
-    padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
+    margin: EdgeInsets.symmetric(horizontal: 14),
+    padding: EdgeInsets.symmetric(vertical: 12, horizontal: 8),
     decoration: BoxDecoration(color: panel2, borderRadius: BorderRadius.circular(13)),
     child: Row(mainAxisAlignment: MainAxisAlignment.spaceAround, children: [
       _Stat(value: notes, label: 'NOTES'), _Stat(value: pins, label: 'PINNED'), _Stat(value: reminders, label: 'ALERTS'),
@@ -474,18 +474,18 @@ class _Stats extends StatelessWidget {
 }
 
 class _Stat extends StatelessWidget {
-  const _Stat({required this.value, required this.label});
+  _Stat({required this.value, required this.label});
   final int value;
   final String label;
   @override
   Widget build(BuildContext context) => Column(children: [
-    Text('$value', style: const TextStyle(color: accent, fontWeight: FontWeight.w900, fontSize: 15)),
-    Text(label, style: const TextStyle(color: muted, fontSize: 8, letterSpacing: .7)),
+    Text('$value', style: TextStyle(color: accent, fontWeight: FontWeight.w900, fontSize: 15)),
+    Text(label, style: TextStyle(color: muted, fontSize: 8, letterSpacing: .7)),
   ]);
 }
 
 class _Nav extends StatelessWidget {
-  const _Nav({required this.icon, required this.label, required this.active, required this.compact, required this.onTap, this.small = false});
+  _Nav({required this.icon, required this.label, required this.active, required this.compact, required this.onTap, this.small = false});
   final IconData icon;
   final String label;
   final bool active, compact, small;
@@ -501,13 +501,13 @@ class _Nav extends StatelessWidget {
         child: InkWell(
           onTap: onTap, borderRadius: BorderRadius.circular(11),
           child: SizedBox(height: small ? 39 : 43, child: Row(children: [
-            const SizedBox(width: 13),
+            SizedBox(width: 13),
             Icon(icon, size: 18, color: active ? accent : muted),
             if (!compact) ...[
-              const SizedBox(width: 12),
+              SizedBox(width: 12),
               Expanded(child: Text(label, style: TextStyle(color: active ? fg : muted, fontWeight: active ? FontWeight.w700 : FontWeight.w500, fontSize: 12))),
               if (active) Container(width: 4, height: 20, decoration: BoxDecoration(color: accent, borderRadius: BorderRadius.circular(4))),
-              const SizedBox(width: 9),
+              SizedBox(width: 9),
             ],
           ])),
         ),
@@ -517,7 +517,7 @@ class _Nav extends StatelessWidget {
 }
 
 class _Panel extends StatelessWidget {
-  const _Panel({required this.child, this.padding = const EdgeInsets.all(18)});
+  _Panel({required this.child, this.padding = EdgeInsets.all(18)});
   final Widget child;
   final EdgeInsets padding;
   @override
@@ -529,7 +529,7 @@ class _Panel extends StatelessWidget {
 }
 
 class _NoteTile extends StatelessWidget {
-  const _NoteTile({required this.note, required this.selected, required this.onTap, this.trash = false, this.onRestore, this.onDelete});
+  _NoteTile({required this.note, required this.selected, required this.onTap, this.trash = false, this.onRestore, this.onDelete});
   final Note note;
   final bool selected, trash;
   final VoidCallback onTap;
@@ -541,8 +541,8 @@ class _NoteTile extends StatelessWidget {
       onTap: onTap,
       borderRadius: BorderRadius.circular(13),
       child: AnimatedContainer(
-        duration: const Duration(milliseconds: 150),
-        padding: const EdgeInsets.all(13),
+        duration: Duration(milliseconds: 150),
+        padding: EdgeInsets.all(13),
         decoration: BoxDecoration(
           color: selected ? accent.withValues(alpha: .12) : panel2.withValues(alpha: .55),
           borderRadius: BorderRadius.circular(13),
@@ -550,16 +550,16 @@ class _NoteTile extends StatelessWidget {
         ),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
-            Expanded(child: Text(note.title.isEmpty ? 'Untitled note' : note.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800))),
+            Expanded(child: Text(note.title.isEmpty ? 'Untitled note' : note.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800))),
             if (trash) ...[
-              IconButton(visualDensity: VisualDensity.compact, tooltip: 'Restore', onPressed: onRestore, icon: const Icon(Icons.restore_rounded, size: 15, color: mint)),
-              IconButton(visualDensity: VisualDensity.compact, tooltip: 'Delete permanently', onPressed: onDelete, icon: const Icon(Icons.delete_forever_outlined, size: 15, color: Color(0xFFFF8D9C))),
-            ] else if (note.pinned) const Icon(Icons.star_rounded, size: 14, color: Color(0xFFF1C879)),
+              IconButton(visualDensity: VisualDensity.compact, tooltip: 'Restore', onPressed: onRestore, icon: Icon(Icons.restore_rounded, size: 15, color: mint)),
+              IconButton(visualDensity: VisualDensity.compact, tooltip: 'Delete permanently', onPressed: onDelete, icon: Icon(Icons.delete_forever_outlined, size: 15, color: Color(0xFFFF8D9C))),
+            ] else if (note.pinned) Icon(Icons.star_rounded, size: 14, color: Color(0xFFF1C879)),
           ]),
-          const SizedBox(height: 5),
-          Text(preview.isEmpty ? 'No additional text' : preview, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 10, height: 1.5, color: muted)),
-          const SizedBox(height: 9),
-          Row(children: [ _Pill(note.folder), const Spacer(), Text(DateFormat('MMM d').format(note.updatedAt), style: const TextStyle(fontSize: 9, color: muted)) ]),
+          SizedBox(height: 5),
+          Text(preview.isEmpty ? 'No additional text' : preview, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 10, height: 1.5, color: muted)),
+          SizedBox(height: 9),
+          Row(children: [ _Pill(note.folder), Spacer(), Text(DateFormat('MMM d').format(note.updatedAt), style: TextStyle(fontSize: 9, color: muted)) ]),
         ]),
       ),
     );
@@ -567,7 +567,7 @@ class _NoteTile extends StatelessWidget {
 }
 
 class NoteEditor extends StatefulWidget {
-  const NoteEditor({super.key, required this.controller, required this.note, required this.onReminder});
+  NoteEditor({super.key, required this.controller, required this.note, required this.onReminder});
   final AppController controller;
   final Note note;
   final VoidCallback onReminder;
@@ -612,36 +612,36 @@ class _NoteEditorState extends State<NoteEditor> {
   Widget build(BuildContext context) {
     final words = body.text.trim().isEmpty ? 0 : body.text.trim().split(RegExp(r'\s+')).length;
     return Padding(
-      padding: const EdgeInsets.all(22),
+      padding: EdgeInsets.all(22),
       child: _Panel(
-        padding: const EdgeInsets.fromLTRB(22, 16, 22, 12),
+        padding: EdgeInsets.fromLTRB(22, 16, 22, 12),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
             _Pill(widget.note.folder),
-            const SizedBox(width: 8),
-            Expanded(child: Text('Edited ${DateFormat('MMM d • h:mm a').format(widget.note.updatedAt)}', style: const TextStyle(fontSize: 10, color: muted))),
-            IconButton(tooltip: 'Add reminder', onPressed: widget.onReminder, icon: const Icon(Icons.alarm_add_rounded, color: mint)),
-            IconButton(tooltip: 'Pin note', onPressed: () => widget.controller.togglePin(widget.note.id), icon: Icon(widget.note.pinned ? Icons.star_rounded : Icons.star_border_rounded, color: widget.note.pinned ? const Color(0xFFF1C879) : muted)),
-            IconButton(tooltip: 'Move to trash', onPressed: () => widget.controller.trashNote(widget.note.id), icon: const Icon(Icons.delete_outline_rounded, color: muted)),
+            SizedBox(width: 8),
+            Expanded(child: Text('Edited ${DateFormat('MMM d • h:mm a').format(widget.note.updatedAt)}', style: TextStyle(fontSize: 10, color: muted))),
+            IconButton(tooltip: 'Add reminder', onPressed: widget.onReminder, icon: Icon(Icons.alarm_add_rounded, color: mint)),
+            IconButton(tooltip: 'Pin note', onPressed: () => widget.controller.togglePin(widget.note.id), icon: Icon(widget.note.pinned ? Icons.star_rounded : Icons.star_border_rounded, color: widget.note.pinned ? Color(0xFFF1C879) : muted)),
+            IconButton(tooltip: 'Move to trash', onPressed: () => widget.controller.trashNote(widget.note.id), icon: Icon(Icons.delete_outline_rounded, color: muted)),
           ]),
-          const SizedBox(height: 10),
-          TextField(controller: title, onChanged: (_) => _save(), maxLines: 1, style: const TextStyle(fontSize: 25, fontWeight: FontWeight.w900, letterSpacing: -.7), decoration: const InputDecoration(hintText: 'Note title', filled: false, border: InputBorder.none, enabledBorder: InputBorder.none, focusedBorder: InputBorder.none, contentPadding: EdgeInsets.zero)),
+          SizedBox(height: 10),
+          TextField(controller: title, onChanged: (_) => _save(), maxLines: 1, style: TextStyle(fontSize: 25, fontWeight: FontWeight.w900, letterSpacing: -.7), decoration: InputDecoration(hintText: 'Note title', filled: false, border: InputBorder.none, enabledBorder: InputBorder.none, focusedBorder: InputBorder.none, contentPadding: EdgeInsets.zero)),
           Row(children: [
             DropdownButton<String>(
               value: widget.controller.folders.contains(widget.note.folder) ? widget.note.folder : widget.controller.folders.first,
-              underline: const SizedBox.shrink(),
+              underline: SizedBox.shrink(),
               items: widget.controller.folders.map((f) => DropdownMenuItem(value: f, child: Text(f))).toList(),
               onChanged: (v) { if (v != null) _save(folder: v); },
             ),
-            const SizedBox(width: 12),
-            Expanded(child: TextField(controller: tags, onSubmitted: (_) => _save(), onChanged: (_) => _save(), style: const TextStyle(fontSize: 11), decoration: const InputDecoration(hintText: 'Tags, separated by commas', filled: false, border: InputBorder.none, enabledBorder: InputBorder.none, focusedBorder: InputBorder.none, contentPadding: EdgeInsets.zero))),
+            SizedBox(width: 12),
+            Expanded(child: TextField(controller: tags, onSubmitted: (_) => _save(), onChanged: (_) => _save(), style: TextStyle(fontSize: 11), decoration: InputDecoration(hintText: 'Tags, separated by commas', filled: false, border: InputBorder.none, enabledBorder: InputBorder.none, focusedBorder: InputBorder.none, contentPadding: EdgeInsets.zero))),
           ]),
-          const Divider(color: line, height: 20),
+          Divider(color: line, height: 20),
           Row(children: [
-            const Text('NOTE CONTENT', style: TextStyle(color: muted, fontSize: 9, fontWeight: FontWeight.w800, letterSpacing: 1.1)),
-            const Spacer(), Text('$words words  ·  ${body.text.length} characters', style: const TextStyle(color: muted, fontSize: 10)),
+            Text('NOTE CONTENT', style: TextStyle(color: muted, fontSize: 9, fontWeight: FontWeight.w800, letterSpacing: 1.1)),
+            Spacer(), Text('$words words  ·  ${body.text.length} characters', style: TextStyle(color: muted, fontSize: 10)),
           ]),
-          const SizedBox(height: 8),
+          SizedBox(height: 8),
           Expanded(child: TextField(
             controller: body,
             onChanged: (_) { setState(() {}); _save(); },
@@ -649,15 +649,15 @@ class _NoteEditorState extends State<NoteEditor> {
             keyboardType: TextInputType.multiline,
             textAlignVertical: TextAlignVertical.top,
             style: TextStyle(fontSize: 14, height: 1.8, color: fg),
-            decoration: const InputDecoration(hintText: 'Start writing...\n\nA thought, a plan, a meeting note — keep it here.', filled: false, border: InputBorder.none, enabledBorder: InputBorder.none, focusedBorder: InputBorder.none, contentPadding: EdgeInsets.zero),
+            decoration: InputDecoration(hintText: 'Start writing...\n\nA thought, a plan, a meeting note — keep it here.', filled: false, border: InputBorder.none, enabledBorder: InputBorder.none, focusedBorder: InputBorder.none, contentPadding: EdgeInsets.zero),
           )),
-          const Divider(color: line, height: 17),
+          Divider(color: line, height: 17),
           Row(children: [
-            Icon(widget.controller.saveStatus.contains('failed') ? Icons.warning_amber_rounded : Icons.check_circle_outline_rounded, color: widget.controller.saveStatus.contains('failed') ? const Color(0xFFE0A16D) : mint, size: 15),
-            const SizedBox(width: 7),
-            Expanded(child: Text(widget.controller.saveStatus, style: const TextStyle(color: muted, fontSize: 10), maxLines: 1, overflow: TextOverflow.ellipsis)),
-            const SizedBox(width: 8),
-            Text(widget.controller.supabaseEmail == null ? 'Device autosave' : widget.controller.cloudSaveStatus, style: const TextStyle(color: muted, fontSize: 9), maxLines: 1, overflow: TextOverflow.ellipsis),
+            Icon(widget.controller.saveStatus.contains('failed') ? Icons.warning_amber_rounded : Icons.check_circle_outline_rounded, color: widget.controller.saveStatus.contains('failed') ? Color(0xFFE0A16D) : mint, size: 15),
+            SizedBox(width: 7),
+            Expanded(child: Text(widget.controller.saveStatus, style: TextStyle(color: muted, fontSize: 10), maxLines: 1, overflow: TextOverflow.ellipsis)),
+            SizedBox(width: 8),
+            Text(widget.controller.supabaseEmail == null ? 'Device autosave' : widget.controller.cloudSaveStatus, style: TextStyle(color: muted, fontSize: 9), maxLines: 1, overflow: TextOverflow.ellipsis),
           ]),
         ]),
       ),
@@ -666,47 +666,47 @@ class _NoteEditorState extends State<NoteEditor> {
 }
 
 class NoteDetailPage extends StatelessWidget {
-  const NoteDetailPage({super.key, required this.controller, required this.note, required this.onReminder});
+  NoteDetailPage({super.key, required this.controller, required this.note, required this.onReminder});
   final AppController controller;
   final Note note;
   final VoidCallback onReminder;
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Edit note'), backgroundColor: panel),
+    appBar: AppBar(title: Text('Edit note'), backgroundColor: panel),
     body: NoteEditor(controller: controller, note: note, onReminder: onReminder),
   );
 }
 
 class ReminderWorkspace extends StatelessWidget {
-  const ReminderWorkspace({super.key, required this.controller});
+  ReminderWorkspace({super.key, required this.controller});
   final AppController controller;
   @override
   Widget build(BuildContext context) {
     final reminders = [...controller.reminders]..sort((a, b) => a.dueAt.compareTo(b.dueAt));
     return Padding(
-      padding: const EdgeInsets.all(24),
+      padding: EdgeInsets.all(24),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        const _Intro(eyebrow: 'STAY ON TRACK', title: 'A little nudge at the right time.', subtitle: 'Reminders stay attached to the notes they came from.'),
-        const SizedBox(height: 18),
+        _Intro(eyebrow: 'STAY ON TRACK', title: 'A little nudge at the right time.', subtitle: 'Reminders stay attached to the notes they came from.'),
+        SizedBox(height: 18),
         Expanded(child: reminders.isEmpty
-          ? const _Empty(icon: Icons.notifications_none_rounded, title: 'No reminders yet', subtitle: 'Open a note and tap the alarm icon to add one.')
+          ? _Empty(icon: Icons.notifications_none_rounded, title: 'No reminders yet', subtitle: 'Open a note and tap the alarm icon to add one.')
           : ListView.separated(
               itemCount: reminders.length,
-              separatorBuilder: (_, _) => const SizedBox(height: 9),
+              separatorBuilder: (_, _) => SizedBox(height: 9),
               itemBuilder: (context, index) {
                 final r = reminders[index];
                 final found = controller.notes.where((n) => n.id == r.noteId);
                 final note = found.isEmpty ? null : found.first;
                 return _Panel(child: Row(children: [
-                  Container(width: 42, height: 42, decoration: BoxDecoration(color: mint.withValues(alpha: .12), borderRadius: BorderRadius.circular(13)), child: const Icon(Icons.alarm_rounded, color: mint)),
-                  const SizedBox(width: 12),
+                  Container(width: 42, height: 42, decoration: BoxDecoration(color: mint.withValues(alpha: .12), borderRadius: BorderRadius.circular(13)), child: Icon(Icons.alarm_rounded, color: mint)),
+                  SizedBox(width: 12),
                   Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(r.title, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13)),
-                    Text('${DateFormat('EEE, d MMM • h:mm a').format(r.dueAt)}  •  ${r.repeat}', style: const TextStyle(color: muted, fontSize: 10)),
-                    Text(note?.title ?? 'Note unavailable', style: const TextStyle(color: accent, fontSize: 10)),
+                    Text(r.title, style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13)),
+                    Text('${DateFormat('EEE, d MMM • h:mm a').format(r.dueAt)}  •  ${r.repeat}', style: TextStyle(color: muted, fontSize: 10)),
+                    Text(note?.title ?? 'Note unavailable', style: TextStyle(color: accent, fontSize: 10)),
                   ])),
                   Switch(value: r.enabled, onChanged: (_) => controller.toggleReminder(r), activeThumbColor: mint),
-                  IconButton(onPressed: () => controller.deleteReminder(r), icon: const Icon(Icons.close_rounded, color: muted, size: 18)),
+                  IconButton(onPressed: () => controller.deleteReminder(r), icon: Icon(Icons.close_rounded, color: muted, size: 18)),
                 ]));
               },
             )),
@@ -716,7 +716,7 @@ class ReminderWorkspace extends StatelessWidget {
 }
 
 class CalculatorWorkspace extends StatefulWidget {
-  const CalculatorWorkspace({super.key});
+  CalculatorWorkspace({super.key});
   @override
   State<CalculatorWorkspace> createState() => _CalculatorWorkspaceState();
 }
@@ -764,36 +764,36 @@ class _CalculatorWorkspaceState extends State<CalculatorWorkspace> {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.all(24),
+      padding: EdgeInsets.all(24),
       child: Row(
         children: [
           Expanded(
             flex: 3,
             child: _Panel(
-              padding: const EdgeInsets.all(23),
+              padding: EdgeInsets.all(23),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const _Intro(
+                  _Intro(
                     eyebrow: 'QUICK TOOLS',
                     title: 'Calculator',
                     subtitle: 'A safe arithmetic calculator for everyday work.',
                   ),
-                  const SizedBox(height: 18),
+                  SizedBox(height: 18),
                   TextField(
                     controller: expression,
                     onSubmitted: (_) => _calculate(),
-                    decoration: const InputDecoration(
+                    decoration: InputDecoration(
                       prefixIcon: Icon(Icons.functions_rounded),
                       hintText: 'Example: (24 + 18) / 3',
                     ),
                   ),
-                  const SizedBox(height: 10),
+                  SizedBox(height: 10),
                   Align(
                     alignment: Alignment.centerRight,
                     child: Text(
                       result,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 36,
                         fontWeight: FontWeight.w900,
                         color: accent,
@@ -801,8 +801,8 @@ class _CalculatorWorkspaceState extends State<CalculatorWorkspace> {
                     ),
                   ),
                   if (error != null)
-                    Text(error!, style: const TextStyle(color: Color(0xFFFF8D9C))),
-                  const SizedBox(height: 16),
+                    Text(error!, style: TextStyle(color: Color(0xFFFF8D9C))),
+                  SizedBox(height: 16),
                   Wrap(
                     spacing: 8,
                     runSpacing: 8,
@@ -815,12 +815,12 @@ class _CalculatorWorkspaceState extends State<CalculatorWorkspace> {
                         height: 48,
                         child: FilledButton.tonal(
                           onPressed: () => _insert(key),
-                          child: Text(key, style: const TextStyle(fontSize: 16)),
+                          child: Text(key, style: TextStyle(fontSize: 16)),
                         ),
                       );
                     }).toList(),
                   ),
-                  const Spacer(),
+                  Spacer(),
                   Row(
                     children: [
                       OutlinedButton.icon(
@@ -831,14 +831,14 @@ class _CalculatorWorkspaceState extends State<CalculatorWorkspace> {
                             error = null;
                           });
                         },
-                        icon: const Icon(Icons.backspace_outlined),
-                        label: const Text('Clear'),
+                        icon: Icon(Icons.backspace_outlined),
+                        label: Text('Clear'),
                       ),
-                      const Spacer(),
+                      Spacer(),
                       FilledButton.icon(
                         onPressed: _calculate,
-                        icon: const Icon(Icons.calculate_rounded),
-                        label: const Text('Calculate'),
+                        icon: Icon(Icons.calculate_rounded),
+                        label: Text('Calculate'),
                       ),
                     ],
                   ),
@@ -846,36 +846,36 @@ class _CalculatorWorkspaceState extends State<CalculatorWorkspace> {
               ),
             ),
           ),
-          const SizedBox(width: 18),
+          SizedBox(width: 18),
           Expanded(
             flex: 2,
             child: _Panel(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
+                  Text(
                     'Recent calculations',
                     style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15),
                   ),
-                  const SizedBox(height: 12),
+                  SizedBox(height: 12),
                   Expanded(
                     child: history.isEmpty
-                        ? const _Empty(
+                        ? _Empty(
                             icon: Icons.history_rounded,
                             title: 'No history yet',
                             subtitle: 'Recent results will appear here.',
                           )
                         : ListView.separated(
                             itemCount: history.length,
-                            separatorBuilder: (_, _) => const Divider(color: line),
+                            separatorBuilder: (_, _) => Divider(color: line),
                             itemBuilder: (context, index) => ListTile(
                               dense: true,
                               title: Text(
                                 history[index],
-                                style: const TextStyle(fontSize: 12),
+                                style: TextStyle(fontSize: 12),
                               ),
                               trailing: IconButton(
-                                icon: const Icon(Icons.copy_rounded, size: 16),
+                                icon: Icon(Icons.copy_rounded, size: 16),
                                 onPressed: () => Clipboard.setData(
                                   ClipboardData(
                                     text: history[index].split(' = ').last,
@@ -896,7 +896,7 @@ class _CalculatorWorkspaceState extends State<CalculatorWorkspace> {
 }
 
 class SettingsWorkspace extends StatefulWidget {
-  const SettingsWorkspace({super.key, required this.controller, required this.onMessage});
+  SettingsWorkspace({super.key, required this.controller, required this.onMessage});
   final AppController controller;
   final ValueChanged<String> onMessage;
   @override
@@ -952,11 +952,11 @@ class _SettingsWorkspaceState extends State<SettingsWorkspace> {
   Future<void> _restore() async {
     final input = TextEditingController();
     final ok = await showDialog<bool>(context: context, builder: (ctx) => AlertDialog(
-      title: const Text('Restore JSON backup'),
-      content: SizedBox(width: 480, child: TextField(controller: input, minLines: 6, maxLines: 10, decoration: const InputDecoration(hintText: 'Paste your MR. Note backup JSON here...'))),
+      title: Text('Restore JSON backup'),
+      content: SizedBox(width: 480, child: TextField(controller: input, minLines: 6, maxLines: 10, decoration: InputDecoration(hintText: 'Paste your MR. Note backup JSON here...'))),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
-        FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Restore')),
+        TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text('Cancel')),
+        FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text('Restore')),
       ],
     ));
     if (ok == true) {
@@ -967,109 +967,109 @@ class _SettingsWorkspaceState extends State<SettingsWorkspace> {
   }
 
   @override
-  Widget build(BuildContext context) => ListView(padding: const EdgeInsets.all(24), children: [
-    const _Intro(eyebrow: 'PREFERENCES', title: 'Your space, your rules.', subtitle: 'Privacy-first settings and optional cloud sync.'),
-    const SizedBox(height: 18),
+  Widget build(BuildContext context) => ListView(padding: EdgeInsets.all(24), children: [
+    _Intro(eyebrow: 'PREFERENCES', title: 'Your space, your rules.', subtitle: 'Privacy-first settings and optional cloud sync.'),
+    SizedBox(height: 18),
     _Panel(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      const Row(children: [Icon(Icons.palette_outlined, color: accent), SizedBox(width: 10), Text('Appearance', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15))]),
-      const SizedBox(height: 8),
-      const Text('Sage Night · an eye-comfort workspace with softened contrast and calm green tones.', style: TextStyle(color: muted, fontSize: 12, height: 1.5)),
-      const SizedBox(height: 14),
+      Row(children: [Icon(Icons.palette_outlined, color: accent), SizedBox(width: 10), Text('Appearance', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15))]),
+      SizedBox(height: 8),
+      Text('Sage Night · an eye-comfort workspace with softened contrast and calm green tones.', style: TextStyle(color: muted, fontSize: 12, height: 1.5)),
+      SizedBox(height: 14),
       Row(children: [
-        for (final color in const [Color(0xFF0C120F), Color(0xFF141E18), Color(0xFF1B2921), Color(0xFFC0D2B5), Color(0xFF91C3A7)])
-          Container(width: 34, height: 34, margin: const EdgeInsets.only(right: 9), decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(11), border: Border.all(color: line))),
-        const Spacer(),
-        const _Pill('ACTIVE THEME'),
+        for (final color in [Color(0xFF0C120F), Color(0xFF141E18), Color(0xFF1B2921), Color(0xFFC0D2B5), Color(0xFF91C3A7)])
+          Container(width: 34, height: 34, margin: EdgeInsets.only(right: 9), decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(11), border: Border.all(color: line))),
+        Spacer(),
+        _Pill('ACTIVE THEME'),
       ]),
     ])),
-    const SizedBox(height: 12),
+    SizedBox(height: 12),
     _Panel(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      const Row(children: [Icon(Icons.cloud_done_outlined, color: mint), SizedBox(width: 10), Text('Supabase account & cloud sync', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15))]),
-      const SizedBox(height: 8),
-      Text(widget.controller.supabaseEmail == null ? widget.controller.supabaseStatus : 'Signed in as ${widget.controller.supabaseEmail}', style: const TextStyle(color: muted, fontSize: 11)),
-      const SizedBox(height: 5),
-      Text(widget.controller.cloudSaveStatus, style: const TextStyle(color: mint, fontSize: 10)),
-      const SizedBox(height: 13),
-      TextField(controller: clientId, readOnly: true, decoration: const InputDecoration(labelText: 'Google OAuth Web Client ID')),
-      const SizedBox(height: 9),
-      TextField(controller: clientSecret, obscureText: true, decoration: const InputDecoration(labelText: 'Google OAuth Client Secret')),
-      const SizedBox(height: 13),
+      Row(children: [Icon(Icons.cloud_done_outlined, color: mint), SizedBox(width: 10), Text('Supabase account & cloud sync', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15))]),
+      SizedBox(height: 8),
+      Text(widget.controller.supabaseEmail == null ? widget.controller.supabaseStatus : 'Signed in as ${widget.controller.supabaseEmail}', style: TextStyle(color: muted, fontSize: 11)),
+      SizedBox(height: 5),
+      Text(widget.controller.cloudSaveStatus, style: TextStyle(color: mint, fontSize: 10)),
+      SizedBox(height: 13),
+      TextField(controller: clientId, readOnly: true, decoration: InputDecoration(labelText: 'Google OAuth Web Client ID')),
+      SizedBox(height: 9),
+      TextField(controller: clientSecret, obscureText: true, decoration: InputDecoration(labelText: 'Google OAuth Client Secret')),
+      SizedBox(height: 13),
       Wrap(spacing: 8, runSpacing: 8, children: [
-        FilledButton.icon(onPressed: supabaseBusy ? null : _connectSupabase, icon: supabaseBusy ? const SizedBox(width: 15, height: 15, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.login_rounded), label: Text(supabaseBusy ? 'Connecting…' : 'Continue with Google')),
+        FilledButton.icon(onPressed: supabaseBusy ? null : _connectSupabase, icon: supabaseBusy ? SizedBox(width: 15, height: 15, child: CircularProgressIndicator(strokeWidth: 2)) : Icon(Icons.login_rounded), label: Text(supabaseBusy ? 'Connecting…' : 'Continue with Google')),
         if (widget.controller.supabaseEmail != null)
-          OutlinedButton.icon(onPressed: () async { await widget.controller.disconnectSupabase(); widget.onMessage('Supabase account disconnected. Local notes remain on this device.'); }, icon: const Icon(Icons.logout_rounded), label: const Text('Sign out')),
+          OutlinedButton.icon(onPressed: () async { await widget.controller.disconnectSupabase(); widget.onMessage('Supabase account disconnected. Local notes remain on this device.'); }, icon: Icon(Icons.logout_rounded), label: Text('Sign out')),
       ]),
-      const SizedBox(height: 10),
-      const Text('Google provider must be enabled in Supabase Authentication and configured with this Google OAuth Web Client ID and secret. Local autosave remains active offline; signed-in notes sync securely across devices.', style: TextStyle(color: muted, fontSize: 10, height: 1.5)),
+      SizedBox(height: 10),
+      Text('Google provider must be enabled in Supabase Authentication and configured with this Google OAuth Web Client ID and secret. Local autosave remains active offline; signed-in notes sync securely across devices.', style: TextStyle(color: muted, fontSize: 10, height: 1.5)),
     ])),
-    const SizedBox(height: 12),
+    SizedBox(height: 12),
     _Panel(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      const Row(children: [Icon(Icons.cloud_sync_outlined, color: mint), SizedBox(width: 10), Text('Google Drive backup', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15))]),
-      const SizedBox(height: 8),
-      Text(widget.controller.driveStatus, style: const TextStyle(color: muted, fontSize: 11)),
-      const SizedBox(height: 12),
-      const Text('Uses the Google OAuth credentials configured above.', style: TextStyle(color: muted, fontSize: 11)),
-      const SizedBox(height: 13),
+      Row(children: [Icon(Icons.cloud_sync_outlined, color: mint), SizedBox(width: 10), Text('Google Drive backup', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15))]),
+      SizedBox(height: 8),
+      Text(widget.controller.driveStatus, style: TextStyle(color: muted, fontSize: 11)),
+      SizedBox(height: 12),
+      Text('Uses the Google OAuth credentials configured above.', style: TextStyle(color: muted, fontSize: 11)),
+      SizedBox(height: 13),
       Wrap(spacing: 8, runSpacing: 8, children: [
-        FilledButton.icon(onPressed: busy ? null : _connect, icon: busy ? const SizedBox(width: 15, height: 15, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.login_rounded), label: Text(busy ? 'Connecting...' : 'Continue with Google')),
+        FilledButton.icon(onPressed: busy ? null : _connect, icon: busy ? SizedBox(width: 15, height: 15, child: CircularProgressIndicator(strokeWidth: 2)) : Icon(Icons.login_rounded), label: Text(busy ? 'Connecting...' : 'Continue with Google')),
         if (widget.controller.driveEmail != null)
-          OutlinedButton.icon(onPressed: () async { await widget.controller.disconnectDrive(); widget.onMessage('Google Drive disconnected.'); }, icon: const Icon(Icons.link_off_rounded), label: const Text('Disconnect')),
+          OutlinedButton.icon(onPressed: () async { await widget.controller.disconnectDrive(); widget.onMessage('Google Drive disconnected.'); }, icon: Icon(Icons.link_off_rounded), label: Text('Disconnect')),
       ]),
-      const SizedBox(height: 10),
-      const Text('Only the drive.file scope is requested. Configure your OAuth client in Google Cloud Console.', style: TextStyle(color: muted, fontSize: 10, height: 1.5)),
+      SizedBox(height: 10),
+      Text('Only the drive.file scope is requested. Configure your OAuth client in Google Cloud Console.', style: TextStyle(color: muted, fontSize: 10, height: 1.5)),
     ])),
-    const SizedBox(height: 12),
+    SizedBox(height: 12),
     _Panel(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      const Row(children: [Icon(Icons.backup_outlined, color: accent), SizedBox(width: 10), Text('Backup & restore', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15))]),
-      const SizedBox(height: 12),
+      Row(children: [Icon(Icons.backup_outlined, color: accent), SizedBox(width: 10), Text('Backup & restore', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15))]),
+      SizedBox(height: 12),
       Wrap(spacing: 8, runSpacing: 8, children: [
-        OutlinedButton.icon(onPressed: () async { await Clipboard.setData(ClipboardData(text: await widget.controller.exportBackup())); widget.onMessage('Backup JSON copied to clipboard.'); }, icon: const Icon(Icons.copy_rounded), label: const Text('Copy JSON backup')),
-        OutlinedButton.icon(onPressed: _restore, icon: const Icon(Icons.restore_rounded), label: const Text('Restore from JSON')),
-        OutlinedButton.icon(onPressed: () => NotificationService.instance.showTestNotification().then((_) => widget.onMessage('Test notification requested.')).catchError((e) => widget.onMessage('Notification error: $e')), icon: const Icon(Icons.notifications_active_outlined), label: const Text('Test reminder')),
+        OutlinedButton.icon(onPressed: () async { await Clipboard.setData(ClipboardData(text: await widget.controller.exportBackup())); widget.onMessage('Backup JSON copied to clipboard.'); }, icon: Icon(Icons.copy_rounded), label: Text('Copy JSON backup')),
+        OutlinedButton.icon(onPressed: _restore, icon: Icon(Icons.restore_rounded), label: Text('Restore from JSON')),
+        OutlinedButton.icon(onPressed: () => NotificationService.instance.showTestNotification().then((_) => widget.onMessage('Test notification requested.')).catchError((e) => widget.onMessage('Notification error: $e')), icon: Icon(Icons.notifications_active_outlined), label: Text('Test reminder')),
       ]),
     ])),
-    const SizedBox(height: 16),
-    const Center(child: Text('Developer: N Tech', style: TextStyle(color: muted, fontSize: 10, letterSpacing: 1.1))),
+    SizedBox(height: 16),
+    Center(child: Text('Developer: N Tech', style: TextStyle(color: muted, fontSize: 10, letterSpacing: 1.1))),
   ]);
 }
 
 class _Intro extends StatelessWidget {
-  const _Intro({required this.eyebrow, required this.title, required this.subtitle});
+  _Intro({required this.eyebrow, required this.title, required this.subtitle});
   final String eyebrow, title, subtitle;
   @override
   Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-    Text(eyebrow, style: const TextStyle(color: mint, fontSize: 9, letterSpacing: 1.6, fontWeight: FontWeight.w900)),
-    const SizedBox(height: 6),
-    Text(title, style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w900, letterSpacing: -.5)),
-    const SizedBox(height: 4),
-    Text(subtitle, style: const TextStyle(color: muted, fontSize: 11)),
+    Text(eyebrow, style: TextStyle(color: mint, fontSize: 9, letterSpacing: 1.6, fontWeight: FontWeight.w900)),
+    SizedBox(height: 6),
+    Text(title, style: TextStyle(fontSize: 21, fontWeight: FontWeight.w900, letterSpacing: -.5)),
+    SizedBox(height: 4),
+    Text(subtitle, style: TextStyle(color: muted, fontSize: 11)),
   ]);
 }
 
 class _Pill extends StatelessWidget {
-  const _Pill(this.text);
+  _Pill(this.text);
   final String text;
   @override
   Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+    padding: EdgeInsets.symmetric(horizontal: 9, vertical: 5),
     decoration: BoxDecoration(color: accent.withValues(alpha: .12), borderRadius: BorderRadius.circular(30)),
-    child: Text(text, style: const TextStyle(color: accent, fontSize: 9, fontWeight: FontWeight.w800)),
+    child: Text(text, style: TextStyle(color: accent, fontSize: 9, fontWeight: FontWeight.w800)),
   );
 }
 
 class _Empty extends StatelessWidget {
-  const _Empty({required this.icon, required this.title, required this.subtitle});
+  _Empty({required this.icon, required this.title, required this.subtitle});
   final IconData icon;
   final String title, subtitle;
   @override
   Widget build(BuildContext context) => Center(child: Padding(
-    padding: const EdgeInsets.all(24),
+    padding: EdgeInsets.all(24),
     child: Column(mainAxisSize: MainAxisSize.min, children: [
       Container(width: 58, height: 58, decoration: BoxDecoration(color: panel2, borderRadius: BorderRadius.circular(18)), child: Icon(icon, color: accent, size: 28)),
-      const SizedBox(height: 13),
-      Text(title, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14)),
-      const SizedBox(height: 5),
-      Text(subtitle, textAlign: TextAlign.center, style: const TextStyle(color: muted, fontSize: 11)),
+      SizedBox(height: 13),
+      Text(title, style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14)),
+      SizedBox(height: 5),
+      Text(subtitle, textAlign: TextAlign.center, style: TextStyle(color: muted, fontSize: 11)),
     ]),
   ));
 }
