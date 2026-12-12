@@ -1,36 +1,52 @@
-import 'package:google_sign_in_all_platforms/google_sign_in_all_platforms.dart';
+import 'dart:async';
+
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 class SupabaseWorkspaceService {
   SupabaseWorkspaceService();
 
+  static const redirectUri = 'mrnote://login-callback/';
+
   final SupabaseClient _client = Supabase.instance.client;
-  GoogleSignIn? _google;
 
   String? get email => _client.auth.currentUser?.email;
   bool get isSignedIn => _client.auth.currentUser != null;
   String? get _userId => _client.auth.currentUser?.id;
 
-  Future<void> signInWithGoogle({required String clientId, required String clientSecret}) async {
-    _google = GoogleSignIn(
-      params: GoogleSignInParams(
-        clientId: clientId,
-        clientSecret: clientSecret.isEmpty ? null : clientSecret,
-        redirectPort: 8000,
-        scopes: const ['openid', 'profile', 'email'],
-      ),
-    );
-    final credentials = await _google!.signIn();
-    if (credentials == null) throw Exception('Google sign-in was cancelled.');
-    final idToken = credentials.idToken;
-    if (idToken == null || idToken.isEmpty) {
-      throw Exception('Google did not return an ID token. Check your Web OAuth client configuration.');
+  /// Opens Google's hosted OAuth flow through Supabase Auth.
+  ///
+  /// The Google Client Secret stays in Supabase's provider settings and is
+  /// never shipped in this public desktop/mobile application.
+  Future<void> signInWithGoogle() async {
+    final signedIn = Completer<void>();
+    final authSubscription = _client.auth.onAuthStateChange.listen((state) {
+      if (state.event == AuthChangeEvent.signedIn &&
+          state.session != null &&
+          !signedIn.isCompleted) {
+        signedIn.complete();
+      }
+    });
+
+    try {
+      final launched = await _client.auth.signInWithOAuth(
+        OAuthProvider.google,
+        redirectTo: redirectUri,
+        scopes: 'openid email profile',
+        authScreenLaunchMode: LaunchMode.externalApplication,
+      );
+      if (!launched) {
+        throw StateError('Could not open the Google sign-in page.');
+      }
+
+      await signedIn.future.timeout(
+        const Duration(minutes: 4),
+        onTimeout: () => throw TimeoutException(
+          'Google sign-in was not completed. Return to MR. Note after approving access.',
+        ),
+      );
+    } finally {
+      await authSubscription.cancel();
     }
-    await _client.auth.signInWithIdToken(
-      provider: OAuthProvider.google,
-      idToken: idToken,
-      accessToken: credentials.accessToken.isEmpty ? null : credentials.accessToken,
-    );
   }
 
   Future<Map<String, dynamic>?> downloadBackup() async {
@@ -87,6 +103,5 @@ class SupabaseWorkspaceService {
 
   Future<void> signOut() async {
     await _client.auth.signOut();
-    await _google?.signOut();
   }
 }
