@@ -17,6 +17,10 @@ class AppController extends ChangeNotifier {
   static const _remindersKey = 'mr_note_flutter_reminders_v1';
   static const _themeKey = 'mr_note_flutter_dark_theme';
   static const _themePresetKey = 'mr_note_flutter_theme_preset';
+  static const _accentPresetKey = 'mr_note_flutter_accent_preset';
+  static const _fontScaleKey = 'mr_note_flutter_font_scale';
+  static const _cornerRadiusKey = 'mr_note_flutter_corner_radius';
+  static const _compactLayoutKey = 'mr_note_flutter_compact_layout';
   static const _sheetsKey = 'mr_note_flutter_spreadsheets_v1';
   static const _clientIdKey = 'mr_note_google_client_id';
   static const _clientSecretKey = 'mr_note_google_client_secret';
@@ -27,6 +31,10 @@ class AppController extends ChangeNotifier {
   List<Reminder> reminders = [];
   List<SpreadsheetBook> spreadsheets = [];
   String themePreset = 'eye';
+  String accentPreset = 'blue';
+  double fontScale = 1.0;
+  double cornerRadius = 16.0;
+  bool compactLayout = false;
   String activeFolder = 'All notes';
   String selectedNoteId = '';
   bool darkMode = true;
@@ -66,6 +74,10 @@ class AppController extends ChangeNotifier {
     try {
       themePreset = await _prefs.getString(_themePresetKey) ?? ((await _prefs.getBool(_themeKey) ?? true) ? 'eye' : 'paper');
       darkMode = themePreset == 'midnight';
+      accentPreset = await _prefs.getString(_accentPresetKey) ?? 'blue';
+      fontScale = (await _prefs.getDouble(_fontScaleKey) ?? 1.0).clamp(0.9, 1.2);
+      cornerRadius = (await _prefs.getDouble(_cornerRadiusKey) ?? 16.0).clamp(10.0, 24.0);
+      compactLayout = await _prefs.getBool(_compactLayoutKey) ?? false;
       notes = Note.decodeAll(await _prefs.getString(_notesKey));
       reminders = Reminder.decodeAll(await _prefs.getString(_remindersKey));
       spreadsheets = SpreadsheetBook.decodeAll(await _prefs.getString(_sheetsKey));
@@ -227,6 +239,33 @@ class AppController extends ChangeNotifier {
     darkMode = preset == 'midnight';
     unawaited(_prefs.setString(_themePresetKey, preset));
     unawaited(_prefs.setBool(_themeKey, darkMode));
+    notifyListeners();
+  }
+
+  void setAccentPreset(String preset) {
+    if (!const {'blue', 'teal', 'violet', 'amber', 'rose', 'sage'}.contains(preset)) {
+      return;
+    }
+    accentPreset = preset;
+    unawaited(_prefs.setString(_accentPresetKey, preset));
+    notifyListeners();
+  }
+
+  void setFontScale(double value) {
+    fontScale = value.clamp(0.9, 1.2);
+    unawaited(_prefs.setDouble(_fontScaleKey, fontScale));
+    notifyListeners();
+  }
+
+  void setCornerRadius(double value) {
+    cornerRadius = value.clamp(10.0, 24.0);
+    unawaited(_prefs.setDouble(_cornerRadiusKey, cornerRadius));
+    notifyListeners();
+  }
+
+  void setCompactLayout(bool value) {
+    compactLayout = value;
+    unawaited(_prefs.setBool(_compactLayoutKey, value));
     notifyListeners();
   }
 
