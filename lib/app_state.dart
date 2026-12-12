@@ -63,7 +63,8 @@ class AppController extends ChangeNotifier {
       darkMode = await _prefs.getBool(_themeKey) ?? true;
       notes = Note.decodeAll(await _prefs.getString(_notesKey));
       reminders = Reminder.decodeAll(await _prefs.getString(_remindersKey));
-      _clientId = await _prefs.getString(_clientIdKey) ?? _defaultGoogleClientId;
+      _clientId = _defaultGoogleClientId;
+      await _prefs.setString(_clientIdKey, _defaultGoogleClientId);
       _clientSecret = await _prefs.getString(_clientSecretKey);
       if (notes.isEmpty) {
         final now = DateTime.now();
