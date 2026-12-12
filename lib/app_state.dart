@@ -405,7 +405,7 @@ class AppController extends ChangeNotifier {
 
   Future<void> disconnectSupabase() async {
     _supabaseTimer?.cancel();
-    await _realtimeSubscription?.cancel();
+    await _realtimeSubscription?.unsubscribe();
     _realtimeSubscription = null;
     await _supabase?.signOut();
     _supabase = null;
