@@ -1,19 +1,16 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:math';
-import 'dart:io' show Platform;
 
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-import 'google_drive_service.dart';
 import 'supabase_service.dart';
 import 'models.dart';
 import 'notification_service.dart';
 
 class AppController extends ChangeNotifier {
-  static const _defaultGoogleClientId = '940241984722-bjf7t0s4knvu3rdvvam60pbcol3ml11f.apps.googleusercontent.com';
   static const _notesKey = 'mr_note_flutter_notes_v1';
   static const _remindersKey = 'mr_note_flutter_reminders_v1';
   static const _themeKey = 'mr_note_flutter_dark_theme';
@@ -23,8 +20,6 @@ class AppController extends ChangeNotifier {
   static const _cornerRadiusKey = 'mr_note_flutter_corner_radius';
   static const _compactLayoutKey = 'mr_note_flutter_compact_layout';
   static const _sheetsKey = 'mr_note_flutter_spreadsheets_v1';
-  static const _clientIdKey = 'mr_note_google_client_id';
-  static const _clientSecretKey = 'mr_note_google_client_secret';
 
   final SharedPreferencesAsync _prefs = SharedPreferencesAsync();
   final List<String> folders = ['Personal', 'Work', 'Ideas', 'Finance', 'Study'];
@@ -40,21 +35,15 @@ class AppController extends ChangeNotifier {
   String selectedNoteId = '';
   bool darkMode = true;
   bool loading = true;
-  String driveStatus = 'Not connected';
-  String? driveEmail;
   String supabaseStatus = 'Not connected';
   String cloudSaveStatus = 'Cloud sync is off';
   String saveStatus = 'All changes saved';
   DateTime? lastSavedAt;
   String? supabaseEmail;
   Timer? _saveTimer;
-  Timer? _driveTimer;
   Timer? _supabaseTimer;
   RealtimeChannel? _realtimeSubscription;
-  GoogleDriveService? _drive;
   SupabaseWorkspaceService? _supabase;
-  String? _clientId;
-  String? _clientSecret;
 
   Note? get selectedNote {
     for (final note in notes) {
@@ -65,8 +54,6 @@ class AppController extends ChangeNotifier {
     return null;
   }
 
-  String get savedClientId => _clientId ?? '';
-  String get savedClientSecret => _clientSecret ?? '';
   int get activeNoteCount => notes.where((n) => !n.trashed).length;
   int get pinnedCount => notes.where((n) => !n.trashed && n.pinned).length;
   int get reminderCount => reminders.where((r) => r.enabled).length;
@@ -86,9 +73,10 @@ class AppController extends ChangeNotifier {
         spreadsheets = [SpreadsheetBook(id: _id(), title: 'My first spreadsheet', cells: const {'A1': 'Category', 'B1': 'Amount'}, updatedAt: DateTime.now())];
         await _prefs.setString(_sheetsKey, SpreadsheetBook.encodeAll(spreadsheets));
       }
-      _clientId = _defaultGoogleClientId;
-      await _prefs.setString(_clientIdKey, _defaultGoogleClientId);
-      _clientSecret = await _prefs.getString(_clientSecretKey);
+      // Remove credentials saved by older builds; OAuth secrets belong only
+      // in the Supabase Google provider configuration.
+      await _prefs.remove('mr_note_google_client_id');
+      await _prefs.remove('mr_note_google_client_secret');
       if (notes.isEmpty) {
         final now = DateTime.now();
         notes = [
@@ -120,7 +108,7 @@ class AppController extends ChangeNotifier {
       await NotificationService.instance.rescheduleAll(reminders);
       await _restoreSupabaseSession();
     } catch (e) {
-      driveStatus = 'Local storage needs attention';
+      saveStatus = 'Local storage needs attention';
     } finally {
       loading = false;
       notifyListeners();
@@ -187,9 +175,6 @@ class AppController extends ChangeNotifier {
         await _persist();
         lastSavedAt = DateTime.now();
         saveStatus = 'Saved on this device';
-        if (cloud && _drive != null) {
-          _queueDriveSync();
-        }
         if (cloud && _supabase?.isSignedIn == true) {
           _queueSupabaseSync();
         }
@@ -206,9 +191,6 @@ class AppController extends ChangeNotifier {
       await _persist();
       lastSavedAt = DateTime.now();
       saveStatus = 'Saved on this device';
-      if (_drive != null) {
-        _queueDriveSync();
-      }
       if (_supabase?.isSignedIn == true) {
         _queueSupabaseSync();
       }
@@ -403,45 +385,6 @@ class AppController extends ChangeNotifier {
     _changed();
   }
 
-  Future<void> connectDrive({required String clientId, required String clientSecret}) async {
-    if (clientId.trim().isEmpty) {
-      throw Exception('Enter your Google OAuth Client ID first.');
-    }
-    _clientId = clientId.trim();
-    _clientSecret = clientSecret.trim();
-    await _prefs.setString(_clientIdKey, _clientId!);
-    await _prefs.setString(_clientSecretKey, _clientSecret!);
-    final service = GoogleDriveService(clientId: _clientId!, clientSecret: _clientSecret!);
-    driveStatus = 'Opening Google sign-in…';
-    notifyListeners();
-    try {
-      await service.connect();
-      _drive = service;
-      driveEmail = service.email;
-      driveStatus = 'Connected';
-      final remote = await service.downloadBackup();
-      if (remote != null) {
-        await _mergeBackup(remote);
-      }
-      _queueDriveSync(immediate: true);
-      notifyListeners();
-    } catch (e) {
-      _drive = null;
-      driveEmail = null;
-      driveStatus = 'Connection failed';
-      notifyListeners();
-      rethrow;
-    }
-  }
-
-  Future<void> disconnectDrive() async {
-    await _drive?.disconnect();
-    _drive = null;
-    driveEmail = null;
-    driveStatus = 'Not connected';
-    notifyListeners();
-  }
-
   Future<void> _restoreSupabaseSession() async {
     try {
       final service = SupabaseWorkspaceService();
@@ -464,39 +407,15 @@ class AppController extends ChangeNotifier {
     }
   }
 
-  Future<void> connectGoogleAccount({String? clientSecret}) async {
-    final suppliedSecret = clientSecret?.trim();
-    if (suppliedSecret != null && suppliedSecret.isNotEmpty) {
-      _clientSecret = suppliedSecret;
-      await _prefs.setString(_clientSecretKey, suppliedSecret);
-    }
-    final secret = _clientSecret ?? '';
-    if ((Platform.isWindows || Platform.isLinux) && secret.isEmpty) {
-      throw StateError(
-        'Enter your Google OAuth Web Client Secret once to connect on desktop. '
-        'It will be saved locally on this device.',
-      );
-    }
-    await connectSupabase(
-      googleClientId: _defaultGoogleClientId,
-      googleClientSecret: secret,
-    );
-  }
+  Future<void> connectGoogleAccount() => connectSupabase();
 
-  Future<void> connectSupabase({required String googleClientId, required String googleClientSecret}) async {
-    if (googleClientId.trim().isEmpty) {
-      throw ArgumentError('Google OAuth Client ID is required.');
-    }
-    _clientId = googleClientId.trim();
-    _clientSecret = googleClientSecret.trim();
-    await _prefs.setString(_clientIdKey, _clientId!);
-    await _prefs.setString(_clientSecretKey, _clientSecret!);
+  Future<void> connectSupabase() async {
     final service = SupabaseWorkspaceService();
     supabaseStatus = 'Opening Google sign-in…';
     cloudSaveStatus = 'Waiting for Google sign-in';
     notifyListeners();
     try {
-      await service.signInWithGoogle(clientId: _clientId!, clientSecret: _clientSecret!);
+      await service.signInWithGoogle();
       _supabase = service;
       supabaseEmail = service.email;
       final remote = await service.downloadBackup();
@@ -608,27 +527,6 @@ class AppController extends ChangeNotifier {
         'sheets': spreadsheets.map((sheet) => sheet.toJson()).toList(),
       };
 
-  void _queueDriveSync({bool immediate = false}) {
-    _driveTimer?.cancel();
-    driveStatus = 'Changes pending…';
-    notifyListeners();
-    _driveTimer = Timer(immediate ? Duration.zero : const Duration(seconds: 2), () async {
-      final service = _drive;
-      if (service == null) {
-        return;
-      }
-      try {
-        driveStatus = 'Syncing…';
-        notifyListeners();
-        await service.uploadBackup(_backupPayload());
-        driveStatus = 'All changes saved to Drive';
-      } catch (e) {
-        driveStatus = 'Drive sync paused — reconnect to retry';
-      }
-      notifyListeners();
-    });
-  }
-
   Future<String> exportBackup() async => jsonEncode(_backupPayload());
 
   Future<void> importBackup(String raw) async {
@@ -640,7 +538,6 @@ class AppController extends ChangeNotifier {
   @override
   void dispose() {
     _saveTimer?.cancel();
-    _driveTimer?.cancel();
     _supabaseTimer?.cancel();
     unawaited(_realtimeSubscription?.unsubscribe() ?? Future<void>.value());
     super.dispose();
