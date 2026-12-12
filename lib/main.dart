@@ -12,13 +12,23 @@ import 'calculator_engine.dart';
 import 'models.dart';
 import 'notification_service.dart';
 
-const bg = Color(0xFF0C120F);
-const panel = Color(0xFF141E18);
-const panel2 = Color(0xFF1B2921);
-const line = Color(0xFF304237);
-const muted = Color(0xFF9BAAA0);
-const accent = Color(0xFFC0D2B5);
-const mint = Color(0xFF91C3A7);
+class _ThemePalette {
+  const _ThemePalette({required this.bg, required this.panel, required this.panel2, required this.line, required this.muted, required this.accent, required this.mint, required this.fg, required this.dark});
+  final Color bg, panel, panel2, line, muted, accent, mint, fg;
+  final bool dark;
+}
+const _nightPalette = _ThemePalette(bg: Color(0xFF0C120F), panel: Color(0xFF141E18), panel2: Color(0xFF1B2921), line: Color(0xFF304237), muted: Color(0xFF9BAAA0), accent: Color(0xFFC0D2B5), mint: Color(0xFF91C3A7), fg: Color(0xFFE7EFE9), dark: true);
+const _paperPalette = _ThemePalette(bg: Color(0xFFF7F8FB), panel: Color(0xFFFFFFFF), panel2: Color(0xFFF0F2F6), line: Color(0xFFE1E5EC), muted: Color(0xFF697384), accent: Color(0xFF485CB8), mint: Color(0xFF477D9A), fg: Color(0xFF202838), dark: false);
+const _eyePalette = _ThemePalette(bg: Color(0xFFF0F3EC), panel: Color(0xFFFAFCF7), panel2: Color(0xFFE8EEE4), line: Color(0xFFD6E0D2), muted: Color(0xFF627064), accent: Color(0xFF52775B), mint: Color(0xFF648A6C), fg: Color(0xFF243328), dark: false);
+_ThemePalette _activePalette = _eyePalette;
+Color get bg => _activePalette.bg;
+Color get panel => _activePalette.panel;
+Color get panel2 => _activePalette.panel2;
+Color get line => _activePalette.line;
+Color get muted => _activePalette.muted;
+Color get accent => _activePalette.accent;
+Color get mint => _activePalette.mint;
+Color get fg => _activePalette.fg;
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -78,37 +88,39 @@ class _MrNoteAppState extends State<MrNoteApp> with WidgetsBindingObserver {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = ColorScheme.fromSeed(seedColor: accent, brightness: Brightness.dark)
-        .copyWith(primary: accent, secondary: mint, surface: panel);
-    final theme = ThemeData(
-      useMaterial3: true,
-      brightness: Brightness.dark,
-      colorScheme: scheme,
-      scaffoldBackgroundColor: bg,
-      fontFamily: 'Segoe UI',
-      iconTheme: const IconThemeData(color: muted, size: 20),
-      appBarTheme: const AppBarTheme(backgroundColor: panel, foregroundColor: accent, elevation: 0, centerTitle: false),
-      cardTheme: CardThemeData(color: panel, elevation: 0, margin: EdgeInsets.zero, shape: RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(18)), side: BorderSide(color: line))),
-      inputDecorationTheme: InputDecorationTheme(
-        filled: true,
-        fillColor: panel2,
-        hintStyle: const TextStyle(color: muted),
-        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
-        border: OutlineInputBorder(borderRadius: BorderRadius.circular(13), borderSide: BorderSide.none),
-        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(13), borderSide: const BorderSide(color: line)),
-        focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(13), borderSide: const BorderSide(color: accent, width: 1.25)),
-      ),
-      snackBarTheme: SnackBarThemeData(behavior: SnackBarBehavior.floating, backgroundColor: const Color(0xFF26334A), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
-      dialogTheme: DialogThemeData(backgroundColor: panel, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20))),
-    );
     return AnimatedBuilder(
       animation: controller,
-      builder: (context, _) => MaterialApp(
-        debugShowCheckedModeBanner: false,
-        title: 'MR. Note',
-        theme: theme,
-        home: ready ? AppShell(controller: controller) : const _Splash(),
-      ),
+      builder: (context, _) {
+        _activePalette = switch (controller.themePreset) {
+          'paper' => _paperPalette,
+          'midnight' => _nightPalette,
+          _ => _eyePalette,
+        };
+        final brightness = _activePalette.dark ? Brightness.dark : Brightness.light;
+        final scheme = ColorScheme.fromSeed(seedColor: accent, brightness: brightness)
+            .copyWith(primary: accent, secondary: mint, surface: panel, onSurface: fg);
+        final theme = ThemeData(
+          useMaterial3: true,
+          brightness: brightness,
+          colorScheme: scheme,
+          scaffoldBackgroundColor: bg,
+          fontFamily: 'Segoe UI',
+          textTheme: ThemeData(brightness: brightness).textTheme.apply(bodyColor: fg, displayColor: fg),
+          iconTheme: IconThemeData(color: muted, size: 20),
+          appBarTheme: AppBarTheme(backgroundColor: panel, foregroundColor: fg, elevation: 0, centerTitle: false),
+          cardTheme: CardThemeData(color: panel, elevation: 0, margin: EdgeInsets.zero, shape: RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(18)), side: BorderSide(color: line))),
+          inputDecorationTheme: InputDecorationTheme(
+            filled: true, fillColor: panel2, hintStyle: TextStyle(color: muted),
+            contentPadding: EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(13), borderSide: BorderSide.none),
+            enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(13), borderSide: BorderSide(color: line)),
+            focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(13), borderSide: BorderSide(color: accent, width: 1.25)),
+          ),
+          snackBarTheme: SnackBarThemeData(behavior: SnackBarBehavior.floating, backgroundColor: _activePalette.dark ? Color(0xFF26334A) : Color(0xFF344253), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
+          dialogTheme: DialogThemeData(backgroundColor: panel, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20))),
+        );
+        return MaterialApp(debugShowCheckedModeBanner: false, title: 'MR. Note', theme: theme, home: ready ? AppShell(controller: controller) : _Splash());
+      },
     );
   }
 }
