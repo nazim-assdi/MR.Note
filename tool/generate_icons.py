@@ -1,9 +1,6 @@
 from __future__ import annotations
 
 from pathlib import Path
-import math
-import sys
-
 from PIL import Image, ImageDraw, ImageFilter
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -88,16 +85,21 @@ def main() -> None:
 
     # Flutter creates native runner templates during CI; stamp the same icon into
     # the Windows executable before building. Inno Setup consumes this ICO too.
-    runner_resources = ROOT / "windows" / "runner" / "resources"
-    if runner_resources.exists():
+    windows_runner = ROOT / "windows" / "runner"
+    if windows_runner.exists():
+        runner_resources = windows_runner / "resources"
         runner_resources.mkdir(parents=True, exist_ok=True)
         icon.save(runner_resources / "app_icon.ico", format="ICO", sizes=[(16, 16), (24, 24), (32, 32), (48, 48), (64, 64), (128, 128), (256, 256)])
-        rc = ROOT / "windows" / "runner" / "Runner.rc"
+        rc = windows_runner / "Runner.rc"
         if rc.exists():
-            text = rc.read_text(encoding="utf-8")
-            if "IDI_APP_ICON" not in text:
-                text += '\nIDI_APP_ICON ICON "resources\\\\app_icon.ico"\n'
-                rc.write_text(text, encoding="utf-8")
+            import re
+            rc_text = rc.read_text(encoding="utf-8")
+            icon_line = 'IDI_APP_ICON ICON "resources\\\\app_icon.ico"'
+            if re.search(r"(?m)^\\s*IDI_APP_ICON\\s+ICON\\s+.*$", rc_text):
+                rc_text = re.sub(r"(?m)^\\s*IDI_APP_ICON\\s+ICON\\s+.*$", icon_line, rc_text)
+            else:
+                rc_text += "\\n" + icon_line + "\\n"
+            rc.write_text(rc_text, encoding="utf-8")
 
     print(f"Generated shared MR. Note icons: {png_path} and {ico_path}")
 
