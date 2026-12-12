@@ -90,16 +90,9 @@ def main() -> None:
         runner_resources = windows_runner / "resources"
         runner_resources.mkdir(parents=True, exist_ok=True)
         icon.save(runner_resources / "app_icon.ico", format="ICO", sizes=[(16, 16), (24, 24), (32, 32), (48, 48), (64, 64), (128, 128), (256, 256)])
-        rc = windows_runner / "Runner.rc"
-        if rc.exists():
-            import re
-            rc_text = rc.read_text(encoding="utf-8")
-            icon_line = 'IDI_APP_ICON ICON "resources\\\\app_icon.ico"'
-            if re.search(r"(?m)^\s*IDI_APP_ICON\s+ICON\s+.*$", rc_text):
-                rc_text = re.sub(r"(?m)^\s*IDI_APP_ICON\s+ICON\s+.*$", icon_line, rc_text)
-            else:
-                rc_text += "\n" + icon_line + "\n"
-            rc.write_text(rc_text, encoding="utf-8")
+        # Flutter's generated Runner.rc already points to
+        # resources\\app_icon.ico. Keep that native resource reference intact;
+        # changing backslashes in an RC string can be parsed as escape codes.
 
     print(f"Generated shared MR. Note icons: {png_path} and {ico_path}")
 
