@@ -5,6 +5,7 @@ import 'dart:io' show Platform;
 
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'google_drive_service.dart';
 import 'supabase_service.dart';
@@ -36,7 +37,7 @@ class AppController extends ChangeNotifier {
   Timer? _saveTimer;
   Timer? _driveTimer;
   Timer? _supabaseTimer;
-  StreamSubscription? _realtimeSubscription;
+  RealtimeChannel? _realtimeSubscription;
   GoogleDriveService? _drive;
   SupabaseWorkspaceService? _supabase;
   String? _clientId;
@@ -390,7 +391,7 @@ class AppController extends ChangeNotifier {
   }
 
   Future<void> _startRealtimeSync() async {
-    await _realtimeSubscription?.cancel();
+    await _realtimeSubscription?.unsubscribe();
     final service = _supabase;
     if (service == null || !service.isSignedIn) return;
     _realtimeSubscription = service.watchBackup((remote) async {
@@ -496,7 +497,7 @@ class AppController extends ChangeNotifier {
     _saveTimer?.cancel();
     _driveTimer?.cancel();
     _supabaseTimer?.cancel();
-    _realtimeSubscription?.cancel();
+    unawaited(_realtimeSubscription?.unsubscribe() ?? Future<void>.value());
     super.dispose();
   }
 }
