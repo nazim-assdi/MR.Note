@@ -141,8 +141,12 @@ class AppController extends ChangeNotifier {
       await _persist();
       lastSavedAt = DateTime.now();
       saveStatus = 'Saved on this device';
-      if (_drive != null) _queueDriveSync();
-      if (_supabase?.isSignedIn == true) _queueSupabaseSync();
+      if (_drive != null) {
+        _queueDriveSync();
+      }
+      if (_supabase?.isSignedIn == true) {
+        _queueSupabaseSync();
+      }
       notifyListeners();
     } catch (_) {
       saveStatus = 'Local save failed';
@@ -398,11 +402,17 @@ class AppController extends ChangeNotifier {
   Future<void> _startRealtimeSync() async {
     await _realtimeSubscription?.unsubscribe();
     final service = _supabase;
-    if (service == null || !service.isSignedIn) return;
+    if (service == null || !service.isSignedIn) {
+      return;
+    }
     _realtimeSubscription = service.watchBackup((remote) async {
-      if (remote == null) return;
+      if (remote == null) {
+        return;
+      }
       final remoteUpdated = DateTime.tryParse(remote['updatedAt']?.toString() ?? '');
-      if (remoteUpdated != null && lastSavedAt != null && !remoteUpdated.isAfter(lastSavedAt!)) return;
+      if (remoteUpdated != null && lastSavedAt != null && !remoteUpdated.isAfter(lastSavedAt!)) {
+        return;
+      }
       await _mergeBackup(remote);
       cloudSaveStatus = 'Updated from another device';
       notifyListeners();
@@ -427,7 +437,9 @@ class AppController extends ChangeNotifier {
     notifyListeners();
     _supabaseTimer = Timer(immediate ? Duration.zero : const Duration(seconds: 2), () async {
       final service = _supabase;
-      if (service == null || !service.isSignedIn) return;
+      if (service == null || !service.isSignedIn) {
+      return;
+    }
       try {
         cloudSaveStatus = 'Syncing to Supabase…';
         notifyListeners();
