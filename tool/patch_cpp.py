@@ -34,7 +34,7 @@ def patch_windows_deep_links() -> None:
         for index, line in enumerate(lines):
             if line.startswith('#include '):
                 insert_at = index + 1
-        lines.insert(insert_at, include + '\\n')
+        lines.insert(insert_at, include + '\n')
         source = ''.join(lines)
 
     # Give this runner a unique window class so links are never forwarded
@@ -53,7 +53,7 @@ def patch_windows_deep_links() -> None:
             raise SystemExit('Could not locate Win32Window class in win32_window.h.')
         header_text = (
             header_text[:class_end]
-            + '  bool SendAppLinkToInstance(const std::wstring& title);\\n\\n'
+            + '  bool SendAppLinkToInstance(const std::wstring& title);\n\n'
             + header_text[class_end:]
         )
 
@@ -89,7 +89,7 @@ def patch_windows_deep_links() -> None:
 '''
     if 'bool Win32Window::SendAppLinkToInstance(' not in source:
         method_match = re.search(
-            r'bool\\s+Win32Window::(?:Create|CreateAndShow)\\s*\\(', source
+            r'bool\s+Win32Window::(?:Create|CreateAndShow)\s*\(', source
         )
         if method_match is None:
             raise SystemExit('Could not find Win32Window::Create implementation.')
@@ -98,7 +98,7 @@ def patch_windows_deep_links() -> None:
     # The current Flutter template has Create()/Show(); keep backwards
     # compatibility with older CreateAndShow() templates as well.
     create_match = re.search(
-        r'bool\\s+Win32Window::(?:Create|CreateAndShow)\\s*\\(', source
+        r'bool\s+Win32Window::(?:Create|CreateAndShow)\s*\(', source
     )
     if create_match is None:
         raise SystemExit('Could not find Win32Window creation method.')
@@ -109,9 +109,9 @@ def patch_windows_deep_links() -> None:
     if 'SendAppLinkToInstance(title)' not in source[body_start:body_start + 700]:
         source = (
             source[:body_start]
-            + '\\n  if (SendAppLinkToInstance(title)) {\\n'
-            + '    return false;\\n'
-            + '  }\\n'
+            + '\n  if (SendAppLinkToInstance(title)) {\n'
+            + '    return false;\n'
+            + '  }\n'
             + source[body_start:]
         )
 
