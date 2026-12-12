@@ -851,7 +851,7 @@ class _CalculatorWorkspaceState extends State<CalculatorWorkspace> {
               Container(width: 44, height: 44, decoration: BoxDecoration(color: accent.withValues(alpha: .12), borderRadius: BorderRadius.circular(15)), child: Icon(Icons.calculate_rounded, color: accent, size: 24)),
               SizedBox(width: 12),
               Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('Smart calculator', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900)),
+                Text('Calculator', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900)),
                 Text('Live answers · keyboard friendly', style: TextStyle(color: muted, fontSize: 11)),
               ])),
               _Pill('LIVE RESULT'),
