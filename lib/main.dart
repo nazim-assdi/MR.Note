@@ -512,7 +512,7 @@ class _Stats extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     margin: const EdgeInsets.symmetric(horizontal: 14),
     padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
-    decoration: BoxDecoration(color: panel2, borderRadius: BorderRadius.circular(13)),
+    decoration: BoxDecoration(color: panel2, borderRadius: BorderRadius.circular(uiRadius * .82)),
     child: Row(mainAxisAlignment: MainAxisAlignment.spaceAround, children: [
       _Stat(value: notes, label: 'NOTES'), _Stat(value: pins, label: 'PINNED'), _Stat(value: reminders, label: 'ALERTS'),
     ]),
@@ -543,9 +543,9 @@ class _Nav extends StatelessWidget {
       message: compact ? label : '',
       child: Material(
         color: active ? accent.withValues(alpha: .13) : Colors.transparent,
-        borderRadius: BorderRadius.circular(11),
+        borderRadius: BorderRadius.circular(uiRadius * .72),
         child: InkWell(
-          onTap: onTap, borderRadius: BorderRadius.circular(11),
+          onTap: onTap, borderRadius: BorderRadius.circular(uiRadius * .72),
           child: SizedBox(height: small ? 39 : 43, child: Row(children: [
             const SizedBox(width: 13),
             Icon(icon, size: 18, color: active ? accent : muted),
@@ -591,7 +591,7 @@ class _NoteTile extends StatelessWidget {
         padding: const EdgeInsets.all(13),
         decoration: BoxDecoration(
           color: selected ? accent.withValues(alpha: .12) : panel2.withValues(alpha: .55),
-          borderRadius: BorderRadius.circular(13),
+          borderRadius: BorderRadius.circular(uiRadius * .82),
           border: Border.all(color: selected ? accent.withValues(alpha: .5) : line.withValues(alpha: .55)),
         ),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -744,7 +744,7 @@ class ReminderWorkspace extends StatelessWidget {
                 final found = controller.notes.where((n) => n.id == r.noteId);
                 final note = found.isEmpty ? null : found.first;
                 return _Panel(child: Row(children: [
-                  Container(width: 42, height: 42, decoration: BoxDecoration(color: mint.withValues(alpha: .12), borderRadius: BorderRadius.circular(13)), child: Icon(Icons.alarm_rounded, color: mint)),
+                  Container(width: 42, height: 42, decoration: BoxDecoration(color: mint.withValues(alpha: .12), borderRadius: BorderRadius.circular(uiRadius * .72)), child: Icon(Icons.alarm_rounded, color: mint)),
                   const SizedBox(width: 12),
                   Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text(r.title, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13)),
@@ -859,7 +859,7 @@ class _CalculatorWorkspaceState extends State<CalculatorWorkspace> {
             SizedBox(height: 20),
             Container(
               width: double.infinity, padding: EdgeInsets.fromLTRB(18, 17, 18, 18),
-              decoration: BoxDecoration(color: panel2, borderRadius: BorderRadius.circular(18), border: Border.all(color: line)),
+              decoration: BoxDecoration(color: panel2, borderRadius: BorderRadius.circular(uiRadius), border: Border.all(color: line)),
               child: Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
                 TextField(
                   controller: expression,
@@ -888,7 +888,7 @@ class _CalculatorWorkspaceState extends State<CalculatorWorkspace> {
                     backgroundColor: utility ? panel2 : (['÷', '×', '−', '+', '%'].contains(key) ? accent.withValues(alpha: .14) : panel),
                     foregroundColor: utility ? fg : (['÷', '×', '−', '+', '%'].contains(key) ? accent : fg),
                     side: BorderSide(color: line),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(uiRadius * .72)),
                     padding: EdgeInsets.zero,
                   ),
                   onPressed: () {
@@ -912,7 +912,7 @@ class _CalculatorWorkspaceState extends State<CalculatorWorkspace> {
                 onPressed: _calculate,
                 icon: Icon(Icons.drag_handle_rounded, size: 22),
                 label: Text('=', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900)),
-                style: FilledButton.styleFrom(backgroundColor: accent, foregroundColor: _activePalette.dark ? bg : Colors.white, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15))),
+                style: FilledButton.styleFrom(backgroundColor: accent, foregroundColor: _activePalette.dark ? bg : Colors.white, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(uiRadius * .9))),
               ),
             ),
             SizedBox(height: 7),
@@ -1284,7 +1284,7 @@ class _SettingsWorkspaceState extends State<SettingsWorkspace> {
       child: AnimatedContainer(
         duration: Duration(milliseconds: 160),
         padding: EdgeInsets.all(11),
-        decoration: BoxDecoration(color: active ? accent.withValues(alpha: .1) : panel2, borderRadius: BorderRadius.circular(15), border: Border.all(color: active ? accent : line, width: active ? 1.5 : 1)),
+        decoration: BoxDecoration(color: active ? accent.withValues(alpha: .1) : panel2, borderRadius: BorderRadius.circular(uiRadius * .9), border: Border.all(color: active ? accent : line, width: active ? 1.5 : 1)),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Container(height: 42, decoration: BoxDecoration(color: surface, borderRadius: BorderRadius.circular(10), border: Border.all(color: line)), child: Row(children: [
             SizedBox(width: 10),
