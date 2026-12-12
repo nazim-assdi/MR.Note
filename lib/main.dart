@@ -716,7 +716,7 @@ class ReminderWorkspace extends StatelessWidget {
 }
 
 class CalculatorWorkspace extends StatefulWidget {
-  CalculatorWorkspace({super.key});
+  const CalculatorWorkspace({super.key});
   @override
   State<CalculatorWorkspace> createState() => _CalculatorWorkspaceState();
 }
@@ -727,22 +727,32 @@ class _CalculatorWorkspaceState extends State<CalculatorWorkspace> {
   String result = '0';
   String? error;
 
-  void _calculate() {
+  String _format(double value) => value == value.roundToDouble()
+      ? value.toInt().toString()
+      : value.toStringAsPrecision(10).replaceFirst(RegExp(r'\\.?0+$'), '');
+
+  void _preview(String text) {
+    if (text.trim().isEmpty) {
+      setState(() { result = '0'; error = null; });
+      return;
+    }
     try {
-      final value = CalculatorEngine(expression.text).calculate();
-      final formatted = value == value.roundToDouble()
-          ? value.toInt().toString()
-          : value
-              .toStringAsPrecision(10)
-              .replaceAll(RegExp(r'0+$'), '')
-              .replaceAll(RegExp(r'\\.$'), '');
+      final value = CalculatorEngine(text).calculate();
+      setState(() { result = _format(value); error = null; });
+    } catch (_) {
+      setState(() => error = null);
+    }
+  }
+
+  void _calculate() {
+    if (expression.text.trim().isEmpty) return;
+    try {
+      final formatted = _format(CalculatorEngine(expression.text).calculate());
       setState(() {
         result = formatted;
         error = null;
         history.insert(0, '${expression.text} = $formatted');
-        if (history.length > 8) {
-          history.removeLast();
-        }
+        if (history.length > 12) history.removeLast();
       });
     } catch (e) {
       setState(() => error = e.toString().replaceFirst('FormatException: ', ''));
@@ -750,147 +760,138 @@ class _CalculatorWorkspaceState extends State<CalculatorWorkspace> {
   }
 
   void _insert(String value) {
-    expression.text += value;
-    expression.selection = TextSelection.collapsed(offset: expression.text.length);
-    setState(() => error = null);
+    final selection = expression.selection;
+    final start = selection.isValid ? selection.start : expression.text.length;
+    final end = selection.isValid ? selection.end : expression.text.length;
+    expression.value = TextEditingValue(
+      text: expression.text.replaceRange(start, end, value),
+      selection: TextSelection.collapsed(offset: start + value.length),
+    );
+    _preview(expression.text);
+  }
+
+  void _backspace() {
+    final selection = expression.selection;
+    final end = selection.isValid ? selection.end : expression.text.length;
+    final start = selection.isValid && !selection.isCollapsed ? selection.start : (end > 0 ? end - 1 : 0);
+    if (start == end) return;
+    expression.value = TextEditingValue(
+      text: expression.text.replaceRange(start, end, ''),
+      selection: TextSelection.collapsed(offset: start),
+    );
+    _preview(expression.text);
   }
 
   @override
-  void dispose() {
-    expression.dispose();
-    super.dispose();
-  }
+  void dispose() { expression.dispose(); super.dispose(); }
 
   @override
   Widget build(BuildContext context) {
+    final keys = <String>['AC', '⌫', '(', ')', '7', '8', '9', '÷', '4', '5', '6', '×', '1', '2', '3', '−', '0', '.', '%', '+'];
     return Padding(
-      padding: EdgeInsets.all(24),
-      child: Row(
-        children: [
-          Expanded(
-            flex: 3,
-            child: _Panel(
-              padding: EdgeInsets.all(23),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  _Intro(
-                    eyebrow: 'QUICK TOOLS',
-                    title: 'Calculator',
-                    subtitle: 'A safe arithmetic calculator for everyday work.',
+      padding: EdgeInsets.all(22),
+      child: LayoutBuilder(builder: (context, constraints) {
+        final narrow = constraints.maxWidth < 850;
+        final calculator = _Panel(
+          padding: EdgeInsets.all(22),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Row(children: [
+              Container(width: 44, height: 44, decoration: BoxDecoration(color: accent.withValues(alpha: .12), borderRadius: BorderRadius.circular(15)), child: Icon(Icons.calculate_rounded, color: accent, size: 24)),
+              SizedBox(width: 12),
+              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text('Smart calculator', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900)),
+                Text('Live answers · keyboard friendly', style: TextStyle(color: muted, fontSize: 11)),
+              ])),
+              _Pill('LIVE RESULT'),
+            ]),
+            SizedBox(height: 20),
+            Container(
+              width: double.infinity, padding: EdgeInsets.fromLTRB(18, 17, 18, 18),
+              decoration: BoxDecoration(color: panel2, borderRadius: BorderRadius.circular(18), border: Border.all(color: line)),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+                TextField(
+                  controller: expression,
+                  onChanged: _preview,
+                  onSubmitted: (_) => _calculate(),
+                  textAlign: TextAlign.right,
+                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600, color: fg),
+                  decoration: InputDecoration(hintText: 'Type an expression…', filled: false, border: InputBorder.none, enabledBorder: InputBorder.none, focusedBorder: InputBorder.none, contentPadding: EdgeInsets.zero),
+                ),
+                SizedBox(height: 12),
+                Text(result, textAlign: TextAlign.right, style: TextStyle(fontSize: 38, fontWeight: FontWeight.w900, color: accent, letterSpacing: -1)),
+                if (error != null) Text(error!, style: TextStyle(color: Color(0xFFC65D66), fontSize: 11)),
+              ]),
+            ),
+            SizedBox(height: 16),
+            GridView.builder(
+              shrinkWrap: true,
+              physics: NeverScrollableScrollPhysics(),
+              itemCount: keys.length,
+              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 4, crossAxisSpacing: 9, mainAxisSpacing: 9, childAspectRatio: 1.65),
+              itemBuilder: (context, index) {
+                final key = keys[index];
+                final utility = key == 'AC' || key == '⌫' || key == '(' || key == ')';
+                return FilledButton(
+                  style: FilledButton.styleFrom(
+                    backgroundColor: utility ? panel2 : (['÷', '×', '−', '+', '%'].contains(key) ? accent.withValues(alpha: .14) : panel),
+                    foregroundColor: utility ? fg : (['÷', '×', '−', '+', '%'].contains(key) ? accent : fg),
+                    side: BorderSide(color: line),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)),
+                    padding: EdgeInsets.zero,
                   ),
-                  SizedBox(height: 18),
-                  TextField(
-                    controller: expression,
-                    onSubmitted: (_) => _calculate(),
-                    decoration: InputDecoration(
-                      prefixIcon: Icon(Icons.functions_rounded),
-                      hintText: 'Example: (24 + 18) / 3',
-                    ),
-                  ),
-                  SizedBox(height: 10),
-                  Align(
-                    alignment: Alignment.centerRight,
-                    child: Text(
-                      result,
-                      style: TextStyle(
-                        fontSize: 36,
-                        fontWeight: FontWeight.w900,
-                        color: accent,
-                      ),
-                    ),
-                  ),
-                  if (error != null)
-                    Text(error!, style: TextStyle(color: Color(0xFFFF8D9C))),
-                  SizedBox(height: 16),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: [
-                      '7', '8', '9', '/', '4', '5', '6', '*', '1', '2', '3',
-                      '-', '0', '.', '%', '+', '(', ')', '^',
-                    ].map((key) {
-                      return SizedBox(
-                        width: 64,
-                        height: 48,
-                        child: FilledButton.tonal(
-                          onPressed: () => _insert(key),
-                          child: Text(key, style: TextStyle(fontSize: 16)),
-                        ),
-                      );
-                    }).toList(),
-                  ),
-                  Spacer(),
-                  Row(
-                    children: [
-                      OutlinedButton.icon(
-                        onPressed: () {
-                          expression.clear();
-                          setState(() {
-                            result = '0';
-                            error = null;
-                          });
-                        },
-                        icon: Icon(Icons.backspace_outlined),
-                        label: Text('Clear'),
-                      ),
-                      Spacer(),
-                      FilledButton.icon(
-                        onPressed: _calculate,
-                        icon: Icon(Icons.calculate_rounded),
-                        label: Text('Calculate'),
-                      ),
-                    ],
-                  ),
-                ],
+                  onPressed: () {
+                    if (key == 'AC') {
+                      expression.clear();
+                      setState(() { result = '0'; error = null; });
+                    } else if (key == '⌫') {
+                      _backspace();
+                    } else {
+                      _insert(switch (key) {'÷' => '/', '×' => '*', '−' => '-', _ => key});
+                    }
+                  },
+                  child: key == '⌫' ? Icon(Icons.backspace_outlined, size: 19) : Text(key, style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+                );
+              },
+            ),
+            SizedBox(height: 10),
+            SizedBox(
+              width: double.infinity, height: 54,
+              child: FilledButton.icon(
+                onPressed: _calculate,
+                icon: Icon(Icons.drag_handle_rounded, size: 22),
+                label: Text('=', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900)),
+                style: FilledButton.styleFrom(backgroundColor: accent, foregroundColor: _activePalette.dark ? bg : Colors.white, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15))),
               ),
             ),
-          ),
-          SizedBox(width: 18),
-          Expanded(
-            flex: 2,
-            child: _Panel(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Recent calculations',
-                    style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15),
+            SizedBox(height: 7),
+            Text('The result updates as you type. Press = or Enter to save it to history.', style: TextStyle(color: muted, fontSize: 10)),
+          ]),
+        );
+        final recent = _Panel(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Row(children: [Icon(Icons.history_rounded, color: mint), SizedBox(width: 9), Text('Calculation history', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14)), Spacer(), Text('${history.length}', style: TextStyle(color: muted, fontSize: 11))]),
+            SizedBox(height: 10),
+            Expanded(child: history.isEmpty
+              ? _Empty(icon: Icons.functions_rounded, title: 'No calculations yet', subtitle: 'Press = to keep a result here.')
+              : ListView.separated(
+                  itemCount: history.length,
+                  separatorBuilder: (_, _) => Divider(color: line, height: 1),
+                  itemBuilder: (context, index) => ListTile(
+                    dense: true, contentPadding: EdgeInsets.symmetric(horizontal: 2, vertical: 2),
+                    title: Text(history[index].split(' = ').first, style: TextStyle(fontSize: 11, color: muted), maxLines: 1, overflow: TextOverflow.ellipsis),
+                    subtitle: Text(history[index].split(' = ').last, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: fg)),
+                    trailing: IconButton(tooltip: 'Use this result', icon: Icon(Icons.north_west_rounded, size: 16), onPressed: () {
+                      expression.text = history[index].split(' = ').first;
+                      expression.selection = TextSelection.collapsed(offset: expression.text.length);
+                      _preview(expression.text);
+                    }),
                   ),
-                  SizedBox(height: 12),
-                  Expanded(
-                    child: history.isEmpty
-                        ? _Empty(
-                            icon: Icons.history_rounded,
-                            title: 'No history yet',
-                            subtitle: 'Recent results will appear here.',
-                          )
-                        : ListView.separated(
-                            itemCount: history.length,
-                            separatorBuilder: (_, _) => Divider(color: line),
-                            itemBuilder: (context, index) => ListTile(
-                              dense: true,
-                              title: Text(
-                                history[index],
-                                style: TextStyle(fontSize: 12),
-                              ),
-                              trailing: IconButton(
-                                icon: Icon(Icons.copy_rounded, size: 16),
-                                onPressed: () => Clipboard.setData(
-                                  ClipboardData(
-                                    text: history[index].split(' = ').last,
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ],
-      ),
+                )),
+          ]),
+        );
+        if (narrow) return Column(children: [Expanded(flex: 5, child: calculator), SizedBox(height: 12), Expanded(flex: 3, child: recent)]);
+        return Row(children: [Expanded(flex: 3, child: calculator), SizedBox(width: 16), Expanded(flex: 2, child: recent)]);
+      }),
     );
   }
 }
