@@ -9,6 +9,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'app_state.dart';
 import 'calculator_engine.dart';
+import 'spreadsheet_engine.dart';
 import 'models.dart';
 import 'notification_service.dart';
 
@@ -896,8 +897,197 @@ class _CalculatorWorkspaceState extends State<CalculatorWorkspace> {
   }
 }
 
+class SpreadsheetWorkspace extends StatefulWidget {
+  const SpreadsheetWorkspace({super.key, required this.controller});
+  final AppController controller;
+  @override
+  State<SpreadsheetWorkspace> createState() => _SpreadsheetWorkspaceState();
+}
+
+class _SpreadsheetWorkspaceState extends State<SpreadsheetWorkspace> {
+  static const _columnCount = 8;
+  static const _rowCount = 20;
+  String? _bookId;
+  String _selectedCell = 'A1';
+  late final TextEditingController _formula;
+
+  @override
+  void initState() {
+    super.initState();
+    _bookId = widget.controller.spreadsheets.isEmpty ? null : widget.controller.spreadsheets.first.id;
+    _formula = TextEditingController();
+    _syncFormula();
+  }
+
+  @override
+  void dispose() { _formula.dispose(); super.dispose(); }
+
+  SpreadsheetBook? get _book {
+    for (final item in widget.controller.spreadsheets) {
+      if (item.id == _bookId) return item;
+    }
+    return widget.controller.spreadsheets.isEmpty ? null : widget.controller.spreadsheets.first;
+  }
+
+  String _columnName(int index) {
+    var value = index;
+    var result = '';
+    while (value > 0) {
+      value--;
+      result = String.fromCharCode(65 + value % 26) + result;
+      value ~/= 26;
+    }
+    return result;
+  }
+
+  String _address(int column, int row) => '${_columnName(column)}$row';
+
+  void _selectCell(String address, SpreadsheetBook book) {
+    setState(() {
+      _selectedCell = address;
+      _formula.text = book.cells[address] ?? '';
+      _formula.selection = TextSelection.collapsed(offset: _formula.text.length);
+    });
+  }
+
+  void _syncFormula() {
+    final book = _book;
+    if (book != null) _formula.text = book.cells[_selectedCell] ?? '';
+  }
+
+  void _applyFormula(String value) {
+    final book = _book;
+    if (book == null) return;
+    widget.controller.updateSpreadsheetCell(book.id, _selectedCell, value);
+  }
+
+  Future<void> _newBook() async {
+    final name = TextEditingController(text: 'New spreadsheet');
+    final ok = await showDialog<bool>(context: context, builder: (ctx) => AlertDialog(
+      title: Text('Create spreadsheet'),
+      content: TextField(controller: name, autofocus: true, decoration: InputDecoration(labelText: 'Spreadsheet name')),
+      actions: [TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text('Cancel')), FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text('Create'))],
+    ));
+    if (ok == true && name.text.trim().isNotEmpty) {
+      final book = widget.controller.createSpreadsheet(title: name.text.trim());
+      setState(() { _bookId = book.id; _selectedCell = 'A1'; _formula.clear(); });
+    }
+    name.dispose();
+  }
+
+  Future<void> _renameBook(SpreadsheetBook book) async {
+    final name = TextEditingController(text: book.title);
+    final ok = await showDialog<bool>(context: context, builder: (ctx) => AlertDialog(
+      title: Text('Rename spreadsheet'),
+      content: TextField(controller: name, autofocus: true, decoration: InputDecoration(labelText: 'Name')),
+      actions: [TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text('Cancel')), FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text('Save'))],
+    ));
+    if (ok == true) widget.controller.renameSpreadsheet(book.id, name.text);
+    name.dispose();
+  }
+
+  Widget _cell(SpreadsheetBook book, SpreadsheetEngine engine, String address) {
+    final selected = address == _selectedCell;
+    final shown = engine.display(address);
+    return InkWell(
+      onTap: () => _selectCell(address, book),
+      child: Container(
+        width: 116, height: 35,
+        alignment: Alignment.centerLeft,
+        padding: EdgeInsets.symmetric(horizontal: 9),
+        decoration: BoxDecoration(
+          color: selected ? accent.withValues(alpha: .18) : panel,
+          border: selected ? Border.all(color: accent, width: 1.3) : null,
+        ),
+        child: Text(shown, maxLines: 1, overflow: TextOverflow.ellipsis,
+          style: TextStyle(fontSize: 11, fontWeight: selected ? FontWeight.w800 : FontWeight.w500, color: shown == '#ERROR' ? Color(0xFFC65D66) : fg)),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final book = _book;
+    if (book == null) return Center(child: FilledButton.icon(onPressed: _newBook, icon: Icon(Icons.add), label: Text('Create spreadsheet')));
+    final engine = SpreadsheetEngine(book.cells);
+    return Padding(
+      padding: EdgeInsets.all(18),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          Container(width: 40, height: 40, decoration: BoxDecoration(color: mint.withValues(alpha: .12), borderRadius: BorderRadius.circular(13)), child: Icon(Icons.grid_on_rounded, color: mint)),
+          SizedBox(width: 10),
+          Expanded(child: DropdownButtonHideUnderline(child: DropdownButton<String>(
+            value: book.id,
+            isExpanded: true,
+            items: widget.controller.spreadsheets.map((item) => DropdownMenuItem(value: item.id, child: Text(item.title, overflow: TextOverflow.ellipsis))).toList(),
+            onChanged: (value) => setState(() { _bookId = value; _selectedCell = 'A1'; _syncFormula(); }),
+          ))),
+          IconButton(tooltip: 'Rename spreadsheet', onPressed: () => _renameBook(book), icon: Icon(Icons.edit_outlined)),
+          IconButton(tooltip: 'Add spreadsheet', onPressed: _newBook, icon: Icon(Icons.add_box_outlined, color: accent)),
+          IconButton(tooltip: 'Delete spreadsheet', onPressed: widget.controller.spreadsheets.length <= 1 ? null : () {
+            widget.controller.deleteSpreadsheet(book.id);
+            setState(() { _bookId = widget.controller.spreadsheets.first.id; _selectedCell = 'A1'; _syncFormula(); });
+          }, icon: Icon(Icons.delete_outline_rounded)),
+        ]),
+        SizedBox(height: 12),
+        _Panel(padding: EdgeInsets.symmetric(horizontal: 12, vertical: 9), child: Row(children: [
+          _Pill('CELL'),
+          SizedBox(width: 10),
+          SizedBox(width: 54, child: Text(_selectedCell, style: TextStyle(fontWeight: FontWeight.w900, color: accent))),
+          Container(width: 1, height: 28, color: line),
+          SizedBox(width: 10),
+          Icon(Icons.functions_rounded, color: mint, size: 19),
+          SizedBox(width: 9),
+          Expanded(child: TextField(
+            controller: _formula,
+            onChanged: _applyFormula,
+            onSubmitted: _applyFormula,
+            decoration: InputDecoration(hintText: 'Enter a value or formula, e.g. =SUM(B2:B8)', filled: false, border: InputBorder.none, enabledBorder: InputBorder.none, focusedBorder: InputBorder.none, contentPadding: EdgeInsets.zero, isDense: true),
+            style: TextStyle(fontSize: 12, color: fg),
+          )),
+        ])),
+        SizedBox(height: 12),
+        Expanded(child: _Panel(padding: EdgeInsets.zero, child: ClipRRect(
+          borderRadius: BorderRadius.circular(16),
+          child: SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: SingleChildScrollView(
+              child: Table(
+                defaultColumnWidth: FixedColumnWidth(116),
+                columnWidths: {0: FixedColumnWidth(48)},
+                border: TableBorder.all(color: line, width: .65),
+                children: [
+                  TableRow(children: [
+                    Container(height: 34, color: panel2),
+                    for (var col = 1; col <= _columnCount; col++)
+                      Container(height: 34, alignment: Alignment.center, color: panel2, child: Text(_columnName(col), style: TextStyle(fontSize: 11, fontWeight: FontWeight.w900, color: muted))),
+                  ]),
+                  for (var row = 1; row <= _rowCount; row++)
+                    TableRow(children: [
+                      Container(height: 35, alignment: Alignment.center, color: panel2, child: Text('$row', style: TextStyle(fontSize: 10, color: muted, fontWeight: FontWeight.w700))),
+                      for (var col = 1; col <= _columnCount; col++) _cell(book, engine, _address(col, row)),
+                    ]),
+                ],
+              ),
+            ),
+          ),
+        ))),
+        SizedBox(height: 9),
+        Row(children: [
+          Icon(Icons.cloud_done_outlined, color: widget.controller.supabaseEmail == null ? muted : mint, size: 15),
+          SizedBox(width: 7),
+          Expanded(child: Text(widget.controller.supabaseEmail == null ? 'Saved on this device · connect your account for sync' : widget.controller.cloudSaveStatus, style: TextStyle(color: muted, fontSize: 10))),
+          Text('20 rows · 8 columns', style: TextStyle(color: muted, fontSize: 10)),
+        ]),
+        SizedBox(height: 5),
+        Text('Formulas: =SUM(B2:B8) · =AVERAGE(B2:B8) · =A1*2 · =MIN(B2:B8) · =MAX(B2:B8) · =COUNT(B2:B8)', style: TextStyle(color: muted, fontSize: 9)),
+      ]),
+    );
+  }
+}
+
 class SettingsWorkspace extends StatefulWidget {
-  SettingsWorkspace({super.key, required this.controller, required this.onMessage});
+  const SettingsWorkspace({super.key, required this.controller, required this.onMessage});
   final AppController controller;
   final ValueChanged<String> onMessage;
   @override
@@ -905,60 +1095,12 @@ class SettingsWorkspace extends StatefulWidget {
 }
 
 class _SettingsWorkspaceState extends State<SettingsWorkspace> {
-  late final TextEditingController clientId, clientSecret;
-  bool busy = false;
-  bool supabaseBusy = false;
-
-  @override
-  void initState() {
-    super.initState();
-    clientId = TextEditingController(text: widget.controller.savedClientId);
-    clientSecret = TextEditingController(text: widget.controller.savedClientSecret);
-  }
-
-  @override
-  void dispose() {
-    clientId.dispose();
-    clientSecret.dispose();
-    super.dispose();
-  }
-
-  Future<void> _connectSupabase() async {
-    setState(() => supabaseBusy = true);
-    try {
-      await widget.controller.connectSupabase(
-        googleClientId: clientId.text,
-        googleClientSecret: clientSecret.text,
-      );
-      widget.onMessage('Google login connected. Supabase cloud sync is on.');
-    } catch (e) {
-      widget.onMessage('Supabase sign-in failed: $e');
-    } finally {
-      if (mounted) setState(() => supabaseBusy = false);
-    }
-  }
-
-  Future<void> _connect() async {
-    setState(() => busy = true);
-    try {
-      await widget.controller.connectDrive(clientId: clientId.text, clientSecret: clientSecret.text);
-      widget.onMessage('Google Drive connected.');
-    } catch (e) {
-      widget.onMessage('Google sign-in failed: $e');
-    } finally {
-      if (mounted) setState(() => busy = false);
-    }
-  }
-
   Future<void> _restore() async {
     final input = TextEditingController();
     final ok = await showDialog<bool>(context: context, builder: (ctx) => AlertDialog(
-      title: Text('Restore JSON backup'),
+      title: Text('Restore backup'),
       content: SizedBox(width: 480, child: TextField(controller: input, minLines: 6, maxLines: 10, decoration: InputDecoration(hintText: 'Paste your MR. Note backup JSON here...'))),
-      actions: [
-        TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text('Cancel')),
-        FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text('Restore')),
-      ],
+      actions: [TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text('Cancel')), FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text('Restore'))],
     ));
     if (ok == true) {
       try { await widget.controller.importBackup(input.text); widget.onMessage('Backup restored.'); }
@@ -967,65 +1109,114 @@ class _SettingsWorkspaceState extends State<SettingsWorkspace> {
     input.dispose();
   }
 
+  Widget _themeOption(String id, String title, String subtitle, Color swatch, Color surface) {
+    final active = widget.controller.themePreset == id;
+    return Expanded(child: InkWell(
+      borderRadius: BorderRadius.circular(15),
+      onTap: () => widget.controller.setThemePreset(id),
+      child: AnimatedContainer(
+        duration: Duration(milliseconds: 160),
+        padding: EdgeInsets.all(11),
+        decoration: BoxDecoration(color: active ? accent.withValues(alpha: .1) : panel2, borderRadius: BorderRadius.circular(15), border: Border.all(color: active ? accent : line, width: active ? 1.5 : 1)),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Container(height: 42, decoration: BoxDecoration(color: surface, borderRadius: BorderRadius.circular(10), border: Border.all(color: line)), child: Row(children: [
+            SizedBox(width: 10),
+            Container(width: 16, height: 16, decoration: BoxDecoration(color: swatch, borderRadius: BorderRadius.circular(5))),
+            SizedBox(width: 7),
+            Expanded(child: Container(height: 5, decoration: BoxDecoration(color: swatch.withValues(alpha: .25), borderRadius: BorderRadius.circular(5)))),
+            SizedBox(width: 10),
+          ])),
+          SizedBox(height: 10),
+          Text(title, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: fg)),
+          SizedBox(height: 3),
+          Text(subtitle, style: TextStyle(fontSize: 9, color: muted), maxLines: 2),
+          if (active) Padding(padding: EdgeInsets.only(top: 7), child: Row(children: [Icon(Icons.check_circle_rounded, size: 13, color: accent), SizedBox(width: 4), Text('Selected', style: TextStyle(fontSize: 9, color: accent, fontWeight: FontWeight.w800))])),
+        ]),
+      ),
+    ));
+  }
+
   @override
-  Widget build(BuildContext context) => ListView(padding: EdgeInsets.all(24), children: [
-    _Intro(eyebrow: 'PREFERENCES', title: 'Your space, your rules.', subtitle: 'Privacy-first settings and optional cloud sync.'),
-    SizedBox(height: 18),
+  Widget build(BuildContext context) => ListView(padding: EdgeInsets.all(22), children: [
+    _Intro(eyebrow: 'PREFERENCES', title: 'Make this space yours.', subtitle: 'A calm workspace for notes, numbers and everyday planning.'),
+    SizedBox(height: 17),
     _Panel(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Row(children: [Icon(Icons.palette_outlined, color: accent), SizedBox(width: 10), Text('Appearance', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15))]),
-      SizedBox(height: 8),
-      Text('Sage Night · an eye-comfort workspace with softened contrast and calm green tones.', style: TextStyle(color: muted, fontSize: 12, height: 1.5)),
-      SizedBox(height: 14),
-      Row(children: [
-        for (final color in [Color(0xFF0C120F), Color(0xFF141E18), Color(0xFF1B2921), Color(0xFFC0D2B5), Color(0xFF91C3A7)])
-          Container(width: 34, height: 34, margin: EdgeInsets.only(right: 9), decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(11), border: Border.all(color: line))),
-        Spacer(),
-        _Pill('ACTIVE THEME'),
+      SizedBox(height: 6),
+      Text('Choose a clean white look or a softer eye-comfort palette for long sessions.', style: TextStyle(color: muted, fontSize: 11, height: 1.5)),
+      SizedBox(height: 13),
+      Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        _themeOption('paper', 'Paper White', 'Bright and minimal', Color(0xFF485CB8), Color(0xFFFFFFFF)),
+        SizedBox(width: 9),
+        _themeOption('eye', 'Eye Comfort', 'Soft sage · lower glare', Color(0xFF52775B), Color(0xFFFAFCF7)),
+        SizedBox(width: 9),
+        _themeOption('midnight', 'Midnight', 'Deep, muted contrast', Color(0xFFC0D2B5), Color(0xFF141E18)),
       ]),
     ])),
     SizedBox(height: 12),
     _Panel(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Row(children: [Icon(Icons.cloud_done_outlined, color: mint), SizedBox(width: 10), Text('Supabase account & cloud sync', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15))]),
-      SizedBox(height: 8),
-      Text(widget.controller.supabaseEmail == null ? widget.controller.supabaseStatus : 'Signed in as ${widget.controller.supabaseEmail}', style: TextStyle(color: muted, fontSize: 11)),
-      SizedBox(height: 5),
-      Text(widget.controller.cloudSaveStatus, style: TextStyle(color: mint, fontSize: 10)),
-      SizedBox(height: 13),
-      TextField(controller: clientId, readOnly: true, decoration: InputDecoration(labelText: 'Google OAuth Web Client ID')),
+      Row(children: [Icon(Icons.sync_rounded, color: mint), SizedBox(width: 10), Text('Save & sync', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15))]),
       SizedBox(height: 9),
-      TextField(controller: clientSecret, obscureText: true, decoration: InputDecoration(labelText: 'Google OAuth Client Secret')),
-      SizedBox(height: 13),
-      Wrap(spacing: 8, runSpacing: 8, children: [
-        FilledButton.icon(onPressed: supabaseBusy ? null : _connectSupabase, icon: supabaseBusy ? SizedBox(width: 15, height: 15, child: CircularProgressIndicator(strokeWidth: 2)) : Icon(Icons.login_rounded), label: Text(supabaseBusy ? 'Connecting…' : 'Continue with Google')),
-        if (widget.controller.supabaseEmail != null)
-          OutlinedButton.icon(onPressed: () async { await widget.controller.disconnectSupabase(); widget.onMessage('Supabase account disconnected. Local notes remain on this device.'); }, icon: Icon(Icons.logout_rounded), label: Text('Sign out')),
+      Row(children: [
+        Icon(Icons.save_outlined, color: mint, size: 18), SizedBox(width: 9),
+        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text('Automatic device save', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12)),
+          Text(widget.controller.saveStatus, style: TextStyle(color: muted, fontSize: 10)),
+        ])),
+        _Pill('ON'),
       ]),
-      SizedBox(height: 10),
-      Text('Google provider must be enabled in Supabase Authentication and configured with this Google OAuth Web Client ID and secret. Local autosave remains active offline; signed-in notes sync securely across devices.', style: TextStyle(color: muted, fontSize: 10, height: 1.5)),
+      Divider(color: line, height: 22),
+      Row(children: [
+        Icon(Icons.cloud_done_outlined, color: widget.controller.supabaseEmail == null ? muted : mint, size: 18), SizedBox(width: 9),
+        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text('Cross-device sync', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12)),
+          Text(widget.controller.supabaseEmail == null ? 'Connect an account from the profile icon.' : widget.controller.cloudSaveStatus, style: TextStyle(color: muted, fontSize: 10)),
+        ])),
+        _Pill(widget.controller.supabaseEmail == null ? 'LOCAL' : 'SYNC ON'),
+      ]),
+      SizedBox(height: 8),
+      Text('Notes, reminders and spreadsheets are saved locally first. When an account is connected, changes sync automatically.', style: TextStyle(color: muted, fontSize: 10, height: 1.5)),
     ])),
     SizedBox(height: 12),
     _Panel(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Row(children: [Icon(Icons.cloud_sync_outlined, color: mint), SizedBox(width: 10), Text('Google Drive backup', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15))]),
-      SizedBox(height: 8),
-      Text(widget.controller.driveStatus, style: TextStyle(color: muted, fontSize: 11)),
+      Row(children: [Icon(Icons.tune_rounded, color: accent), SizedBox(width: 10), Text('Workspace', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15))]),
       SizedBox(height: 12),
-      Text('Uses the Google OAuth credentials configured above.', style: TextStyle(color: muted, fontSize: 11)),
-      SizedBox(height: 13),
-      Wrap(spacing: 8, runSpacing: 8, children: [
-        FilledButton.icon(onPressed: busy ? null : _connect, icon: busy ? SizedBox(width: 15, height: 15, child: CircularProgressIndicator(strokeWidth: 2)) : Icon(Icons.login_rounded), label: Text(busy ? 'Connecting...' : 'Continue with Google')),
-        if (widget.controller.driveEmail != null)
-          OutlinedButton.icon(onPressed: () async { await widget.controller.disconnectDrive(); widget.onMessage('Google Drive disconnected.'); }, icon: Icon(Icons.link_off_rounded), label: Text('Disconnect')),
+      Row(children: [
+        Container(width: 36, height: 36, decoration: BoxDecoration(color: panel2, borderRadius: BorderRadius.circular(11)), child: Icon(Icons.edit_note_rounded, color: mint)), SizedBox(width: 10),
+        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text('Autosave while typing', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12)),
+          Text('Changes are written to this device automatically.', style: TextStyle(color: muted, fontSize: 10)),
+        ])),
+        Icon(Icons.check_circle_rounded, color: mint),
       ]),
-      SizedBox(height: 10),
-      Text('Only the drive.file scope is requested. Configure your OAuth client in Google Cloud Console.', style: TextStyle(color: muted, fontSize: 10, height: 1.5)),
+      SizedBox(height: 13),
+      Row(children: [
+        Container(width: 36, height: 36, decoration: BoxDecoration(color: panel2, borderRadius: BorderRadius.circular(11)), child: Icon(Icons.grid_on_rounded, color: mint)), SizedBox(width: 10),
+        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text('Spreadsheet formulas', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12)),
+          Text('SUM, AVERAGE, MIN, MAX, COUNT and cell references.', style: TextStyle(color: muted, fontSize: 10)),
+        ])),
+        _Pill('READY'),
+      ]),
+      SizedBox(height: 13),
+      Row(children: [
+        Container(width: 36, height: 36, decoration: BoxDecoration(color: panel2, borderRadius: BorderRadius.circular(11)), child: Icon(Icons.notifications_active_outlined, color: mint)), SizedBox(width: 10),
+        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text('Reminders', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12)),
+          Text('Local notifications for note-linked reminders.', style: TextStyle(color: muted, fontSize: 10)),
+        ])),
+        Icon(Icons.check_circle_rounded, color: mint),
+      ]),
     ])),
     SizedBox(height: 12),
     _Panel(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Row(children: [Icon(Icons.backup_outlined, color: accent), SizedBox(width: 10), Text('Backup & restore', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15))]),
+      SizedBox(height: 7),
+      Text('Export or restore your notes, reminders and workbooks as one JSON backup.', style: TextStyle(color: muted, fontSize: 10)),
       SizedBox(height: 12),
       Wrap(spacing: 8, runSpacing: 8, children: [
-        OutlinedButton.icon(onPressed: () async { await Clipboard.setData(ClipboardData(text: await widget.controller.exportBackup())); widget.onMessage('Backup JSON copied to clipboard.'); }, icon: Icon(Icons.copy_rounded), label: Text('Copy JSON backup')),
-        OutlinedButton.icon(onPressed: _restore, icon: Icon(Icons.restore_rounded), label: Text('Restore from JSON')),
+        OutlinedButton.icon(onPressed: () async { await Clipboard.setData(ClipboardData(text: await widget.controller.exportBackup())); widget.onMessage('Backup copied to clipboard.'); }, icon: Icon(Icons.copy_rounded), label: Text('Copy backup')),
+        OutlinedButton.icon(onPressed: _restore, icon: Icon(Icons.restore_rounded), label: Text('Restore backup')),
         OutlinedButton.icon(onPressed: () => NotificationService.instance.showTestNotification().then((_) => widget.onMessage('Test notification requested.')).catchError((e) => widget.onMessage('Notification error: $e')), icon: Icon(Icons.notifications_active_outlined), label: Text('Test reminder')),
       ]),
     ])),
