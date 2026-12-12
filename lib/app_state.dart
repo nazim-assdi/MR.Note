@@ -12,6 +12,7 @@ import 'models.dart';
 import 'notification_service.dart';
 
 class AppController extends ChangeNotifier {
+  static const _defaultGoogleClientId = '940241984722-bjf7t0s4knvu3rdvvam60pbcol3ml11f.apps.googleusercontent.com';
   static const _notesKey = 'mr_note_flutter_notes_v1';
   static const _remindersKey = 'mr_note_flutter_reminders_v1';
   static const _themeKey = 'mr_note_flutter_dark_theme';
@@ -62,7 +63,7 @@ class AppController extends ChangeNotifier {
       darkMode = await _prefs.getBool(_themeKey) ?? true;
       notes = Note.decodeAll(await _prefs.getString(_notesKey));
       reminders = Reminder.decodeAll(await _prefs.getString(_remindersKey));
-      _clientId = await _prefs.getString(_clientIdKey);
+      _clientId = await _prefs.getString(_clientIdKey) ?? _defaultGoogleClientId;
       _clientSecret = await _prefs.getString(_clientSecretKey);
       if (notes.isEmpty) {
         final now = DateTime.now();
