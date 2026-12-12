@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:window_manager/window_manager.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'app_state.dart';
 import 'calculator_engine.dart';
@@ -21,6 +22,10 @@ const mint = Color(0xFF91C3A7);
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await Supabase.initialize(
+    url: 'https://rmgzkztemzxrmzgiswqz.supabase.co',
+    publishableKey: 'sb_publishable_Ek9ZZV7VdAfOtSciZnwcnA_nL1zK6DK',
+  );
   await NotificationService.instance.initialize();
   if (Platform.isWindows || Platform.isLinux) {
     final window = WindowManager.instance.getCurrent();
@@ -342,7 +347,7 @@ class _AppShellState extends State<AppShell> {
         Padding(padding: const EdgeInsets.fromLTRB(15, 6, 15, 14), child: Row(children: [
           const Icon(Icons.cloud_done_outlined, color: mint, size: 14),
           const SizedBox(width: 7),
-          Expanded(child: Text(c.firebaseEmail != null ? c.cloudSaveStatus : c.driveStatus != 'Not connected' ? c.driveStatus : c.saveStatus, style: const TextStyle(color: muted, fontSize: 10), maxLines: 1, overflow: TextOverflow.ellipsis)),
+          Expanded(child: Text(c.supabaseEmail != null ? c.cloudSaveStatus : c.driveStatus != 'Not connected' ? c.driveStatus : c.saveStatus, style: const TextStyle(color: muted, fontSize: 10), maxLines: 1, overflow: TextOverflow.ellipsis)),
         ])),
       ]),
     );
@@ -368,7 +373,7 @@ class _AppShellState extends State<AppShell> {
       appBar: width < 760 ? AppBar(
         backgroundColor: panel, title: const Text('MR. Note'),
         leading: Builder(builder: (ctx) => IconButton(icon: const Icon(Icons.menu_rounded), onPressed: () => Scaffold.of(ctx).openDrawer())),
-        actions: [IconButton(tooltip: c.firebaseEmail == null ? 'Firebase account' : c.firebaseEmail!, onPressed: () => _go(_Page.settings), icon: Icon(c.firebaseEmail == null ? Icons.account_circle_outlined : Icons.account_circle_rounded, color: c.firebaseEmail == null ? muted : mint))],
+        actions: [IconButton(tooltip: c.firebaseEmail == null ? 'Supabase account' : c.firebaseEmail!, onPressed: () => _go(_Page.settings), icon: Icon(c.firebaseEmail == null ? Icons.account_circle_outlined : Icons.account_circle_rounded, color: c.firebaseEmail == null ? muted : mint))],
       ) : null,
       body: SafeArea(child: Row(children: [
         if (width >= 760) _sidebar(compact: width < 1040),
@@ -841,45 +846,35 @@ class SettingsWorkspace extends StatefulWidget {
 
 class _SettingsWorkspaceState extends State<SettingsWorkspace> {
   late final TextEditingController clientId, clientSecret;
-  late final TextEditingController firebaseApiKey, firebaseAndroidAppId, firebaseWindowsAppId, firebaseProjectId, firebaseSenderId;
   bool busy = false;
-  bool firebaseBusy = false;
+  bool supabaseBusy = false;
+
   @override
   void initState() {
     super.initState();
     clientId = TextEditingController(text: widget.controller.savedClientId);
     clientSecret = TextEditingController(text: widget.controller.savedClientSecret);
-    firebaseApiKey = TextEditingController(text: widget.controller.savedFirebaseApiKey);
-    firebaseAndroidAppId = TextEditingController(text: widget.controller.savedFirebaseAndroidAppId);
-    firebaseWindowsAppId = TextEditingController(text: widget.controller.savedFirebaseWindowsAppId);
-    firebaseProjectId = TextEditingController(text: widget.controller.savedFirebaseProjectId);
-    firebaseSenderId = TextEditingController(text: widget.controller.savedFirebaseSenderId);
   }
+
   @override
   void dispose() {
-    clientId.dispose(); clientSecret.dispose();
-    firebaseApiKey.dispose(); firebaseAndroidAppId.dispose(); firebaseWindowsAppId.dispose();
-    firebaseProjectId.dispose(); firebaseSenderId.dispose();
+    clientId.dispose();
+    clientSecret.dispose();
     super.dispose();
   }
 
-  Future<void> _connectFirebase() async {
-    setState(() => firebaseBusy = true);
+  Future<void> _connectSupabase() async {
+    setState(() => supabaseBusy = true);
     try {
-      await widget.controller.connectFirebase(
-        apiKey: firebaseApiKey.text,
-        androidAppId: firebaseAndroidAppId.text,
-        windowsAppId: firebaseWindowsAppId.text,
-        projectId: firebaseProjectId.text,
-        senderId: firebaseSenderId.text,
+      await widget.controller.connectSupabase(
         googleClientId: clientId.text,
         googleClientSecret: clientSecret.text,
       );
-      widget.onMessage('Firebase Google login connected. Cloud autosave is on.');
+      widget.onMessage('Google login connected. Supabase cloud sync is on.');
     } catch (e) {
-      widget.onMessage('Firebase login failed: $e');
+      widget.onMessage('Supabase sign-in failed: $e');
     } finally {
-      if (mounted) setState(() => firebaseBusy = false);
+      if (mounted) setState(() => supabaseBusy = false);
     }
   }
 
@@ -891,9 +886,7 @@ class _SettingsWorkspaceState extends State<SettingsWorkspace> {
     } catch (e) {
       widget.onMessage('Google sign-in failed: $e');
     } finally {
-      if (mounted) {
-        setState(() => busy = false);
-      }
+      if (mounted) setState(() => busy = false);
     }
   }
 
@@ -932,29 +925,23 @@ class _SettingsWorkspaceState extends State<SettingsWorkspace> {
     ])),
     const SizedBox(height: 12),
     _Panel(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      const Row(children: [Icon(Icons.verified_user_outlined, color: mint), SizedBox(width: 10), Text('Firebase account & cloud autosave', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15))]),
+      const Row(children: [Icon(Icons.cloud_done_outlined, color: mint), SizedBox(width: 10), Text('Supabase account & cloud sync', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15))]),
       const SizedBox(height: 8),
-      Text(widget.controller.firebaseEmail == null ? widget.controller.firebaseStatus : 'Signed in as ${widget.controller.firebaseEmail}', style: const TextStyle(color: muted, fontSize: 11)),
+      Text(widget.controller.supabaseEmail == null ? widget.controller.supabaseStatus : 'Signed in as ${widget.controller.supabaseEmail}', style: const TextStyle(color: muted, fontSize: 11)),
       const SizedBox(height: 5),
       Text(widget.controller.cloudSaveStatus, style: const TextStyle(color: mint, fontSize: 10)),
       const SizedBox(height: 13),
-      TextField(controller: firebaseApiKey, decoration: const InputDecoration(labelText: 'Firebase Web API Key')),
+      TextField(controller: clientId, decoration: const InputDecoration(labelText: 'Google OAuth Web Client ID')),
       const SizedBox(height: 9),
-      TextField(controller: firebaseProjectId, decoration: const InputDecoration(labelText: 'Firebase Project ID')),
-      const SizedBox(height: 9),
-      TextField(controller: firebaseSenderId, decoration: const InputDecoration(labelText: 'Firebase Messaging Sender ID')),
-      const SizedBox(height: 9),
-      TextField(controller: firebaseAndroidAppId, decoration: const InputDecoration(labelText: 'Android Firebase App ID')),
-      const SizedBox(height: 9),
-      TextField(controller: firebaseWindowsAppId, decoration: const InputDecoration(labelText: 'Windows Firebase App ID')),
+      TextField(controller: clientSecret, obscureText: true, decoration: const InputDecoration(labelText: 'Google OAuth Client Secret')),
       const SizedBox(height: 13),
       Wrap(spacing: 8, runSpacing: 8, children: [
-        FilledButton.icon(onPressed: firebaseBusy ? null : _connectFirebase, icon: firebaseBusy ? const SizedBox(width: 15, height: 15, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.login_rounded), label: Text(firebaseBusy ? 'Connecting…' : 'Sign in with Google')),
-        if (widget.controller.firebaseEmail != null)
-          OutlinedButton.icon(onPressed: () async { await widget.controller.disconnectFirebase(); widget.onMessage('Firebase account disconnected. Local notes remain on this device.'); }, icon: const Icon(Icons.logout_rounded), label: const Text('Sign out')),
+        FilledButton.icon(onPressed: supabaseBusy ? null : _connectSupabase, icon: supabaseBusy ? const SizedBox(width: 15, height: 15, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.login_rounded), label: Text(supabaseBusy ? 'Connecting…' : 'Continue with Google')),
+        if (widget.controller.supabaseEmail != null)
+          OutlinedButton.icon(onPressed: () async { await widget.controller.disconnectSupabase(); widget.onMessage('Supabase account disconnected. Local notes remain on this device.'); }, icon: const Icon(Icons.logout_rounded), label: const Text('Sign out')),
       ]),
       const SizedBox(height: 10),
-      const Text('Google OAuth Client ID and secret are shared with the Google Drive section below. Enable Google in Firebase Authentication, create a Cloud Firestore database, and publish the included firestore.rules. Use the matching Firebase App ID for Android and Windows.', style: TextStyle(color: muted, fontSize: 10, height: 1.5)),
+      const Text('Google provider must be enabled in Supabase Authentication and configured with this Google OAuth Web Client ID and secret. Local autosave remains active offline; signed-in notes sync securely across devices.', style: TextStyle(color: muted, fontSize: 10, height: 1.5)),
     ])),
     const SizedBox(height: 12),
     _Panel(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
