@@ -89,6 +89,9 @@ class SpreadsheetEngine {
         if (raw.isEmpty) {
           continue;
         }
+        if (!raw.startsWith('=') && double.tryParse(raw.replaceAll(',', '')) == null) {
+          continue;
+        }
         result.add(_cell(address, stack));
       }
     }
