@@ -28,7 +28,7 @@ Use one Google Cloud **Web application** OAuth client for the Supabase Google pr
 - `https://rmgzkztemzxrmzgiswqz.supabase.co/auth/v1/callback`
 - `http://localhost:8000`
 
-Keep Authorized JavaScript origins empty for this native desktop/mobile app. In Supabase Dashboard, enable Google and save the same Web Client ID and Client Secret. In MR. Note Settings, the Web Client ID is already filled in. Windows/Linux desktop sign-in also needs the Client Secret in the local Settings field; Android can leave that field blank. The desktop OAuth secret is part of a public native-app OAuth flow and is not a service-account key; do not commit it to GitHub.
+Keep Authorized JavaScript origins empty for this native desktop/mobile app. In Supabase Dashboard, enable Google and save the same Web Client ID and Client Secret. MR. Note already includes the Web Client ID. On Windows/Linux, enter the Web Client Secret once from the profile/account menu; it is stored locally on that device. Android does not need the secret. The desktop OAuth secret is part of a public native-app OAuth flow and is not a service-account key; do not commit it to GitHub.
 
 ## Google Drive backup
 
