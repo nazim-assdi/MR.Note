@@ -42,17 +42,17 @@ Future<void> main() async {
     final window = WindowManager.instance.getCurrent();
     if (window != null) {
       window.title = 'MR. Note — Your private workspace';
-      window.minimumSize = Size(980, 660).toNative();
-      window.setSize(Size(1380, 880).toNative(), false);
+      window.minimumSize = const Size(980, 660).toNative();
+      window.setSize(const Size(1380, 880).toNative(), false);
       window.center();
       window.show();
     }
   }
-  runApp(MrNoteApp());
+  runApp(const MrNoteApp());
 }
 
 class MrNoteApp extends StatefulWidget {
-  MrNoteApp({super.key});
+  const MrNoteApp({super.key});
   @override
   State<MrNoteApp> createState() => _MrNoteAppState();
 }
@@ -127,7 +127,7 @@ class _MrNoteAppState extends State<MrNoteApp> with WidgetsBindingObserver {
 }
 
 class _Splash extends StatelessWidget {
-  _Splash();
+  const _Splash();
   @override
   Widget build(BuildContext context) => Scaffold(
     body: Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
@@ -141,7 +141,7 @@ class _Splash extends StatelessWidget {
 }
 
 class _Mark extends StatelessWidget {
-  _Mark({this.size = 38});
+  const _Mark({this.size = 38});
   final double size;
   @override
   Widget build(BuildContext context) => Container(
@@ -158,7 +158,7 @@ class _Mark extends StatelessWidget {
 enum _Page { notes, favorites, reminders, calculator, spreadsheet, settings, trash }
 
 class AppShell extends StatefulWidget {
-  AppShell({super.key, required this.controller});
+  const AppShell({super.key, required this.controller});
   final AppController controller;
   @override
   State<AppShell> createState() => _AppShellState();
@@ -173,7 +173,7 @@ class _AppShellState extends State<AppShell> {
   @override
   void initState() {
     super.initState();
-    clock = Timer.periodic(Duration(seconds: 1), (_) {
+    clock = Timer.periodic(const Duration(seconds: 1), (_) {
       if (mounted) {
         setState(() => now = DateTime.now());
       }
@@ -263,21 +263,21 @@ class _AppShellState extends State<AppShell> {
     if (notes.isEmpty) { _message('Create a note before setting a reminder.'); return; }
     final selected = note ?? widget.controller.selectedNote ?? notes.first;
     final title = TextEditingController(text: selected.title);
-    var due = DateTime.now().add(Duration(hours: 1));
+    var due = DateTime.now().add(const Duration(hours: 1));
     var repeat = 'Never';
     final ok = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => StatefulBuilder(
         builder: (context, refresh) => AlertDialog(
-          title: Text('Create a reminder'),
+          title: const Text('Create a reminder'),
           content: SizedBox(width: 370, child: Column(mainAxisSize: MainAxisSize.min, children: [
-            TextField(controller: title, decoration: InputDecoration(labelText: 'Reminder title')),
+            TextField(controller: title, decoration: const InputDecoration(labelText: 'Reminder title')),
             ListTile(
               contentPadding: EdgeInsets.zero,
-              leading: Icon(Icons.event_rounded),
+              leading: const Icon(Icons.event_rounded),
               title: Text(DateFormat('EEE, d MMM yyyy').format(due)),
               onTap: () async {
-                final date = await showDatePicker(context: context, initialDate: due, firstDate: DateTime.now(), lastDate: DateTime.now().add(Duration(days: 3650)));
+                final date = await showDatePicker(context: context, initialDate: due, firstDate: DateTime.now(), lastDate: DateTime.now().add(const Duration(days: 3650)));
                 if (date != null) {
                   refresh(() => due = DateTime(date.year, date.month, date.day, due.hour, due.minute));
                 }
@@ -285,7 +285,7 @@ class _AppShellState extends State<AppShell> {
             ),
             ListTile(
               contentPadding: EdgeInsets.zero,
-              leading: Icon(Icons.schedule_rounded),
+              leading: const Icon(Icons.schedule_rounded),
               title: Text(DateFormat('h:mm a').format(due)),
               onTap: () async {
                 final time = await showTimePicker(context: context, initialTime: TimeOfDay.fromDateTime(due));
@@ -296,14 +296,14 @@ class _AppShellState extends State<AppShell> {
             ),
             DropdownButtonFormField<String>(
               initialValue: repeat,
-              decoration: InputDecoration(labelText: 'Repeat'),
-              items: ['Never', 'Daily', 'Weekly'].map((v) => DropdownMenuItem(value: v, child: Text(v))).toList(),
+              decoration: const InputDecoration(labelText: 'Repeat'),
+              items: const ['Never', 'Daily', 'Weekly'].map((v) => DropdownMenuItem(value: v, child: Text(v))).toList(),
               onChanged: (v) => refresh(() => repeat = v ?? 'Never'),
             ),
           ])),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: Text('Cancel')),
-            FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: Text('Save reminder')),
+            TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancel')),
+            FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('Save reminder')),
           ],
         ),
       ),
@@ -334,9 +334,9 @@ class _AppShellState extends State<AppShell> {
         Padding(
           padding: EdgeInsets.fromLTRB(compact ? 12 : 20, 22, 12, 18),
           child: Row(children: [
-            _Mark(),
+            const _Mark(),
             if (!compact) ...[
-              SizedBox(width: 11),
+              const SizedBox(width: 11),
               Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text('MR. Note', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
                 Text('PRIVATE WORKSPACE', style: TextStyle(color: muted, fontSize: 8, letterSpacing: 1.2)),
@@ -345,7 +345,7 @@ class _AppShellState extends State<AppShell> {
           ]),
         ),
         if (!compact) _Stats(notes: c.activeNoteCount, pins: c.pinnedCount, reminders: c.reminderCount),
-        SizedBox(height: 15),
+        const SizedBox(height: 15),
         _Nav(icon: Icons.notes_rounded, label: 'All notes', active: page == _Page.notes && c.activeFolder == 'All notes', compact: compact, onTap: () => _go(_Page.notes)),
         _Nav(icon: Icons.star_rounded, label: 'Favorites', active: page == _Page.favorites, compact: compact, onTap: () => _go(_Page.favorites)),
         _Nav(icon: Icons.notifications_active_rounded, label: 'Reminders', active: page == _Page.reminders, compact: compact, onTap: () => _go(_Page.reminders)),
@@ -353,7 +353,7 @@ class _AppShellState extends State<AppShell> {
         _Nav(icon: Icons.grid_on_rounded, label: 'Spreadsheet', active: page == _Page.spreadsheet, compact: compact, onTap: () => _go(_Page.spreadsheet)),
         if (!compact) Padding(padding: EdgeInsets.fromLTRB(20, 17, 20, 7), child: Align(alignment: Alignment.centerLeft, child: Text('YOUR FOLDERS', style: TextStyle(color: muted, fontSize: 9, letterSpacing: 1.2, fontWeight: FontWeight.w800)))),
         Expanded(child: ListView(
-          padding: EdgeInsets.symmetric(horizontal: 8),
+          padding: const EdgeInsets.symmetric(horizontal: 8),
           children: c.folders.map((f) => _Nav(icon: Icons.folder_rounded, label: f, active: page == _Page.notes && c.activeFolder == f, compact: compact, small: true, onTap: () => _folder(f))).toList(),
         )),
         _Nav(icon: Icons.delete_outline_rounded, label: 'Trash', active: page == _Page.trash, compact: compact, onTap: () => _go(_Page.trash)),
@@ -371,20 +371,20 @@ class _AppShellState extends State<AppShell> {
       decoration: BoxDecoration(color: panel2, border: Border(right: BorderSide(color: line))),
       child: Column(children: [
         Padding(
-          padding: EdgeInsets.fromLTRB(16, 17, 14, 11),
+          padding: const EdgeInsets.fromLTRB(16, 17, 14, 11),
           child: Row(children: [
-            Expanded(child: Text('Your notes', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15))),
-            IconButton.filledTonal(onPressed: () => setState(() => c.createNote(folder: c.folders.contains(c.activeFolder) ? c.activeFolder : 'Personal')), icon: Icon(Icons.add_rounded), tooltip: 'Create note'),
+            const Expanded(child: Text('Your notes', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15))),
+            IconButton.filledTonal(onPressed: () => setState(() => c.createNote(folder: c.folders.contains(c.activeFolder) ? c.activeFolder : 'Personal')), icon: const Icon(Icons.add_rounded), tooltip: 'Create note'),
           ]),
         ),
-        Padding(padding: EdgeInsets.symmetric(horizontal: 14), child: TextField(onChanged: (v) => setState(() => search = v), decoration: InputDecoration(prefixIcon: Icon(Icons.search_rounded, size: 19), hintText: 'Search notes', isDense: true))),
-        SizedBox(height: 12),
+        Padding(padding: const EdgeInsets.symmetric(horizontal: 14), child: TextField(onChanged: (v) => setState(() => search = v), decoration: const InputDecoration(prefixIcon: Icon(Icons.search_rounded, size: 19), hintText: 'Search notes', isDense: true))),
+        const SizedBox(height: 12),
         Expanded(child: list.isEmpty
-          ? _Empty(icon: Icons.note_add_outlined, title: 'Nothing here yet', subtitle: 'Create a note or try another search.')
+          ? const _Empty(icon: Icons.note_add_outlined, title: 'Nothing here yet', subtitle: 'Create a note or try another search.')
           : ListView.separated(
-              padding: EdgeInsets.fromLTRB(12, 2, 12, 14),
+              padding: const EdgeInsets.fromLTRB(12, 2, 12, 14),
               itemCount: list.length,
-              separatorBuilder: (_, _) => SizedBox(height: 8),
+              separatorBuilder: (_, _) => const SizedBox(height: 8),
               itemBuilder: (context, index) {
                 final note = list[index];
                 return _NoteTile(
@@ -403,9 +403,9 @@ class _AppShellState extends State<AppShell> {
               },
             ),
         ),
-        Padding(padding: EdgeInsets.fromLTRB(15, 6, 15, 14), child: Row(children: [
+        Padding(padding: const EdgeInsets.fromLTRB(15, 6, 15, 14), child: Row(children: [
           Icon(Icons.cloud_done_outlined, color: mint, size: 14),
-          SizedBox(width: 7),
+          const SizedBox(width: 7),
           Expanded(child: Text(c.supabaseEmail != null ? c.cloudSaveStatus : c.driveStatus != 'Not connected' ? c.driveStatus : c.saveStatus, style: TextStyle(color: muted, fontSize: 10), maxLines: 1, overflow: TextOverflow.ellipsis)),
         ])),
       ]),
@@ -420,10 +420,10 @@ class _AppShellState extends State<AppShell> {
     final content = switch (page) {
       _Page.notes || _Page.favorites || _Page.trash => Row(children: [
         Expanded(child: _notes(desktop: desktop)),
-        if (desktop) Expanded(child: c.selectedNote == null ? _Empty(icon: Icons.edit_note_rounded, title: 'Choose a note', subtitle: 'Select a note to start writing.') : NoteEditor(controller: c, note: c.selectedNote!, onReminder: () => _addReminder(c.selectedNote))),
+        if (desktop) Expanded(child: c.selectedNote == null ? const _Empty(icon: Icons.edit_note_rounded, title: 'Choose a note', subtitle: 'Select a note to start writing.') : NoteEditor(controller: c, note: c.selectedNote!, onReminder: () => _addReminder(c.selectedNote))),
       ]),
       _Page.reminders => ReminderWorkspace(controller: c),
-      _Page.calculator => CalculatorWorkspace(),
+      _Page.calculator => const CalculatorWorkspace(),
       _Page.spreadsheet => SpreadsheetWorkspace(controller: c),
       _Page.settings => SettingsWorkspace(controller: c, onMessage: _message),
     };
@@ -431,8 +431,8 @@ class _AppShellState extends State<AppShell> {
     return Scaffold(
       drawer: width < 760 ? Drawer(backgroundColor: panel, child: _sidebar(compact: false)) : null,
       appBar: width < 760 ? AppBar(
-        backgroundColor: panel, title: Text('MR. Note'),
-        leading: Builder(builder: (ctx) => IconButton(icon: Icon(Icons.menu_rounded), onPressed: () => Scaffold.of(ctx).openDrawer())),
+        backgroundColor: panel, title: const Text('MR. Note'),
+        leading: Builder(builder: (ctx) => IconButton(icon: const Icon(Icons.menu_rounded), onPressed: () => Scaffold.of(ctx).openDrawer())),
         actions: [IconButton(tooltip: c.supabaseEmail == null ? 'Connect account' : c.supabaseEmail!, onPressed: _showAccountDialog, icon: Icon(c.supabaseEmail == null ? Icons.account_circle_outlined : Icons.account_circle_rounded, color: c.supabaseEmail == null ? muted : mint))],
       ) : null,
       body: SafeArea(child: Row(children: [
@@ -440,15 +440,15 @@ class _AppShellState extends State<AppShell> {
         Expanded(child: Column(children: [
           Container(
             height: 76,
-            padding: EdgeInsets.symmetric(horizontal: 25),
+            padding: const EdgeInsets.symmetric(horizontal: 25),
             decoration: BoxDecoration(color: bg, border: Border(bottom: BorderSide(color: line))),
             child: Row(children: [
               Expanded(child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(_title, style: TextStyle(fontSize: 19, fontWeight: FontWeight.w900, letterSpacing: -.4)),
+                Text(_title, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w900, letterSpacing: -.4)),
                 Text(DateFormat('EEEE, d MMMM yyyy').format(now), style: TextStyle(color: muted, fontSize: 10)),
               ])),
               Text(DateFormat('hh:mm:ss a').format(now), style: TextStyle(color: accent, fontSize: 13)),
-              SizedBox(width: 12),
+              const SizedBox(width: 12),
               IconButton(tooltip: c.supabaseEmail == null ? 'Connect account' : c.supabaseEmail!, onPressed: _showAccountDialog, icon: Icon(c.supabaseEmail == null ? Icons.account_circle_outlined : Icons.account_circle_rounded, color: c.supabaseEmail == null ? muted : mint)),
               IconButton(tooltip: 'Settings', onPressed: () => _go(_Page.settings), icon: Icon(Icons.settings_outlined, color: muted)),
             ]),
@@ -461,12 +461,12 @@ class _AppShellState extends State<AppShell> {
 }
 
 class _Stats extends StatelessWidget {
-  _Stats({required this.notes, required this.pins, required this.reminders});
+  const _Stats({required this.notes, required this.pins, required this.reminders});
   final int notes, pins, reminders;
   @override
   Widget build(BuildContext context) => Container(
-    margin: EdgeInsets.symmetric(horizontal: 14),
-    padding: EdgeInsets.symmetric(vertical: 12, horizontal: 8),
+    margin: const EdgeInsets.symmetric(horizontal: 14),
+    padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
     decoration: BoxDecoration(color: panel2, borderRadius: BorderRadius.circular(13)),
     child: Row(mainAxisAlignment: MainAxisAlignment.spaceAround, children: [
       _Stat(value: notes, label: 'NOTES'), _Stat(value: pins, label: 'PINNED'), _Stat(value: reminders, label: 'ALERTS'),
@@ -475,7 +475,7 @@ class _Stats extends StatelessWidget {
 }
 
 class _Stat extends StatelessWidget {
-  _Stat({required this.value, required this.label});
+  const _Stat({required this.value, required this.label});
   final int value;
   final String label;
   @override
@@ -486,7 +486,7 @@ class _Stat extends StatelessWidget {
 }
 
 class _Nav extends StatelessWidget {
-  _Nav({required this.icon, required this.label, required this.active, required this.compact, required this.onTap, this.small = false});
+  const _Nav({required this.icon, required this.label, required this.active, required this.compact, required this.onTap, this.small = false});
   final IconData icon;
   final String label;
   final bool active, compact, small;
@@ -502,13 +502,13 @@ class _Nav extends StatelessWidget {
         child: InkWell(
           onTap: onTap, borderRadius: BorderRadius.circular(11),
           child: SizedBox(height: small ? 39 : 43, child: Row(children: [
-            SizedBox(width: 13),
+            const SizedBox(width: 13),
             Icon(icon, size: 18, color: active ? accent : muted),
             if (!compact) ...[
-              SizedBox(width: 12),
+              const SizedBox(width: 12),
               Expanded(child: Text(label, style: TextStyle(color: active ? fg : muted, fontWeight: active ? FontWeight.w700 : FontWeight.w500, fontSize: 12))),
               if (active) Container(width: 4, height: 20, decoration: BoxDecoration(color: accent, borderRadius: BorderRadius.circular(4))),
-              SizedBox(width: 9),
+              const SizedBox(width: 9),
             ],
           ])),
         ),
@@ -518,7 +518,7 @@ class _Nav extends StatelessWidget {
 }
 
 class _Panel extends StatelessWidget {
-  _Panel({required this.child, this.padding = EdgeInsets.all(18)});
+  const _Panel({required this.child, this.padding = const EdgeInsets.all(18)});
   final Widget child;
   final EdgeInsets padding;
   @override
@@ -530,7 +530,7 @@ class _Panel extends StatelessWidget {
 }
 
 class _NoteTile extends StatelessWidget {
-  _NoteTile({required this.note, required this.selected, required this.onTap, this.trash = false, this.onRestore, this.onDelete});
+  const _NoteTile({required this.note, required this.selected, required this.onTap, this.trash = false, this.onRestore, this.onDelete});
   final Note note;
   final bool selected, trash;
   final VoidCallback onTap;
@@ -542,8 +542,8 @@ class _NoteTile extends StatelessWidget {
       onTap: onTap,
       borderRadius: BorderRadius.circular(13),
       child: AnimatedContainer(
-        duration: Duration(milliseconds: 150),
-        padding: EdgeInsets.all(13),
+        duration: const Duration(milliseconds: 150),
+        padding: const EdgeInsets.all(13),
         decoration: BoxDecoration(
           color: selected ? accent.withValues(alpha: .12) : panel2.withValues(alpha: .55),
           borderRadius: BorderRadius.circular(13),
@@ -551,16 +551,16 @@ class _NoteTile extends StatelessWidget {
         ),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
-            Expanded(child: Text(note.title.isEmpty ? 'Untitled note' : note.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800))),
+            Expanded(child: Text(note.title.isEmpty ? 'Untitled note' : note.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800))),
             if (trash) ...[
               IconButton(visualDensity: VisualDensity.compact, tooltip: 'Restore', onPressed: onRestore, icon: Icon(Icons.restore_rounded, size: 15, color: mint)),
-              IconButton(visualDensity: VisualDensity.compact, tooltip: 'Delete permanently', onPressed: onDelete, icon: Icon(Icons.delete_forever_outlined, size: 15, color: Color(0xFFFF8D9C))),
-            ] else if (note.pinned) Icon(Icons.star_rounded, size: 14, color: Color(0xFFF1C879)),
+              IconButton(visualDensity: VisualDensity.compact, tooltip: 'Delete permanently', onPressed: onDelete, icon: const Icon(Icons.delete_forever_outlined, size: 15, color: Color(0xFFFF8D9C))),
+            ] else if (note.pinned) const Icon(Icons.star_rounded, size: 14, color: Color(0xFFF1C879)),
           ]),
-          SizedBox(height: 5),
+          const SizedBox(height: 5),
           Text(preview.isEmpty ? 'No additional text' : preview, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 10, height: 1.5, color: muted)),
-          SizedBox(height: 9),
-          Row(children: [ _Pill(note.folder), Spacer(), Text(DateFormat('MMM d').format(note.updatedAt), style: TextStyle(fontSize: 9, color: muted)) ]),
+          const SizedBox(height: 9),
+          Row(children: [ _Pill(note.folder), const Spacer(), Text(DateFormat('MMM d').format(note.updatedAt), style: TextStyle(fontSize: 9, color: muted)) ]),
         ]),
       ),
     );
@@ -568,7 +568,7 @@ class _NoteTile extends StatelessWidget {
 }
 
 class NoteEditor extends StatefulWidget {
-  NoteEditor({super.key, required this.controller, required this.note, required this.onReminder});
+  const NoteEditor({super.key, required this.controller, required this.note, required this.onReminder});
   final AppController controller;
   final Note note;
   final VoidCallback onReminder;
@@ -613,36 +613,36 @@ class _NoteEditorState extends State<NoteEditor> {
   Widget build(BuildContext context) {
     final words = body.text.trim().isEmpty ? 0 : body.text.trim().split(RegExp(r'\s+')).length;
     return Padding(
-      padding: EdgeInsets.all(22),
+      padding: const EdgeInsets.all(22),
       child: _Panel(
-        padding: EdgeInsets.fromLTRB(22, 16, 22, 12),
+        padding: const EdgeInsets.fromLTRB(22, 16, 22, 12),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
             _Pill(widget.note.folder),
-            SizedBox(width: 8),
+            const SizedBox(width: 8),
             Expanded(child: Text('Edited ${DateFormat('MMM d • h:mm a').format(widget.note.updatedAt)}', style: TextStyle(fontSize: 10, color: muted))),
             IconButton(tooltip: 'Add reminder', onPressed: widget.onReminder, icon: Icon(Icons.alarm_add_rounded, color: mint)),
-            IconButton(tooltip: 'Pin note', onPressed: () => widget.controller.togglePin(widget.note.id), icon: Icon(widget.note.pinned ? Icons.star_rounded : Icons.star_border_rounded, color: widget.note.pinned ? Color(0xFFF1C879) : muted)),
+            IconButton(tooltip: 'Pin note', onPressed: () => widget.controller.togglePin(widget.note.id), icon: Icon(widget.note.pinned ? Icons.star_rounded : Icons.star_border_rounded, color: widget.note.pinned ? const Color(0xFFF1C879) : muted)),
             IconButton(tooltip: 'Move to trash', onPressed: () => widget.controller.trashNote(widget.note.id), icon: Icon(Icons.delete_outline_rounded, color: muted)),
           ]),
-          SizedBox(height: 10),
-          TextField(controller: title, onChanged: (_) => _save(), maxLines: 1, style: TextStyle(fontSize: 25, fontWeight: FontWeight.w900, letterSpacing: -.7), decoration: InputDecoration(hintText: 'Note title', filled: false, border: InputBorder.none, enabledBorder: InputBorder.none, focusedBorder: InputBorder.none, contentPadding: EdgeInsets.zero)),
+          const SizedBox(height: 10),
+          TextField(controller: title, onChanged: (_) => _save(), maxLines: 1, style: const TextStyle(fontSize: 25, fontWeight: FontWeight.w900, letterSpacing: -.7), decoration: const InputDecoration(hintText: 'Note title', filled: false, border: InputBorder.none, enabledBorder: InputBorder.none, focusedBorder: InputBorder.none, contentPadding: EdgeInsets.zero)),
           Row(children: [
             DropdownButton<String>(
               value: widget.controller.folders.contains(widget.note.folder) ? widget.note.folder : widget.controller.folders.first,
-              underline: SizedBox.shrink(),
+              underline: const SizedBox.shrink(),
               items: widget.controller.folders.map((f) => DropdownMenuItem(value: f, child: Text(f))).toList(),
               onChanged: (v) { if (v != null) _save(folder: v); },
             ),
-            SizedBox(width: 12),
-            Expanded(child: TextField(controller: tags, onSubmitted: (_) => _save(), onChanged: (_) => _save(), style: TextStyle(fontSize: 11), decoration: InputDecoration(hintText: 'Tags, separated by commas', filled: false, border: InputBorder.none, enabledBorder: InputBorder.none, focusedBorder: InputBorder.none, contentPadding: EdgeInsets.zero))),
+            const SizedBox(width: 12),
+            Expanded(child: TextField(controller: tags, onSubmitted: (_) => _save(), onChanged: (_) => _save(), style: const TextStyle(fontSize: 11), decoration: const InputDecoration(hintText: 'Tags, separated by commas', filled: false, border: InputBorder.none, enabledBorder: InputBorder.none, focusedBorder: InputBorder.none, contentPadding: EdgeInsets.zero))),
           ]),
           Divider(color: line, height: 20),
           Row(children: [
             Text('NOTE CONTENT', style: TextStyle(color: muted, fontSize: 9, fontWeight: FontWeight.w800, letterSpacing: 1.1)),
-            Spacer(), Text('$words words  ·  ${body.text.length} characters', style: TextStyle(color: muted, fontSize: 10)),
+            const Spacer(), Text('$words words  ·  ${body.text.length} characters', style: TextStyle(color: muted, fontSize: 10)),
           ]),
-          SizedBox(height: 8),
+          const SizedBox(height: 8),
           Expanded(child: TextField(
             controller: body,
             onChanged: (_) { setState(() {}); _save(); },
@@ -650,14 +650,14 @@ class _NoteEditorState extends State<NoteEditor> {
             keyboardType: TextInputType.multiline,
             textAlignVertical: TextAlignVertical.top,
             style: TextStyle(fontSize: 14, height: 1.8, color: fg),
-            decoration: InputDecoration(hintText: 'Start writing...\n\nA thought, a plan, a meeting note — keep it here.', filled: false, border: InputBorder.none, enabledBorder: InputBorder.none, focusedBorder: InputBorder.none, contentPadding: EdgeInsets.zero),
+            decoration: const InputDecoration(hintText: 'Start writing...\n\nA thought, a plan, a meeting note — keep it here.', filled: false, border: InputBorder.none, enabledBorder: InputBorder.none, focusedBorder: InputBorder.none, contentPadding: EdgeInsets.zero),
           )),
           Divider(color: line, height: 17),
           Row(children: [
-            Icon(widget.controller.saveStatus.contains('failed') ? Icons.warning_amber_rounded : Icons.check_circle_outline_rounded, color: widget.controller.saveStatus.contains('failed') ? Color(0xFFE0A16D) : mint, size: 15),
-            SizedBox(width: 7),
+            Icon(widget.controller.saveStatus.contains('failed') ? Icons.warning_amber_rounded : Icons.check_circle_outline_rounded, color: widget.controller.saveStatus.contains('failed') ? const Color(0xFFE0A16D) : mint, size: 15),
+            const SizedBox(width: 7),
             Expanded(child: Text(widget.controller.saveStatus, style: TextStyle(color: muted, fontSize: 10), maxLines: 1, overflow: TextOverflow.ellipsis)),
-            SizedBox(width: 8),
+            const SizedBox(width: 8),
             Text(widget.controller.supabaseEmail == null ? 'Device autosave' : widget.controller.cloudSaveStatus, style: TextStyle(color: muted, fontSize: 9), maxLines: 1, overflow: TextOverflow.ellipsis),
           ]),
         ]),
@@ -667,42 +667,42 @@ class _NoteEditorState extends State<NoteEditor> {
 }
 
 class NoteDetailPage extends StatelessWidget {
-  NoteDetailPage({super.key, required this.controller, required this.note, required this.onReminder});
+  const NoteDetailPage({super.key, required this.controller, required this.note, required this.onReminder});
   final AppController controller;
   final Note note;
   final VoidCallback onReminder;
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text('Edit note'), backgroundColor: panel),
+    appBar: AppBar(title: const Text('Edit note'), backgroundColor: panel),
     body: NoteEditor(controller: controller, note: note, onReminder: onReminder),
   );
 }
 
 class ReminderWorkspace extends StatelessWidget {
-  ReminderWorkspace({super.key, required this.controller});
+  const ReminderWorkspace({super.key, required this.controller});
   final AppController controller;
   @override
   Widget build(BuildContext context) {
     final reminders = [...controller.reminders]..sort((a, b) => a.dueAt.compareTo(b.dueAt));
     return Padding(
-      padding: EdgeInsets.all(24),
+      padding: const EdgeInsets.all(24),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        _Intro(eyebrow: 'STAY ON TRACK', title: 'A little nudge at the right time.', subtitle: 'Reminders stay attached to the notes they came from.'),
-        SizedBox(height: 18),
+        const _Intro(eyebrow: 'STAY ON TRACK', title: 'A little nudge at the right time.', subtitle: 'Reminders stay attached to the notes they came from.'),
+        const SizedBox(height: 18),
         Expanded(child: reminders.isEmpty
-          ? _Empty(icon: Icons.notifications_none_rounded, title: 'No reminders yet', subtitle: 'Open a note and tap the alarm icon to add one.')
+          ? const _Empty(icon: Icons.notifications_none_rounded, title: 'No reminders yet', subtitle: 'Open a note and tap the alarm icon to add one.')
           : ListView.separated(
               itemCount: reminders.length,
-              separatorBuilder: (_, _) => SizedBox(height: 9),
+              separatorBuilder: (_, _) => const SizedBox(height: 9),
               itemBuilder: (context, index) {
                 final r = reminders[index];
                 final found = controller.notes.where((n) => n.id == r.noteId);
                 final note = found.isEmpty ? null : found.first;
                 return _Panel(child: Row(children: [
                   Container(width: 42, height: 42, decoration: BoxDecoration(color: mint.withValues(alpha: .12), borderRadius: BorderRadius.circular(13)), child: Icon(Icons.alarm_rounded, color: mint)),
-                  SizedBox(width: 12),
+                  const SizedBox(width: 12),
                   Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(r.title, style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13)),
+                    Text(r.title, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13)),
                     Text('${DateFormat('EEE, d MMM • h:mm a').format(r.dueAt)}  •  ${r.repeat}', style: TextStyle(color: muted, fontSize: 10)),
                     Text(note?.title ?? 'Note unavailable', style: TextStyle(color: accent, fontSize: 10)),
                   ])),
@@ -1238,41 +1238,41 @@ class _SettingsWorkspaceState extends State<SettingsWorkspace> {
 }
 
 class _Intro extends StatelessWidget {
-  _Intro({required this.eyebrow, required this.title, required this.subtitle});
+  const _Intro({required this.eyebrow, required this.title, required this.subtitle});
   final String eyebrow, title, subtitle;
   @override
   Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
     Text(eyebrow, style: TextStyle(color: mint, fontSize: 9, letterSpacing: 1.6, fontWeight: FontWeight.w900)),
-    SizedBox(height: 6),
-    Text(title, style: TextStyle(fontSize: 21, fontWeight: FontWeight.w900, letterSpacing: -.5)),
-    SizedBox(height: 4),
+    const SizedBox(height: 6),
+    Text(title, style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w900, letterSpacing: -.5)),
+    const SizedBox(height: 4),
     Text(subtitle, style: TextStyle(color: muted, fontSize: 11)),
   ]);
 }
 
 class _Pill extends StatelessWidget {
-  _Pill(this.text);
+  const _Pill(this.text);
   final String text;
   @override
   Widget build(BuildContext context) => Container(
-    padding: EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
     decoration: BoxDecoration(color: accent.withValues(alpha: .12), borderRadius: BorderRadius.circular(30)),
     child: Text(text, style: TextStyle(color: accent, fontSize: 9, fontWeight: FontWeight.w800)),
   );
 }
 
 class _Empty extends StatelessWidget {
-  _Empty({required this.icon, required this.title, required this.subtitle});
+  const _Empty({required this.icon, required this.title, required this.subtitle});
   final IconData icon;
   final String title, subtitle;
   @override
   Widget build(BuildContext context) => Center(child: Padding(
-    padding: EdgeInsets.all(24),
+    padding: const EdgeInsets.all(24),
     child: Column(mainAxisSize: MainAxisSize.min, children: [
       Container(width: 58, height: 58, decoration: BoxDecoration(color: panel2, borderRadius: BorderRadius.circular(18)), child: Icon(icon, color: accent, size: 28)),
-      SizedBox(height: 13),
-      Text(title, style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14)),
-      SizedBox(height: 5),
+      const SizedBox(height: 13),
+      Text(title, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14)),
+      const SizedBox(height: 5),
       Text(subtitle, textAlign: TextAlign.center, style: TextStyle(color: muted, fontSize: 11)),
     ]),
   ));
