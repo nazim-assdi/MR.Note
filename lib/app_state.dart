@@ -75,8 +75,8 @@ class AppController extends ChangeNotifier {
       themePreset = await _prefs.getString(_themePresetKey) ?? ((await _prefs.getBool(_themeKey) ?? true) ? 'eye' : 'paper');
       darkMode = themePreset == 'midnight';
       accentPreset = await _prefs.getString(_accentPresetKey) ?? 'blue';
-      fontScale = (await _prefs.getDouble(_fontScaleKey) ?? 1.0).clamp(0.9, 1.2);
-      cornerRadius = (await _prefs.getDouble(_cornerRadiusKey) ?? 16.0).clamp(10.0, 24.0);
+      fontScale = (await _prefs.getDouble(_fontScaleKey) ?? 1.0).clamp(0.9, 1.2).toDouble();
+      cornerRadius = (await _prefs.getDouble(_cornerRadiusKey) ?? 16.0).clamp(10.0, 24.0).toDouble();
       compactLayout = await _prefs.getBool(_compactLayoutKey) ?? false;
       notes = Note.decodeAll(await _prefs.getString(_notesKey));
       reminders = Reminder.decodeAll(await _prefs.getString(_remindersKey));
@@ -252,13 +252,13 @@ class AppController extends ChangeNotifier {
   }
 
   void setFontScale(double value) {
-    fontScale = value.clamp(0.9, 1.2);
+    fontScale = value.clamp(0.9, 1.2).toDouble();
     unawaited(_prefs.setDouble(_fontScaleKey, fontScale));
     notifyListeners();
   }
 
   void setCornerRadius(double value) {
-    cornerRadius = value.clamp(10.0, 24.0);
+    cornerRadius = value.clamp(10.0, 24.0).toDouble();
     unawaited(_prefs.setDouble(_cornerRadiusKey, cornerRadius));
     notifyListeners();
   }
