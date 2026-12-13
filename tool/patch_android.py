@@ -57,6 +57,54 @@ def patch_gradle(path: Path) -> None:
     path.write_text(text, encoding='utf-8')
 
 
+MAVEN_CENTRAL_MIRROR = 'maven { url = uri("https://maven-central.storage-download.googleapis.com/maven2/") }'
+
+
+def patch_maven_mirrors() -> None:
+    """Prefer Google's Maven Central mirror to avoid shared-runner HTTP 429s."""
+    settings = ROOT / 'android' / 'settings.gradle.kts'
+    if not settings.exists():
+        raise SystemExit('Could not find Android settings.gradle.kts after flutter create.')
+
+    settings_text = settings.read_text(encoding='utf-8')
+    if MAVEN_CENTRAL_MIRROR not in settings_text:
+        plugin_repositories = re.search(
+            r'pluginManagement\\s*\\{[\\s\\S]*?\\brepositories\\s*\\{',
+            settings_text,
+        )
+        if not plugin_repositories:
+            raise SystemExit('Could not find pluginManagement.repositories in Android settings.')
+        insert_at = plugin_repositories.end()
+        settings_text = (
+            settings_text[:insert_at]
+            + '\\n        '
+            + MAVEN_CENTRAL_MIRROR
+            + settings_text[insert_at:]
+        )
+        settings.write_text(settings_text, encoding='utf-8')
+
+    root_gradle = ROOT / 'android' / 'build.gradle.kts'
+    if root_gradle.exists():
+        root_text = root_gradle.read_text(encoding='utf-8')
+        if MAVEN_CENTRAL_MIRROR not in root_text:
+            repositories = re.search(
+                r'allprojects\\s*\\{[\\s\\S]*?\\brepositories\\s*\\{',
+                root_text,
+            )
+            if not repositories:
+                repositories = re.search(r'\\brepositories\\s*\\{', root_text)
+            if not repositories:
+                raise SystemExit('Could not find repositories block in Android root Gradle file.')
+            insert_at = repositories.end()
+            root_text = (
+                root_text[:insert_at]
+                + '\\n        '
+                + MAVEN_CENTRAL_MIRROR
+                + root_text[insert_at:]
+            )
+            root_gradle.write_text(root_text, encoding='utf-8')
+
+
 def patch_manifest(path: Path) -> None:
     text = path.read_text(encoding='utf-8')
     permission = '    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />'
@@ -133,6 +181,7 @@ def main() -> None:
         patch_gradle(groovy)
     else:
         raise SystemExit('Could not find Android app Gradle file after flutter create.')
+    patch_maven_mirrors()
     manifest = ROOT / 'android' / 'app' / 'src' / 'main' / 'AndroidManifest.xml'
     patch_manifest(manifest)
     create_launcher_icons()
