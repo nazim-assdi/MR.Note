@@ -54,6 +54,7 @@ jobs:
           path: |
             ~/.gradle/caches
             ~/.gradle/wrapper
+          save-always: true
           key: ${{ runner.os }}-gradle-${{ hashFiles('pubspec.yaml', 'android/**/*.gradle*', 'android/**/gradle-wrapper.properties') }}
           restore-keys: |
             ${{ runner.os }}-gradle-
