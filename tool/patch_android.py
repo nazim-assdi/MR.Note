@@ -69,7 +69,7 @@ def patch_maven_mirrors() -> None:
     settings_text = settings.read_text(encoding='utf-8')
     if MAVEN_CENTRAL_MIRROR not in settings_text:
         plugin_repositories = re.search(
-            r'pluginManagement\\s*\\{[\\s\\S]*?\\brepositories\\s*\\{',
+            r'pluginManagement\s*\{[\s\S]*?\brepositories\s*\{',
             settings_text,
         )
         if not plugin_repositories:
@@ -77,7 +77,7 @@ def patch_maven_mirrors() -> None:
         insert_at = plugin_repositories.end()
         settings_text = (
             settings_text[:insert_at]
-            + '\\n        '
+            + '\n        '
             + MAVEN_CENTRAL_MIRROR
             + settings_text[insert_at:]
         )
@@ -88,17 +88,17 @@ def patch_maven_mirrors() -> None:
         root_text = root_gradle.read_text(encoding='utf-8')
         if MAVEN_CENTRAL_MIRROR not in root_text:
             repositories = re.search(
-                r'allprojects\\s*\\{[\\s\\S]*?\\brepositories\\s*\\{',
+                r'allprojects\s*\{[\s\S]*?\brepositories\s*\{',
                 root_text,
             )
             if not repositories:
-                repositories = re.search(r'\\brepositories\\s*\\{', root_text)
+                repositories = re.search(r'\brepositories\s*\{', root_text)
             if not repositories:
                 raise SystemExit('Could not find repositories block in Android root Gradle file.')
             insert_at = repositories.end()
             root_text = (
                 root_text[:insert_at]
-                + '\\n        '
+                + '\n        '
                 + MAVEN_CENTRAL_MIRROR
                 + root_text[insert_at:]
             )
