@@ -48,6 +48,15 @@ jobs:
           cache: true
       - name: Generate Android runner from source project
         run: flutter create --platforms=android --org com.ntech --project-name mr_note .
+      - name: Cache Gradle dependencies
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: ${{ runner.os }}-gradle-${{ hashFiles('pubspec.yaml', 'android/**/*.gradle*', 'android/**/gradle-wrapper.properties') }}
+          restore-keys: |
+            ${{ runner.os }}-gradle-
       - name: Remove generated Flutter template test
         run: python tool/prepare_flutter_project.py
       - name: Generate shared MR. Note icons
