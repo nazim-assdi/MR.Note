@@ -1018,6 +1018,43 @@ class _CalculatorWorkspaceState extends State<CalculatorWorkspace> {
   }
 }
 
+class _SheetSnapshot {
+  _SheetSnapshot({
+    required Map<String, String> cells,
+    required Map<String, Map<String, dynamic>> styles,
+  })  : cells = Map<String, String>.from(cells),
+        styles = {
+          for (final entry in styles.entries)
+            entry.key: Map<String, dynamic>.from(entry.value),
+        };
+
+  factory _SheetSnapshot.fromBook(SpreadsheetBook book) =>
+      _SheetSnapshot(cells: book.cells, styles: book.cellStyles);
+
+  final Map<String, String> cells;
+  final Map<String, Map<String, dynamic>> styles;
+
+  bool sameAs(_SheetSnapshot other) {
+    if (cells.length != other.cells.length ||
+        styles.length != other.styles.length) {
+      return false;
+    }
+    for (final entry in cells.entries) {
+      if (other.cells[entry.key] != entry.value) return false;
+    }
+    for (final entry in styles.entries) {
+      final otherStyle = other.styles[entry.key];
+      if (otherStyle == null || otherStyle.length != entry.value.length) {
+        return false;
+      }
+      for (final item in entry.value.entries) {
+        if (otherStyle[item.key] != item.value) return false;
+      }
+    }
+    return true;
+  }
+}
+
 class SpreadsheetWorkspace extends StatefulWidget {
   const SpreadsheetWorkspace({super.key, required this.controller});
   final AppController controller;
@@ -1039,6 +1076,10 @@ class _SpreadsheetWorkspaceState extends State<SpreadsheetWorkspace> {
   late final FocusNode _cellFocus;
   final ScrollController _horizontal = ScrollController();
   final ScrollController _vertical = ScrollController();
+  final List<_SheetSnapshot> _undoStack = [];
+  final List<_SheetSnapshot> _redoStack = [];
+  _SheetSnapshot? _editBefore;
+  _SheetSnapshot? _formulaBefore;
 
   @override
   void initState() {
@@ -1112,6 +1153,214 @@ class _SpreadsheetWorkspaceState extends State<SpreadsheetWorkspace> {
       final position = _coordinates(address);
       if (position.$1 > _columnCount) _columnCount = position.$1 + 5;
       if (position.$2 > _rowCount) _rowCount = position.$2 + 20;
+    }
+  }
+
+  _SheetSnapshot? _snapshot() {
+    final book = _book;
+    return book == null ? null : _SheetSnapshot.fromBook(book);
+  }
+
+  void _pushHistory(List<_SheetSnapshot> stack, _SheetSnapshot snapshot) {
+    stack.add(snapshot);
+    if (stack.length > 100) stack.removeAt(0);
+  }
+
+  void _commitSnapshot(_SheetSnapshot? before) {
+    if (before == null) return;
+    final after = _snapshot();
+    if (after != null && !before.sameAs(after)) {
+      _pushHistory(_undoStack, before);
+      _redoStack.clear();
+    }
+  }
+
+  void _commitFormulaEdit() {
+    _commitSnapshot(_formulaBefore);
+    _formulaBefore = null;
+  }
+
+  void _undo() {
+    final book = _book;
+    if (book == null || _undoStack.isEmpty) return;
+    _commitFormulaEdit();
+    _finishEditing();
+    final current = _snapshot();
+    final previous = _undoStack.removeLast();
+    if (current != null) _pushHistory(_redoStack, current);
+    widget.controller.restoreSpreadsheetSnapshot(
+      book.id,
+      previous.cells,
+      previous.styles,
+    );
+    setState(_syncFormula);
+  }
+
+  void _redo() {
+    final book = _book;
+    if (book == null || _redoStack.isEmpty) return;
+    _commitFormulaEdit();
+    _finishEditing();
+    final current = _snapshot();
+    final next = _redoStack.removeLast();
+    if (current != null) _pushHistory(_undoStack, current);
+    widget.controller.restoreSpreadsheetSnapshot(
+      book.id,
+      next.cells,
+      next.styles,
+    );
+    setState(_syncFormula);
+  }
+
+  void _applyStyle(String key, dynamic value) {
+    final book = _book;
+    if (book == null) return;
+    final before = _snapshot();
+    widget.controller.updateSpreadsheetStyle(
+      book.id,
+      _selectedCell,
+      {key: value},
+    );
+    if (before != null) {
+      _pushHistory(_undoStack, before);
+      _redoStack.clear();
+    }
+  }
+
+  bool _styleEnabled(String key) =>
+      _book?.cellStyles[_selectedCell]?[key] == true;
+
+  void _sortRows({required bool descending}) {
+    final book = _book;
+    if (book == null) return;
+    final populated = <int>[];
+    var lastRow = 1;
+    var lastColumn = 1;
+    for (final address in {...book.cells.keys, ...book.cellStyles.keys}) {
+      final position = _coordinates(address);
+      if (position.$2 > lastRow) lastRow = position.$2;
+      if (position.$1 > lastColumn) lastColumn = position.$1;
+    }
+    if (lastRow < 3) return;
+    for (var row = 2; row <= lastRow; row++) {
+      populated.add(row);
+    }
+    final sortColumn = _coordinates(_selectedCell).$1;
+    final sortAddress = (int row) => _address(sortColumn, row);
+    populated.sort((a, b) {
+      final av = book.cells[sortAddress(a)] ?? '';
+      final bv = book.cells[sortAddress(b)] ?? '';
+      final an = double.tryParse(av.replaceAll(',', '').trim());
+      final bn = double.tryParse(bv.replaceAll(',', '').trim());
+      final comparison = an != null && bn != null
+          ? an.compareTo(bn)
+          : av.toLowerCase().compareTo(bv.toLowerCase());
+      return descending ? -comparison : comparison;
+    });
+
+    final before = _snapshot();
+    final sortedCells = Map<String, String>.from(book.cells)
+      ..removeWhere((address, _) => _coordinates(address).$2 >= 2);
+    final sortedStyles = <String, Map<String, dynamic>>{
+      for (final entry in book.cellStyles.entries)
+        if (_coordinates(entry.key).$2 < 2)
+          entry.key: Map<String, dynamic>.from(entry.value),
+    };
+    for (var index = 0; index < populated.length; index++) {
+      final destinationRow = index + 2;
+      final sourceRow = populated[index];
+      for (var column = 1; column <= lastColumn; column++) {
+        final sourceAddress = _address(column, sourceRow);
+        final destinationAddress = _address(column, destinationRow);
+        final value = book.cells[sourceAddress];
+        if (value != null && value.isNotEmpty) {
+          sortedCells[destinationAddress] = value;
+        }
+        final style = book.cellStyles[sourceAddress];
+        if (style != null && style.isNotEmpty) {
+          sortedStyles[destinationAddress] = Map<String, dynamic>.from(style);
+        }
+      }
+    }
+    widget.controller.restoreSpreadsheetSnapshot(
+      book.id,
+      sortedCells,
+      sortedStyles,
+    );
+    if (before != null) {
+      _pushHistory(_undoStack, before);
+      _redoStack.clear();
+    }
+    setState(_syncFormula);
+  }
+
+  List<List<String>> _parseDelimited(String raw) {
+    final firstLine = raw.split(RegExp(r'[\r\n]')).first;
+    final delimiter = firstLine.contains('\t') ? '\t' : ',';
+    final rows = <List<String>>[];
+    var row = <String>[];
+    var value = StringBuffer();
+    var quoted = false;
+    for (var index = 0; index < raw.length; index++) {
+      final character = raw[index];
+      if (character == '"') {
+        if (quoted && index + 1 < raw.length && raw[index + 1] == '"') {
+          value.write('"');
+          index++;
+        } else {
+          quoted = !quoted;
+        }
+      } else if (!quoted && character == delimiter) {
+        row.add(value.toString());
+        value = StringBuffer();
+      } else if (!quoted && (character == '\n' || character == '\r')) {
+        if (character == '\r' &&
+            index + 1 < raw.length &&
+            raw[index + 1] == '\n') {
+          index++;
+        }
+        row.add(value.toString());
+        value = StringBuffer();
+        rows.add(row);
+        row = <String>[];
+      } else {
+        value.write(character);
+      }
+    }
+    row.add(value.toString());
+    if (row.length > 1 || row.first.isNotEmpty || rows.isEmpty) {
+      rows.add(row);
+    }
+    while (rows.length > 1 && rows.last.every((cell) => cell.isEmpty)) {
+      rows.removeLast();
+    }
+    return rows;
+  }
+
+  Future<void> _exportCsv() async {
+    final book = _book;
+    if (book == null) return;
+    var lastRow = 1;
+    var lastColumn = 1;
+    for (final address in book.cells.keys) {
+      final position = _coordinates(address);
+      if (position.$2 > lastRow) lastRow = position.$2;
+      if (position.$1 > lastColumn) lastColumn = position.$1;
+    }
+    final output = StringBuffer();
+    for (var row = 1; row <= lastRow; row++) {
+      final values = <String>[];
+      for (var column = 1; column <= lastColumn; column++) {
+        final raw = book.cells[_address(column, row)] ?? '';
+        values.add('"\${raw.replaceAll('"', '""')}"');
+      }
+      output.writeln(values.join(','));
+    }
+    await Clipboard.setData(ClipboardData(text: output.toString()));
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('CSV copied. Paste it into Excel or Google Sheets.')),
+      );
     }
   }
 
