@@ -46,13 +46,16 @@ class SpreadsheetEngine {
 
   double _formula(String source, Set<String> stack) {
     var expression = source.toUpperCase();
-    final ranges = RegExp(r'\b(SUM|AVERAGE|MIN|MAX|COUNT)\(([A-Z]{1,3}[1-9][0-9]*):([A-Z]{1,3}[1-9][0-9]*)\)');
+    final ranges = RegExp(r'\b(SUM|AVERAGE|MIN|MAX|COUNT|PRODUCT|MEDIAN)\(([A-Z]{1,3}[1-9][0-9]*):([A-Z]{1,3}[1-9][0-9]*)\)');
     expression = expression.replaceAllMapped(ranges, (match) {
       final values = _range(match.group(2)!, match.group(3)!, stack);
       final numbers = values.where((value) => value != null).cast<double>().toList();
       final fn = match.group(1)!;
       if (fn == 'COUNT') {
         return numbers.length.toString();
+      }
+      if (fn == 'PRODUCT') {
+        return numbers.fold<double>(1, (product, value) => product * value).toString();
       }
       if (numbers.isEmpty) {
         return '0';
@@ -62,13 +65,122 @@ class SpreadsheetEngine {
         'AVERAGE' => numbers.reduce((a, b) => a + b) / numbers.length,
         'MIN' => numbers.reduce((a, b) => a < b ? a : b),
         'MAX' => numbers.reduce((a, b) => a > b ? a : b),
+        'MEDIAN' => _median(numbers),
         _ => 0.0,
       };
       return result.toString();
     });
     final references = RegExp(r'\b[A-Z]{1,3}[1-9][0-9]*\b');
     expression = expression.replaceAllMapped(references, (match) => _cell(match.group(0)!, stack).toString());
+
+    expression = expression.replaceAllMapped(
+      RegExp(r'\b(ABS|SQRT)\((-?(?:\d+(?:\.\d*)?|\.\d+))\)'),
+      (match) {
+        final value = double.parse(match.group(2)!);
+        return (match.group(1) == 'ABS' ? value.abs() : _sqrt(value)).toString();
+      },
+    );
+    expression = expression.replaceAllMapped(
+      RegExp(r'\bROUND\((-?(?:\d+(?:\.\d*)?|\.\d+)),\s*(-?\d+)\)'),
+      (match) {
+        final value = double.parse(match.group(1)!);
+        final digits = int.parse(match.group(2)!).clamp(0, 10);
+        final factor = _pow10(digits);
+        return ((value * factor).roundToDouble() / factor).toString();
+      },
+    );
+    expression = expression.replaceAllMapped(
+      RegExp(r'\bPOWER\((-?(?:\d+(?:\.\d*)?|\.\d+)),\s*(-?(?:\d+(?:\.\d*)?|\.\d+))\)'),
+      (match) => _power(
+        double.parse(match.group(1)!),
+        double.parse(match.group(2)!),
+      ).toString(),
+    );
     return CalculatorEngine(expression).calculate();
+  }
+
+  double _median(List<double> values) {
+    final sorted = List<double>.from(values)..sort();
+    final middle = sorted.length ~/ 2;
+    if (sorted.length.isOdd) return sorted[middle];
+    return (sorted[middle - 1] + sorted[middle]) / 2;
+  }
+
+  double _pow10(int digits) {
+    var result = 1.0;
+    for (var index = 0; index < digits; index++) {
+      result *= 10;
+    }
+    return result;
+  }
+
+  double _sqrt(double value) {
+    if (value < 0) throw const FormatException('SQRT requires a non-negative value');
+    if (value == 0) return 0;
+    var estimate = value >= 1 ? value : 1.0;
+    for (var index = 0; index < 40; index++) {
+      estimate = (estimate + value / estimate) / 2;
+    }
+    return estimate;
+  }
+
+  double _power(double base, double exponent) {
+    final value = base.toDouble() == 0 && exponent < 0
+        ? double.infinity
+        : _integerPower(base, exponent);
+    if (!value.isFinite) throw const FormatException('Invalid POWER result');
+    return value;
+  }
+
+  double _integerPower(double base, double exponent) {
+    if (exponent == exponent.truncateToDouble() &&
+        exponent.abs() <= 1000) {
+      var result = 1.0;
+      var factor = base;
+      var power = exponent.abs().toInt();
+      while (power > 0) {
+        if (power.isOdd) result *= factor;
+        factor *= factor;
+        power >>= 1;
+      }
+      return exponent < 0 ? 1 / result : result;
+    }
+    if (base < 0) throw const FormatException('Invalid POWER arguments');
+    return _exp(exponent * _ln(base));
+  }
+
+  double _ln(double value) {
+    if (value <= 0) throw const FormatException('Invalid logarithm');
+    var x = value;
+    var shifts = 0;
+    while (x > 1.5) {
+      x /= 2;
+      shifts++;
+    }
+    while (x < 0.75) {
+      x *= 2;
+      shifts--;
+    }
+    final z = (x - 1) / (x + 1);
+    final z2 = z * z;
+    var term = z;
+    var sum = 0.0;
+    for (var n = 1; n <= 99; n += 2) {
+      sum += term / n;
+      term *= z2;
+    }
+    return 2 * sum + shifts * 0.6931471805599453;
+  }
+
+  double _exp(double value) {
+    var term = 1.0;
+    var sum = 1.0;
+    for (var n = 1; n <= 80; n++) {
+      term *= value / n;
+      sum += term;
+      if (term.abs() < 1e-14) break;
+    }
+    return sum;
   }
 
   List<double?> _range(String start, String end, Set<String> stack) {
