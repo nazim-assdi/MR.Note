@@ -133,11 +133,11 @@ class AppController extends ChangeNotifier {
     _changed();
   }
 
-  void updateSpreadsheetCell(String id, String address, String value) {
-    updateSpreadsheetCells(id, {address: value});
+  void updateSpreadsheetCell(String id, String address, String value, {bool notify = true}) {
+    updateSpreadsheetCells(id, {address: value}, notify: notify);
   }
 
-  void updateSpreadsheetCells(String id, Map<String, String> changes) {
+  void updateSpreadsheetCells(String id, Map<String, String> changes, {bool notify = true}) {
     final index = spreadsheets.indexWhere((book) => book.id == id);
     if (index < 0 || changes.isEmpty) {
       return;
@@ -156,7 +156,7 @@ class AppController extends ChangeNotifier {
       cells: cells,
       updatedAt: DateTime.now(),
     );
-    _changed();
+    _changed(notify: notify);
   }
 
   void deleteSpreadsheet(String id) {
@@ -173,9 +173,9 @@ class AppController extends ChangeNotifier {
     await _prefs.setString(_sheetsKey, SpreadsheetBook.encodeAll(spreadsheets));
   }
 
-  void _changed({bool cloud = true}) {
+  void _changed({bool cloud = true, bool notify = true}) {
     saveStatus = 'Changes pending';
-    notifyListeners();
+    if (notify) notifyListeners();
     _saveTimer?.cancel();
     _saveTimer = Timer(const Duration(milliseconds: 350), () async {
       saveStatus = 'Saving locally…';
