@@ -1490,6 +1490,25 @@ class _SpreadsheetWorkspaceState extends State<SpreadsheetWorkspace> {
     _selectCell(_address(column, row), book);
   }
 
+  void _autoSum() {
+    final position = _coordinates(_selectedCell);
+    String formula;
+    if (position.$2 > 1) {
+      formula = '=SUM(${_address(position.$1, 1)}:${_address(position.$1, position.$2 - 1)})';
+    } else if (position.$1 > 1) {
+      formula = '=SUM(A${position.$2}:${_address(position.$1 - 1, position.$2)})';
+    } else {
+      formula = '=SUM(A1:A1)';
+    }
+    _setSelectedValue(formula);
+    _gridFocus.requestFocus();
+  }
+
+  Future<void> _cutSelectedCell() async {
+    await _copySelectedCell();
+    _setSelectedValue('');
+  }
+
   Future<void> _copySelectedCell() async {
     final book = _book;
     if (book == null) return;
@@ -1546,8 +1565,32 @@ class _SpreadsheetWorkspaceState extends State<SpreadsheetWorkspace> {
       unawaited(_copySelectedCell());
       return KeyEventResult.handled;
     }
+    if (control && key == LogicalKeyboardKey.keyX) {
+      unawaited(_cutSelectedCell());
+      return KeyEventResult.handled;
+    }
     if (control && key == LogicalKeyboardKey.keyV) {
       unawaited(_pasteCells());
+      return KeyEventResult.handled;
+    }
+    if (control && key == LogicalKeyboardKey.keyZ) {
+      _undo();
+      return KeyEventResult.handled;
+    }
+    if (control && key == LogicalKeyboardKey.keyY) {
+      _redo();
+      return KeyEventResult.handled;
+    }
+    if (control && key == LogicalKeyboardKey.keyB) {
+      _applyStyle('bold', !_styleEnabled('bold'));
+      return KeyEventResult.handled;
+    }
+    if (control && key == LogicalKeyboardKey.keyI) {
+      _applyStyle('italic', !_styleEnabled('italic'));
+      return KeyEventResult.handled;
+    }
+    if (control && key == LogicalKeyboardKey.keyS) {
+      unawaited(widget.controller.flushLocalSave().catchError((_) {}));
       return KeyEventResult.handled;
     }
     if (key == LogicalKeyboardKey.enter ||
@@ -2028,6 +2071,11 @@ class _SpreadsheetWorkspaceState extends State<SpreadsheetWorkspace> {
                 ),
               ),
               OutlinedButton.icon(
+                onPressed: _autoSum,
+                icon: const Icon(Icons.functions_rounded, size: 16),
+                label: const Text('AutoSum'),
+              ),
+              OutlinedButton.icon(
                 onPressed: _pasteCells,
                 icon: const Icon(Icons.file_download_outlined, size: 16),
                 label: const Text('Paste CSV'),
@@ -2220,7 +2268,7 @@ class _SpreadsheetWorkspaceState extends State<SpreadsheetWorkspace> {
           ),
           const SizedBox(height: 4),
           Text(
-            'Enter: next row  ·  Tab: next column  ·  Double-click or type: edit  ·  Ctrl+C / Ctrl+V: copy & paste  ·  F2: edit cell',
+            'Enter: next row  ·  Tab: next column  ·  Ctrl+Z / Ctrl+Y: undo/redo  ·  Ctrl+B / Ctrl+I: style  ·  Ctrl+C / Ctrl+X / Ctrl+V: copy/cut/paste',
             style: TextStyle(color: muted, fontSize: 9),
           ),
           const SizedBox(height: 3),
