@@ -1189,7 +1189,7 @@ class _SpreadsheetWorkspaceState extends State<SpreadsheetWorkspace> {
         selection: TextSelection.collapsed(offset: value.length),
       );
     }
-    widget.controller.updateSpreadsheetCell(book.id, _selectedCell, value);
+    widget.controller.updateSpreadsheetCell(book.id, _selectedCell, value, notify: false);
   }
 
   void _onCellChanged(String value) {
