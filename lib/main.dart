@@ -1182,9 +1182,10 @@ class _SpreadsheetWorkspaceState extends State<SpreadsheetWorkspace> {
 
   void _undo() {
     final book = _book;
-    if (book == null || _undoStack.isEmpty) return;
+    if (book == null) return;
     _commitFormulaEdit();
     _finishEditing();
+    if (_undoStack.isEmpty) return;
     final current = _snapshot();
     final previous = _undoStack.removeLast();
     if (current != null) _pushHistory(_redoStack, current);
@@ -1198,9 +1199,10 @@ class _SpreadsheetWorkspaceState extends State<SpreadsheetWorkspace> {
 
   void _redo() {
     final book = _book;
-    if (book == null || _redoStack.isEmpty) return;
+    if (book == null) return;
     _commitFormulaEdit();
     _finishEditing();
+    if (_redoStack.isEmpty) return;
     final current = _snapshot();
     final next = _redoStack.removeLast();
     if (current != null) _pushHistory(_undoStack, current);
@@ -1215,6 +1217,8 @@ class _SpreadsheetWorkspaceState extends State<SpreadsheetWorkspace> {
   void _applyStyle(String key, dynamic value) {
     final book = _book;
     if (book == null) return;
+    _commitFormulaEdit();
+    _finishEditing();
     final before = _snapshot();
     widget.controller.updateSpreadsheetStyle(
       book.id,
@@ -1233,6 +1237,8 @@ class _SpreadsheetWorkspaceState extends State<SpreadsheetWorkspace> {
   void _sortRows({required bool descending}) {
     final book = _book;
     if (book == null) return;
+    _commitFormulaEdit();
+    _finishEditing();
     final populated = <int>[];
     var lastRow = 1;
     var lastColumn = 1;
@@ -1352,7 +1358,7 @@ class _SpreadsheetWorkspaceState extends State<SpreadsheetWorkspace> {
       final values = <String>[];
       for (var column = 1; column <= lastColumn; column++) {
         final raw = book.cells[_address(column, row)] ?? '';
-        values.add('"\${raw.replaceAll('"', '""')}"');
+        values.add('"${raw.replaceAll('"', '""')}"');
       }
       output.writeln(values.join(','));
     }
@@ -1667,6 +1673,10 @@ class _SpreadsheetWorkspaceState extends State<SpreadsheetWorkspace> {
       final book = widget.controller.createSpreadsheet(
         title: name.text.trim(),
       );
+      _undoStack.clear();
+      _redoStack.clear();
+      _editBefore = null;
+      _formulaBefore = null;
       setState(() {
         _bookId = book.id;
         _selectedCell = 'A1';
@@ -1885,7 +1895,12 @@ class _SpreadsheetWorkspaceState extends State<SpreadsheetWorkspace> {
                         .toList(),
                     onChanged: (value) {
                       if (value == null) return;
+                      _commitFormulaEdit();
                       _finishEditing();
+                      _undoStack.clear();
+                      _redoStack.clear();
+                      _editBefore = null;
+                      _formulaBefore = null;
                       setState(() {
                         _bookId = value;
                         _selectedCell = 'A1';
@@ -1914,6 +1929,10 @@ class _SpreadsheetWorkspaceState extends State<SpreadsheetWorkspace> {
                     ? null
                     : () {
                         controller.deleteSpreadsheet(book.id);
+                        _undoStack.clear();
+                        _redoStack.clear();
+                        _editBefore = null;
+                        _formulaBefore = null;
                         setState(() {
                           _bookId = controller.spreadsheets.first.id;
                           _selectedCell = 'A1';
