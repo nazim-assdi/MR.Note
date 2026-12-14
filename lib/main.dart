@@ -1939,7 +1939,7 @@ class _SpreadsheetWorkspaceState extends State<SpreadsheetWorkspace> {
               ),
               PopupMenuButton<int>(
                 tooltip: 'Cell background',
-                onSelected: (value) => _applyStyle('background', value),
+                onSelected: (value) => _applyStyle('background', value == -1 ? null : value),
                 itemBuilder: (context) => [
                   for (final color in const [
                     0xFFFFFFFF,
