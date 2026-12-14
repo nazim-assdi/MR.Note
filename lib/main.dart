@@ -1666,10 +1666,55 @@ class _SpreadsheetWorkspaceState extends State<SpreadsheetWorkspace> {
     name.dispose();
   }
 
+  String _formattedCell(
+    SpreadsheetBook book,
+    SpreadsheetEngine engine,
+    String address,
+  ) {
+    final style = book.cellStyles[address];
+    final format = style?['format']?.toString() ?? 'general';
+    final raw = engine.display(address);
+    if (format == 'general' || raw.isEmpty || raw == '#ERROR') return raw;
+    try {
+      final number = engine.evaluate(address);
+      return switch (format) {
+        'number' => NumberFormat('#,##0.00').format(number),
+        'currency' => NumberFormat.currency(
+            locale: 'en_US',
+            symbol: '৳',
+            decimalDigits: 2,
+          ).format(number),
+        'percent' => NumberFormat.percentPattern('en_US').format(number),
+        'date' => DateFormat('dd MMM yyyy').format(
+            DateTime(1899, 12, 30).add(Duration(days: number.floor())),
+          ),
+        _ => raw,
+      };
+    } catch (_) {
+      return raw;
+    }
+  }
+
+  Color _styleColor(dynamic value, Color fallback) {
+    if (value is num) return Color(value.toInt());
+    return fallback;
+  }
+
   Widget _cell(SpreadsheetBook book, SpreadsheetEngine engine, String address) {
     final selected = address == _selectedCell;
     final editing = _editingCell == address;
-    final shown = engine.display(address);
+    final style = book.cellStyles[address] ?? const <String, dynamic>{};
+    final shown = _formattedCell(book, engine, address);
+    final background = _styleColor(style['background'], panel);
+    final textColor = _styleColor(
+      style['foreground'],
+      shown == '#ERROR' ? const Color(0xFFC65D66) : fg,
+    );
+    final alignment = switch (style['align']?.toString()) {
+      'center' => Alignment.center,
+      'right' => Alignment.centerRight,
+      _ => Alignment.centerLeft,
+    };
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: () => _selectCell(address, book),
@@ -1680,13 +1725,11 @@ class _SpreadsheetWorkspaceState extends State<SpreadsheetWorkspace> {
       child: Container(
         width: 136,
         height: 36,
-        alignment: Alignment.centerLeft,
+        alignment: alignment,
         padding: const EdgeInsets.symmetric(horizontal: 7),
         decoration: BoxDecoration(
-          color: selected ? accent.withValues(alpha: .13) : panel,
-          border: selected
-              ? Border.all(color: accent, width: 1.4)
-              : null,
+          color: selected ? Color.alphaBlend(accent.withValues(alpha: .13), background) : background,
+          border: selected ? Border.all(color: accent, width: 1.4) : null,
         ),
         child: editing
             ? TextField(
@@ -1698,7 +1741,17 @@ class _SpreadsheetWorkspaceState extends State<SpreadsheetWorkspace> {
                 onChanged: _onCellChanged,
                 onSubmitted: (_) => _finishEditing(moveDown: true),
                 textInputAction: TextInputAction.done,
-                style: TextStyle(fontSize: 12, color: fg),
+                textAlign: style['align'] == 'center'
+                    ? TextAlign.center
+                    : style['align'] == 'right'
+                        ? TextAlign.right
+                        : TextAlign.left,
+                style: TextStyle(
+                  fontSize: 12,
+                  color: textColor,
+                  fontWeight: style['bold'] == true ? FontWeight.w800 : FontWeight.normal,
+                  fontStyle: style['italic'] == true ? FontStyle.italic : FontStyle.normal,
+                ),
                 decoration: const InputDecoration(
                   filled: false,
                   border: InputBorder.none,
@@ -1712,10 +1765,22 @@ class _SpreadsheetWorkspaceState extends State<SpreadsheetWorkspace> {
                 shown,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
+                textAlign: style['align'] == 'center'
+                    ? TextAlign.center
+                    : style['align'] == 'right'
+                        ? TextAlign.right
+                        : TextAlign.left,
                 style: TextStyle(
                   fontSize: 11,
-                  fontWeight: selected ? FontWeight.w800 : FontWeight.w500,
-                  color: shown == '#ERROR' ? const Color(0xFFC65D66) : fg,
+                  fontWeight: style['bold'] == true
+                      ? FontWeight.w800
+                      : selected
+                          ? FontWeight.w700
+                          : FontWeight.w500,
+                  fontStyle: style['italic'] == true
+                      ? FontStyle.italic
+                      : FontStyle.normal,
+                  color: textColor,
                 ),
               ),
       ),
