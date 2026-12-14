@@ -102,7 +102,9 @@ class SpreadsheetEngine {
   double _median(List<double> values) {
     final sorted = List<double>.from(values)..sort();
     final middle = sorted.length ~/ 2;
-    if (sorted.length.isOdd) return sorted[middle];
+    if (sorted.length.isOdd) {
+      return sorted[middle];
+    }
     return (sorted[middle - 1] + sorted[middle]) / 2;
   }
 
@@ -115,8 +117,12 @@ class SpreadsheetEngine {
   }
 
   double _sqrt(double value) {
-    if (value < 0) throw const FormatException('SQRT requires a non-negative value');
-    if (value == 0) return 0;
+    if (value < 0) {
+      throw const FormatException('SQRT requires a non-negative value');
+    }
+    if (value == 0) {
+      return 0;
+    }
     var estimate = value >= 1 ? value : 1.0;
     for (var index = 0; index < 40; index++) {
       estimate = (estimate + value / estimate) / 2;
@@ -147,12 +153,16 @@ class SpreadsheetEngine {
       }
       return exponent < 0 ? 1 / result : result;
     }
-    if (base < 0) throw const FormatException('Invalid POWER arguments');
+    if (base < 0) {
+      throw const FormatException('Invalid POWER arguments');
+    }
     return _exp(exponent * _ln(base));
   }
 
   double _ln(double value) {
-    if (value <= 0) throw const FormatException('Invalid logarithm');
+    if (value <= 0) {
+      throw const FormatException('Invalid logarithm');
+    }
     var x = value;
     var shifts = 0;
     while (x > 1.5) {
@@ -180,7 +190,9 @@ class SpreadsheetEngine {
     for (var n = 1; n <= 80; n++) {
       term *= value / n;
       sum += term;
-      if (term.abs() < 1e-14) break;
+      if (term.abs() < 1e-14) {
+        break;
+      }
     }
     return sum;
   }
