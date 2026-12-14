@@ -44,6 +44,31 @@ void main() {
       expect(sheet.display('AC1'), '15');
     });
 
+    test('supports PRODUCT and MEDIAN range formulas', () {
+      final sheet = SpreadsheetEngine({
+        'A1': '2',
+        'A2': '4',
+        'A3': '6',
+        'B1': '=PRODUCT(A1:A3)',
+        'B2': '=MEDIAN(A1:A3)',
+      });
+      expect(sheet.display('B1'), '48');
+      expect(sheet.display('B2'), '4');
+    });
+
+    test('supports common scalar math functions', () {
+      final sheet = SpreadsheetEngine({
+        'A1': '=ABS(-7)',
+        'A2': '=SQRT(81)',
+        'A3': '=ROUND(2.356,2)',
+        'A4': '=POWER(3,3)',
+      });
+      expect(sheet.display('A1'), '7');
+      expect(sheet.display('A2'), '9');
+      expect(sheet.display('A3'), '2.36');
+      expect(sheet.display('A4'), '27');
+    });
+
     test('detects circular references', () {
       final sheet = SpreadsheetEngine({'A1': '=B1+1', 'B1': '=A1+1'});
       expect(() => sheet.evaluate('A1'), throwsFormatException);
