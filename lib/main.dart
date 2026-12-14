@@ -1895,6 +1895,150 @@ class _SpreadsheetWorkspaceState extends State<SpreadsheetWorkspace> {
               ),
             ],
           ),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 3,
+            runSpacing: 3,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              IconButton(
+                tooltip: 'Undo',
+                onPressed: _undoStack.isEmpty ? null : _undo,
+                icon: const Icon(Icons.undo_rounded, size: 19),
+              ),
+              IconButton(
+                tooltip: 'Redo',
+                onPressed: _redoStack.isEmpty ? null : _redo,
+                icon: const Icon(Icons.redo_rounded, size: 19),
+              ),
+              const SizedBox(width: 4),
+              IconButton(
+                tooltip: 'Bold',
+                onPressed: () => _applyStyle('bold', !_styleEnabled('bold')),
+                color: _styleEnabled('bold') ? accent : muted,
+                icon: const Icon(Icons.format_bold_rounded, size: 20),
+              ),
+              IconButton(
+                tooltip: 'Italic',
+                onPressed: () => _applyStyle('italic', !_styleEnabled('italic')),
+                color: _styleEnabled('italic') ? accent : muted,
+                icon: const Icon(Icons.format_italic_rounded, size: 20),
+              ),
+              PopupMenuButton<String>(
+                tooltip: 'Cell alignment',
+                onSelected: (value) => _applyStyle('align', value),
+                itemBuilder: (context) => const [
+                  PopupMenuItem(value: 'left', child: Text('Align left')),
+                  PopupMenuItem(value: 'center', child: Text('Align center')),
+                  PopupMenuItem(value: 'right', child: Text('Align right')),
+                ],
+                child: Padding(
+                  padding: const EdgeInsets.all(10),
+                  child: Icon(Icons.format_align_left_rounded, color: muted, size: 19),
+                ),
+              ),
+              PopupMenuButton<int>(
+                tooltip: 'Cell background',
+                onSelected: (value) => _applyStyle('background', value),
+                itemBuilder: (context) => [
+                  for (final color in const [
+                    0xFFFFFFFF,
+                    0xFFE8F5E9,
+                    0xFFFFF3CD,
+                    0xFFDDEBFF,
+                    0xFFFCE4EC,
+                    0xFFEDE7F6,
+                    0xFF263238,
+                  ])
+                    PopupMenuItem<int>(
+                      value: color,
+                      child: Row(
+                        children: [
+                          Container(
+                            width: 20,
+                            height: 20,
+                            decoration: BoxDecoration(
+                              color: Color(color),
+                              shape: BoxShape.circle,
+                              border: Border.all(color: line),
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Text('Apply fill'),
+                        ],
+                      ),
+                    ),
+                  const PopupMenuDivider(),
+                  const PopupMenuItem<int>(
+                    value: -1,
+                    child: Text('Clear fill'),
+                  ),
+                ],
+                child: Padding(
+                  padding: const EdgeInsets.all(10),
+                  child: Icon(Icons.format_color_fill_rounded, color: muted, size: 19),
+                ),
+              ),
+              PopupMenuButton<String>(
+                tooltip: 'Number format',
+                onSelected: (value) => _applyStyle(
+                  'format',
+                  value == 'general' ? null : value,
+                ),
+                itemBuilder: (context) => const [
+                  PopupMenuItem(value: 'general', child: Text('Automatic')),
+                  PopupMenuItem(value: 'number', child: Text('Number (1,234.00)')),
+                  PopupMenuItem(value: 'currency', child: Text('Currency (৳)')),
+                  PopupMenuItem(value: 'percent', child: Text('Percent (25%)')),
+                  PopupMenuItem(value: 'date', child: Text('Date')),
+                ],
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 9),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(Icons.numbers_rounded, color: muted, size: 18),
+                      const SizedBox(width: 4),
+                      Text(
+                        'Format',
+                        style: TextStyle(fontSize: 11, color: fg),
+                      ),
+                      Icon(Icons.arrow_drop_down_rounded, color: muted, size: 16),
+                    ],
+                  ),
+                ),
+              ),
+              PopupMenuButton<String>(
+                tooltip: 'Sort rows by selected column',
+                onSelected: (value) => _sortRows(descending: value == 'desc'),
+                itemBuilder: (context) => const [
+                  PopupMenuItem(value: 'asc', child: Text('Sort A → Z / low → high')),
+                  PopupMenuItem(value: 'desc', child: Text('Sort Z → A / high → low')),
+                ],
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 9),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(Icons.sort_rounded, color: muted, size: 18),
+                      const SizedBox(width: 4),
+                      Text('Sort', style: TextStyle(fontSize: 11, color: fg)),
+                    ],
+                  ),
+                ),
+              ),
+              OutlinedButton.icon(
+                onPressed: _pasteCells,
+                icon: const Icon(Icons.file_download_outlined, size: 16),
+                label: const Text('Paste CSV'),
+              ),
+              OutlinedButton.icon(
+                onPressed: _exportCsv,
+                icon: const Icon(Icons.file_upload_outlined, size: 16),
+                label: const Text('Copy CSV'),
+              ),
+            ],
+          ),
           const SizedBox(height: 10),
           _Panel(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
@@ -1943,11 +2087,14 @@ class _SpreadsheetWorkspaceState extends State<SpreadsheetWorkspace> {
                 Expanded(
                   child: TextField(
                     controller: _formula,
+                    onTap: () => _formulaBefore ??= _snapshot(),
                     onChanged: _applyFormula,
                     onSubmitted: (value) {
                       _applyFormula(value);
+                      _commitFormulaEdit();
                       _gridFocus.requestFocus();
                     },
+                    onEditingComplete: _commitFormulaEdit,
                     decoration: const InputDecoration(
                       hintText: 'Type a value or formula, e.g. =SUM(B2:B8)',
                       filled: false,
