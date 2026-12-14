@@ -134,19 +134,28 @@ class AppController extends ChangeNotifier {
   }
 
   void updateSpreadsheetCell(String id, String address, String value) {
+    updateSpreadsheetCells(id, {address: value});
+  }
+
+  void updateSpreadsheetCells(String id, Map<String, String> changes) {
     final index = spreadsheets.indexWhere((book) => book.id == id);
-    if (index < 0) {
+    if (index < 0 || changes.isEmpty) {
       return;
     }
     final current = spreadsheets[index];
     final cells = Map<String, String>.from(current.cells);
-    final key = address.toUpperCase();
-    if (value.trim().isEmpty) {
-      cells.remove(key);
-    } else {
-      cells[key] = value;
+    for (final entry in changes.entries) {
+      final key = entry.key.toUpperCase();
+      if (entry.value.trim().isEmpty) {
+        cells.remove(key);
+      } else {
+        cells[key] = entry.value;
+      }
     }
-    spreadsheets[index] = current.copyWith(cells: cells, updatedAt: DateTime.now());
+    spreadsheets[index] = current.copyWith(
+      cells: cells,
+      updatedAt: DateTime.now(),
+    );
     _changed();
   }
 
