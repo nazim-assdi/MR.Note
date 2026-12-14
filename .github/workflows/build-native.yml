@@ -64,6 +64,37 @@ jobs:
         run: python tool/generate_icons.py
       - name: Configure Android notifications and app icon
         run: python tool/patch_android.py
+      - name: Configure global Gradle Maven mirror
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$HOME/.gradle/init.d"
+          cat > "$HOME/.gradle/init.d/00-maven-central-mirror.gradle" <<'GRADLE'
+          def centralMirror = "https://maven-central.storage-download.googleapis.com/maven2/"
+          gradle.beforeSettings { settings ->
+              settings.pluginManagement.repositories.clear()
+              settings.pluginManagement.repositories.maven {
+                  name = "GoogleMavenCentralMirror"
+                  url = uri(centralMirror)
+              }
+              settings.pluginManagement.repositories.google()
+              settings.pluginManagement.repositories.gradlePluginPortal()
+              settings.dependencyResolutionManagement.repositories.maven {
+                  name = "GoogleMavenCentralMirror"
+                  url = uri(centralMirror)
+              }
+          }
+          gradle.beforeProject { project ->
+              project.buildscript.repositories.maven {
+                  name = "GoogleMavenCentralMirror"
+                  url = uri(centralMirror)
+              }
+              project.repositories.maven {
+                  name = "GoogleMavenCentralMirror"
+                  url = uri(centralMirror)
+              }
+          }
+          GRADLE
       - name: Resolve Flutter packages
         run: flutter pub get
       - name: Format, analyze and test
@@ -71,8 +102,22 @@ jobs:
           dart format lib test
           flutter analyze --no-pub
           flutter test --no-pub test/
-      - name: Build universal release APK
-        run: flutter build apk --release
+      - name: Build universal release APK (retry transient Maven failures)
+        shell: bash
+        run: |
+          set -euo pipefail
+          for attempt in 1 2 3; do
+            echo "Android release build attempt $attempt/3"
+            if flutter build apk --release; then
+              exit 0
+            fi
+            if [ "$attempt" -lt 3 ]; then
+              echo "Build failed; retrying after a short cooldown..."
+              sleep $((attempt * 20))
+            fi
+          done
+          echo "::error::Android release build failed after 3 attempts."
+          exit 1
       - name: Verify and stage APK
         run: |
           set -euo pipefail
