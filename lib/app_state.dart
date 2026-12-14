@@ -196,19 +196,29 @@ class AppController extends ChangeNotifier {
 
   Future<void> flushLocalSave() async {
     _saveTimer?.cancel();
+    _supabaseTimer?.cancel();
     try {
       await _persist();
       lastSavedAt = DateTime.now();
       saveStatus = 'Saved on this device';
-      if (_supabase?.isSignedIn == true) {
-        _queueSupabaseSync();
-      }
-      notifyListeners();
     } catch (_) {
       saveStatus = 'Local save failed';
       notifyListeners();
       rethrow;
     }
+
+    final service = _supabase;
+    if (service != null && service.isSignedIn) {
+      cloudSaveStatus = 'Syncing to Supabase…';
+      notifyListeners();
+      try {
+        await service.uploadBackup(_backupPayload());
+        cloudSaveStatus = 'Synced to Supabase';
+      } catch (_) {
+        cloudSaveStatus = 'Cloud sync paused · retry on next edit';
+      }
+    }
+    notifyListeners();
   }
 
   void selectNote(String id) {
