@@ -128,7 +128,9 @@ class SpreadsheetEngine {
     final value = base.toDouble() == 0 && exponent < 0
         ? double.infinity
         : _integerPower(base, exponent);
-    if (!value.isFinite) throw const FormatException('Invalid POWER result');
+    if (!value.isFinite) {
+      throw const FormatException('Invalid POWER result');
+    }
     return value;
   }
 
