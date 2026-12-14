@@ -1021,35 +1021,57 @@ class _CalculatorWorkspaceState extends State<CalculatorWorkspace> {
 class SpreadsheetWorkspace extends StatefulWidget {
   const SpreadsheetWorkspace({super.key, required this.controller});
   final AppController controller;
+
   @override
   State<SpreadsheetWorkspace> createState() => _SpreadsheetWorkspaceState();
 }
 
 class _SpreadsheetWorkspaceState extends State<SpreadsheetWorkspace> {
-  static const _columnCount = 8;
-  static const _rowCount = 20;
+  int _columnCount = 26;
+  int _rowCount = 100;
   String? _bookId;
   String _selectedCell = 'A1';
+  String? _editingCell;
   late final TextEditingController _formula;
+  late final TextEditingController _cellEditor;
+  late final FocusNode _gridFocus;
+  late final FocusNode _cellFocus;
+  final ScrollController _horizontal = ScrollController();
+  final ScrollController _vertical = ScrollController();
 
   @override
   void initState() {
     super.initState();
-    _bookId = widget.controller.spreadsheets.isEmpty ? null : widget.controller.spreadsheets.first.id;
+    _bookId = widget.controller.spreadsheets.isEmpty
+        ? null
+        : widget.controller.spreadsheets.first.id;
     _formula = TextEditingController();
+    _cellEditor = TextEditingController();
+    _gridFocus = FocusNode(debugLabel: 'Spreadsheet grid');
+    _cellFocus = FocusNode(debugLabel: 'Spreadsheet cell editor');
     _syncFormula();
+    _ensureGridSize();
   }
 
   @override
-  void dispose() { _formula.dispose(); super.dispose(); }
+  void dispose() {
+    unawaited(widget.controller.flushLocalSave().catchError((_) {}));
+    _formula.dispose();
+    _cellEditor.dispose();
+    _gridFocus.dispose();
+    _cellFocus.dispose();
+    _horizontal.dispose();
+    _vertical.dispose();
+    super.dispose();
+  }
 
   SpreadsheetBook? get _book {
     for (final item in widget.controller.spreadsheets) {
-      if (item.id == _bookId) {
-        return item;
-      }
+      if (item.id == _bookId) return item;
     }
-    return widget.controller.spreadsheets.isEmpty ? null : widget.controller.spreadsheets.first;
+    return widget.controller.spreadsheets.isEmpty
+        ? null
+        : widget.controller.spreadsheets.first;
   }
 
   String _columnName(int index) {
@@ -1063,52 +1085,322 @@ class _SpreadsheetWorkspaceState extends State<SpreadsheetWorkspace> {
     return result;
   }
 
-  String _address(int column, int row) => '${_columnName(column)}$row';
+  int _columnNumber(String name) {
+    var result = 0;
+    for (final code in name.toUpperCase().codeUnits) {
+      result = result * 26 + code - 64;
+    }
+    return result;
+  }
 
-  void _selectCell(String address, SpreadsheetBook book) {
-    setState(() {
-      _selectedCell = address;
-      _formula.text = book.cells[address] ?? '';
-      _formula.selection = TextSelection.collapsed(offset: _formula.text.length);
-    });
+  String _address(int column, int row) => _columnName(column) + row.toString();
+
+  (int, int) _coordinates(String address) {
+    final match = RegExp(r'^([A-Z]+)([1-9][0-9]*)$')
+        .firstMatch(address.toUpperCase());
+    if (match == null) return (1, 1);
+    return (_columnNumber(match.group(1)!), int.parse(match.group(2)!));
+  }
+
+  void _ensureGridSize() {
+    final book = _book;
+    if (book == null) return;
+    for (final address in book.cells.keys) {
+      final position = _coordinates(address);
+      if (position.$1 > _columnCount) _columnCount = position.$1 + 5;
+      if (position.$2 > _rowCount) _rowCount = position.$2 + 20;
+    }
   }
 
   void _syncFormula() {
     final book = _book;
-    if (book != null) {
-      _formula.text = book.cells[_selectedCell] ?? '';
+    if (book == null) {
+      _formula.clear();
+      return;
     }
+    final value = book.cells[_selectedCell] ?? '';
+    _formula.value = TextEditingValue(
+      text: value,
+      selection: TextSelection.collapsed(offset: value.length),
+    );
+  }
+
+  void _selectCell(String address, SpreadsheetBook book) {
+    if (_editingCell != null) _finishEditing();
+    setState(() {
+      _selectedCell = address;
+      final value = book.cells[address] ?? '';
+      _formula.value = TextEditingValue(
+        text: value,
+        selection: TextSelection.collapsed(offset: value.length),
+      );
+    });
+    _gridFocus.requestFocus();
+  }
+
+  void _startEditing({String? initialValue}) {
+    final book = _book;
+    if (book == null) return;
+    final address = _selectedCell;
+    final value = initialValue ?? book.cells[address] ?? '';
+    setState(() {
+      _editingCell = address;
+      _cellEditor.value = TextEditingValue(
+        text: value,
+        selection: TextSelection.collapsed(offset: value.length),
+      );
+      _formula.value = TextEditingValue(
+        text: value,
+        selection: TextSelection.collapsed(offset: value.length),
+      );
+    });
+    if (initialValue != null) _applyFormula(initialValue);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || _editingCell != address) return;
+      _cellFocus.requestFocus();
+      _cellEditor.selection = TextSelection.collapsed(
+        offset: _cellEditor.text.length,
+      );
+    });
+  }
+
+  void _finishEditing({bool moveDown = false}) {
+    if (_editingCell == null) return;
+    setState(() => _editingCell = null);
+    if (moveDown) {
+      final position = _coordinates(_selectedCell);
+      _moveSelection(0, 1);
+      return;
+    }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _gridFocus.requestFocus();
+    });
   }
 
   void _applyFormula(String value) {
     final book = _book;
-    if (book == null) {
-      return;
+    if (book == null) return;
+    if (_editingCell == _selectedCell && _cellEditor.text != value) {
+      _cellEditor.value = TextEditingValue(
+        text: value,
+        selection: TextSelection.collapsed(offset: value.length),
+      );
     }
     widget.controller.updateSpreadsheetCell(book.id, _selectedCell, value);
   }
 
+  void _onCellChanged(String value) {
+    if (_formula.text != value) {
+      _formula.value = TextEditingValue(
+        text: value,
+        selection: TextSelection.collapsed(offset: value.length),
+      );
+    }
+    _applyFormula(value);
+  }
+
+  void _setSelectedValue(String value) {
+    _formula.value = TextEditingValue(
+      text: value,
+      selection: TextSelection.collapsed(offset: value.length),
+    );
+    _applyFormula(value);
+    if (_editingCell == _selectedCell) {
+      _cellEditor.value = TextEditingValue(
+        text: value,
+        selection: TextSelection.collapsed(offset: value.length),
+      );
+    }
+  }
+
+  void _moveSelection(int columnDelta, int rowDelta) {
+    final position = _coordinates(_selectedCell);
+    var column = position.$1 + columnDelta;
+    var row = position.$2 + rowDelta;
+    if (column < 1) column = 1;
+    if (row < 1) row = 1;
+    if (column > _columnCount || row > _rowCount) {
+      setState(() {
+        if (column > _columnCount) _columnCount = column + 5;
+        if (row > _rowCount) _rowCount = row + 20;
+      });
+    }
+    final book = _book;
+    if (book == null) return;
+    _finishEditing();
+    _selectCell(_address(column, row), book);
+  }
+
+  Future<void> _copySelectedCell() async {
+    final book = _book;
+    if (book == null) return;
+    await Clipboard.setData(
+      ClipboardData(text: book.cells[_selectedCell] ?? ''),
+    );
+  }
+
+  Future<void> _pasteCells() async {
+    final book = _book;
+    if (book == null) return;
+    final data = await Clipboard.getData(Clipboard.kTextPlain);
+    final raw = data?.text;
+    if (raw == null) return;
+    final rows = raw.replaceAll('\r\n', '\n').replaceAll('\r', '\n').split('\n');
+    while (rows.length > 1 && rows.last.isEmpty) {
+      rows.removeLast();
+    }
+    final origin = _coordinates(_selectedCell);
+    final changes = <String, String>{};
+    for (var row = 0; row < rows.length; row++) {
+      final values = rows[row].split('\t');
+      for (var column = 0; column < values.length; column++) {
+        final address = _address(origin.$1 + column, origin.$2 + row);
+        changes[address] = values[column];
+      }
+    }
+    if (changes.isEmpty) return;
+    widget.controller.updateSpreadsheetCells(book.id, changes);
+    setState(() {
+      final lastColumn = origin.$1 + rows.fold<int>(
+        0,
+        (maximum, row) {
+          final count = row.split('\t').length;
+          return count > maximum ? count : maximum;
+        },
+      ) - 1;
+      final lastRow = origin.$2 + rows.length - 1;
+      if (lastColumn > _columnCount) _columnCount = lastColumn + 5;
+      if (lastRow > _rowCount) _rowCount = lastRow + 20;
+      _formula.text = changes[_selectedCell] ?? '';
+    });
+  }
+
+  KeyEventResult _handleGridKey(FocusNode node, KeyEvent event) {
+    if (event is! KeyDownEvent || _editingCell != null) {
+      return KeyEventResult.ignored;
+    }
+    final key = event.logicalKey;
+    final control = HardwareKeyboard.instance.isControlPressed ||
+        HardwareKeyboard.instance.isMetaPressed;
+    final shift = HardwareKeyboard.instance.isShiftPressed;
+
+    if (control && key == LogicalKeyboardKey.keyC) {
+      unawaited(_copySelectedCell());
+      return KeyEventResult.handled;
+    }
+    if (control && key == LogicalKeyboardKey.keyV) {
+      unawaited(_pasteCells());
+      return KeyEventResult.handled;
+    }
+    if (key == LogicalKeyboardKey.enter ||
+        key == LogicalKeyboardKey.numpadEnter) {
+      _moveSelection(0, shift ? -1 : 1);
+      return KeyEventResult.handled;
+    }
+    if (key == LogicalKeyboardKey.tab) {
+      _moveSelection(shift ? -1 : 1, 0);
+      return KeyEventResult.handled;
+    }
+    if (key == LogicalKeyboardKey.arrowUp) {
+      _moveSelection(0, -1);
+      return KeyEventResult.handled;
+    }
+    if (key == LogicalKeyboardKey.arrowDown) {
+      _moveSelection(0, 1);
+      return KeyEventResult.handled;
+    }
+    if (key == LogicalKeyboardKey.arrowLeft) {
+      _moveSelection(-1, 0);
+      return KeyEventResult.handled;
+    }
+    if (key == LogicalKeyboardKey.arrowRight) {
+      _moveSelection(1, 0);
+      return KeyEventResult.handled;
+    }
+    if (key == LogicalKeyboardKey.f2) {
+      _startEditing();
+      return KeyEventResult.handled;
+    }
+    if (key == LogicalKeyboardKey.delete ||
+        key == LogicalKeyboardKey.backspace) {
+      _setSelectedValue('');
+      return KeyEventResult.handled;
+    }
+
+    final character = event.character;
+    if (!control &&
+        !HardwareKeyboard.instance.isAltPressed &&
+        character != null &&
+        character.isNotEmpty &&
+        character.runes.every((rune) => rune >= 32)) {
+      _startEditing(initialValue: character);
+      return KeyEventResult.handled;
+    }
+    return KeyEventResult.ignored;
+  }
+
   Future<void> _newBook() async {
     final name = TextEditingController(text: 'New spreadsheet');
-    final ok = await showDialog<bool>(context: context, builder: (ctx) => AlertDialog(
-      title: Text('Create spreadsheet'),
-      content: TextField(controller: name, autofocus: true, decoration: InputDecoration(labelText: 'Spreadsheet name')),
-      actions: [TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text('Cancel')), FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text('Create'))],
-    ));
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Create spreadsheet'),
+        content: TextField(
+          controller: name,
+          autofocus: true,
+          decoration: const InputDecoration(labelText: 'Spreadsheet name'),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Create'),
+          ),
+        ],
+      ),
+    );
     if (ok == true && name.text.trim().isNotEmpty) {
-      final book = widget.controller.createSpreadsheet(title: name.text.trim());
-      setState(() { _bookId = book.id; _selectedCell = 'A1'; _formula.clear(); });
+      final book = widget.controller.createSpreadsheet(
+        title: name.text.trim(),
+      );
+      setState(() {
+        _bookId = book.id;
+        _selectedCell = 'A1';
+        _editingCell = null;
+        _rowCount = 100;
+        _columnCount = 26;
+        _formula.clear();
+      });
     }
     name.dispose();
   }
 
   Future<void> _renameBook(SpreadsheetBook book) async {
     final name = TextEditingController(text: book.title);
-    final ok = await showDialog<bool>(context: context, builder: (ctx) => AlertDialog(
-      title: Text('Rename spreadsheet'),
-      content: TextField(controller: name, autofocus: true, decoration: InputDecoration(labelText: 'Name')),
-      actions: [TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text('Cancel')), FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text('Save'))],
-    ));
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Rename spreadsheet'),
+        content: TextField(
+          controller: name,
+          autofocus: true,
+          decoration: const InputDecoration(labelText: 'Name'),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Save'),
+          ),
+        ],
+      ),
+    );
     if (ok == true) {
       widget.controller.renameSpreadsheet(book.id, name.text);
     }
@@ -1117,19 +1409,56 @@ class _SpreadsheetWorkspaceState extends State<SpreadsheetWorkspace> {
 
   Widget _cell(SpreadsheetBook book, SpreadsheetEngine engine, String address) {
     final selected = address == _selectedCell;
+    final editing = _editingCell == address;
     final shown = engine.display(address);
-    return InkWell(
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
       onTap: () => _selectCell(address, book),
+      onDoubleTap: () {
+        _selectCell(address, book);
+        _startEditing();
+      },
       child: Container(
-        width: 116, height: 35,
+        width: 136,
+        height: 36,
         alignment: Alignment.centerLeft,
-        padding: EdgeInsets.symmetric(horizontal: 9),
+        padding: const EdgeInsets.symmetric(horizontal: 7),
         decoration: BoxDecoration(
-          color: selected ? accent.withValues(alpha: .18) : panel,
-          border: selected ? Border.all(color: accent, width: 1.3) : null,
+          color: selected ? accent.withValues(alpha: .13) : panel,
+          border: selected
+              ? Border.all(color: accent, width: 1.4)
+              : null,
         ),
-        child: Text(shown, maxLines: 1, overflow: TextOverflow.ellipsis,
-          style: TextStyle(fontSize: 11, fontWeight: selected ? FontWeight.w800 : FontWeight.w500, color: shown == '#ERROR' ? Color(0xFFC65D66) : fg)),
+        child: editing
+            ? TextField(
+                key: ValueKey('sheet-cell-' + address),
+                controller: _cellEditor,
+                focusNode: _cellFocus,
+                autofocus: true,
+                maxLines: 1,
+                onChanged: _onCellChanged,
+                onSubmitted: (_) => _finishEditing(moveDown: true),
+                textInputAction: TextInputAction.done,
+                style: TextStyle(fontSize: 12, color: fg),
+                decoration: const InputDecoration(
+                  filled: false,
+                  border: InputBorder.none,
+                  enabledBorder: InputBorder.none,
+                  focusedBorder: InputBorder.none,
+                  contentPadding: EdgeInsets.zero,
+                  isDense: true,
+                ),
+              )
+            : Text(
+                shown,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: selected ? FontWeight.w800 : FontWeight.w500,
+                  color: shown == '#ERROR' ? const Color(0xFFC65D66) : fg,
+                ),
+              ),
       ),
     );
   }
@@ -1138,81 +1467,297 @@ class _SpreadsheetWorkspaceState extends State<SpreadsheetWorkspace> {
   Widget build(BuildContext context) {
     final book = _book;
     if (book == null) {
-      return Center(child: FilledButton.icon(onPressed: _newBook, icon: Icon(Icons.add), label: Text('Create spreadsheet')));
+      return Center(
+        child: FilledButton.icon(
+          onPressed: _newBook,
+          icon: const Icon(Icons.add),
+          label: const Text('Create spreadsheet'),
+        ),
+      );
     }
+    _ensureGridSize();
     final engine = SpreadsheetEngine(book.cells);
+    final controller = widget.controller;
+    final cloudConnected = controller.supabaseEmail != null;
+
     return Padding(
-      padding: EdgeInsets.all(18),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(children: [
-          Container(width: 40, height: 40, decoration: BoxDecoration(color: mint.withValues(alpha: .12), borderRadius: BorderRadius.circular(13)), child: Icon(Icons.grid_on_rounded, color: mint)),
-          SizedBox(width: 10),
-          Expanded(child: DropdownButtonHideUnderline(child: DropdownButton<String>(
-            value: book.id,
-            isExpanded: true,
-            items: widget.controller.spreadsheets.map((item) => DropdownMenuItem(value: item.id, child: Text(item.title, overflow: TextOverflow.ellipsis))).toList(),
-            onChanged: (value) => setState(() { _bookId = value; _selectedCell = 'A1'; _syncFormula(); }),
-          ))),
-          IconButton(tooltip: 'Rename spreadsheet', onPressed: () => _renameBook(book), icon: Icon(Icons.edit_outlined)),
-          IconButton(tooltip: 'Add spreadsheet', onPressed: _newBook, icon: Icon(Icons.add_box_outlined, color: accent)),
-          IconButton(tooltip: 'Delete spreadsheet', onPressed: widget.controller.spreadsheets.length <= 1 ? null : () {
-            widget.controller.deleteSpreadsheet(book.id);
-            setState(() { _bookId = widget.controller.spreadsheets.first.id; _selectedCell = 'A1'; _syncFormula(); });
-          }, icon: Icon(Icons.delete_outline_rounded)),
-        ]),
-        SizedBox(height: 12),
-        _Panel(padding: EdgeInsets.symmetric(horizontal: 12, vertical: 9), child: Row(children: [
-          _Pill('CELL'),
-          SizedBox(width: 10),
-          SizedBox(width: 54, child: Text(_selectedCell, style: TextStyle(fontWeight: FontWeight.w900, color: accent))),
-          Container(width: 1, height: 28, color: line),
-          SizedBox(width: 10),
-          Icon(Icons.functions_rounded, color: mint, size: 19),
-          SizedBox(width: 9),
-          Expanded(child: TextField(
-            controller: _formula,
-            onChanged: _applyFormula,
-            onSubmitted: _applyFormula,
-            decoration: InputDecoration(hintText: 'Enter a value or formula, e.g. =SUM(B2:B8)', filled: false, border: InputBorder.none, enabledBorder: InputBorder.none, focusedBorder: InputBorder.none, contentPadding: EdgeInsets.zero, isDense: true),
-            style: TextStyle(fontSize: 12, color: fg),
-          )),
-        ])),
-        SizedBox(height: 12),
-        Expanded(child: _Panel(padding: EdgeInsets.zero, child: ClipRRect(
-          borderRadius: BorderRadius.circular(16),
-          child: SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: SingleChildScrollView(
-              child: Table(
-                defaultColumnWidth: FixedColumnWidth(116),
-                columnWidths: {0: FixedColumnWidth(48)},
-                border: TableBorder.all(color: line, width: .65),
-                children: [
-                  TableRow(children: [
-                    Container(height: 34, color: panel2),
-                    for (var col = 1; col <= _columnCount; col++)
-                      Container(height: 34, alignment: Alignment.center, color: panel2, child: Text(_columnName(col), style: TextStyle(fontSize: 11, fontWeight: FontWeight.w900, color: muted))),
-                  ]),
-                  for (var row = 1; row <= _rowCount; row++)
-                    TableRow(children: [
-                      Container(height: 35, alignment: Alignment.center, color: panel2, child: Text('$row', style: TextStyle(fontSize: 10, color: muted, fontWeight: FontWeight.w700))),
-                      for (var col = 1; col <= _columnCount; col++) _cell(book, engine, _address(col, row)),
-                    ]),
-                ],
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Wrap(
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 6,
+            runSpacing: 4,
+            children: [
+              Container(
+                width: 38,
+                height: 38,
+                decoration: BoxDecoration(
+                  color: mint.withValues(alpha: .12),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Icon(Icons.grid_on_rounded, color: mint),
+              ),
+              SizedBox(
+                width: 210,
+                child: DropdownButtonHideUnderline(
+                  child: DropdownButton<String>(
+                    value: book.id,
+                    isExpanded: true,
+                    items: controller.spreadsheets
+                        .map(
+                          (item) => DropdownMenuItem(
+                            value: item.id,
+                            child: Text(
+                              item.title,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                        )
+                        .toList(),
+                    onChanged: (value) {
+                      if (value == null) return;
+                      _finishEditing();
+                      setState(() {
+                        _bookId = value;
+                        _selectedCell = 'A1';
+                        _editingCell = null;
+                        _syncFormula();
+                        _ensureGridSize();
+                      });
+                    },
+                  ),
+                ),
+              ),
+              IconButton(
+                tooltip: 'Rename spreadsheet',
+                onPressed: () => _renameBook(book),
+                icon: const Icon(Icons.edit_outlined),
+              ),
+              IconButton(
+                tooltip: 'Add spreadsheet',
+                onPressed: _newBook,
+                icon: Icon(Icons.add_box_outlined, color: accent),
+              ),
+              IconButton(
+                tooltip: 'Delete spreadsheet',
+                onPressed: controller.spreadsheets.length <= 1
+                    ? null
+                    : () {
+                        controller.deleteSpreadsheet(book.id);
+                        setState(() {
+                          _bookId = controller.spreadsheets.first.id;
+                          _selectedCell = 'A1';
+                          _editingCell = null;
+                          _syncFormula();
+                          _ensureGridSize();
+                        });
+                      },
+                icon: const Icon(Icons.delete_outline_rounded),
+              ),
+              const SizedBox(width: 8),
+              OutlinedButton.icon(
+                onPressed: () => setState(() => _rowCount += 100),
+                icon: const Icon(Icons.add_rounded, size: 17),
+                label: const Text('100 rows'),
+              ),
+              OutlinedButton.icon(
+                onPressed: () => setState(() => _columnCount += 5),
+                icon: const Icon(Icons.add_rounded, size: 17),
+                label: const Text('5 columns'),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          _Panel(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+            child: Row(
+              children: [
+                SizedBox(
+                  width: 76,
+                  child: TextField(
+                    key: ValueKey(_selectedCell),
+                    controller: TextEditingController(text: _selectedCell),
+                    textAlign: TextAlign.center,
+                    onSubmitted: (value) {
+                      final address = value.trim().toUpperCase();
+                      if (!RegExp(r'^[A-Z]{1,3}[1-9][0-9]*$')
+                          .hasMatch(address)) {
+                        return;
+                      }
+                      final position = _coordinates(address);
+                      setState(() {
+                        if (position.$1 > _columnCount) {
+                          _columnCount = position.$1 + 5;
+                        }
+                        if (position.$2 > _rowCount) {
+                          _rowCount = position.$2 + 20;
+                        }
+                      });
+                      final current = _book;
+                      if (current != null) _selectCell(address, current);
+                    },
+                    decoration: const InputDecoration(
+                      isDense: true,
+                      filled: false,
+                      border: InputBorder.none,
+                      contentPadding: EdgeInsets.symmetric(vertical: 8),
+                    ),
+                    style: TextStyle(
+                      color: accent,
+                      fontWeight: FontWeight.w900,
+                      fontSize: 12,
+                    ),
+                  ),
+                ),
+                Container(width: 1, height: 27, color: line),
+                const SizedBox(width: 9),
+                Icon(Icons.functions_rounded, color: mint, size: 19),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: TextField(
+                    controller: _formula,
+                    onChanged: _applyFormula,
+                    onSubmitted: (value) {
+                      _applyFormula(value);
+                      _gridFocus.requestFocus();
+                    },
+                    decoration: const InputDecoration(
+                      hintText: 'Type a value or formula, e.g. =SUM(B2:B8)',
+                      filled: false,
+                      border: InputBorder.none,
+                      enabledBorder: InputBorder.none,
+                      focusedBorder: InputBorder.none,
+                      contentPadding: EdgeInsets.zero,
+                      isDense: true,
+                    ),
+                    style: TextStyle(fontSize: 12, color: fg),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 9),
+          Expanded(
+            child: Focus(
+              focusNode: _gridFocus,
+              onKeyEvent: _handleGridKey,
+              child: _Panel(
+                padding: EdgeInsets.zero,
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(16),
+                  child: SingleChildScrollView(
+                    controller: _vertical,
+                    child: SingleChildScrollView(
+                      controller: _horizontal,
+                      scrollDirection: Axis.horizontal,
+                      child: Table(
+                        defaultColumnWidth: const FixedColumnWidth(136),
+                        columnWidths: const {0: FixedColumnWidth(48)},
+                        border: TableBorder.all(color: line, width: .65),
+                        children: [
+                          TableRow(
+                            children: [
+                              Container(
+                                height: 36,
+                                color: panel2,
+                                alignment: Alignment.center,
+                                child: Icon(
+                                  Icons.grid_view_rounded,
+                                  size: 14,
+                                  color: muted,
+                                ),
+                              ),
+                              for (var column = 1;
+                                  column <= _columnCount;
+                                  column++)
+                                Container(
+                                  height: 36,
+                                  color: panel2,
+                                  alignment: Alignment.center,
+                                  child: Text(
+                                    _columnName(column),
+                                    style: TextStyle(
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w900,
+                                      color: muted,
+                                    ),
+                                  ),
+                                ),
+                            ],
+                          ),
+                          for (var row = 1; row <= _rowCount; row++)
+                            TableRow(
+                              children: [
+                                Container(
+                                  height: 36,
+                                  color: panel2,
+                                  alignment: Alignment.center,
+                                  child: Text(
+                                    row.toString(),
+                                    style: TextStyle(
+                                      fontSize: 10,
+                                      color: muted,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ),
+                                for (var column = 1;
+                                    column <= _columnCount;
+                                    column++)
+                                  _cell(book, engine, _address(column, row)),
+                              ],
+                            ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
               ),
             ),
           ),
-        ))),
-        SizedBox(height: 9),
-        Row(children: [
-          Icon(Icons.cloud_done_outlined, color: widget.controller.supabaseEmail == null ? muted : mint, size: 15),
-          SizedBox(width: 7),
-          Expanded(child: Text(widget.controller.supabaseEmail == null ? 'Saved on this device · connect your account for sync' : widget.controller.cloudSaveStatus, style: TextStyle(color: muted, fontSize: 10))),
-          Text('20 rows · 8 columns', style: TextStyle(color: muted, fontSize: 10)),
-        ]),
-        SizedBox(height: 5),
-        Text('Formulas: =SUM(B2:B8) · =AVERAGE(B2:B8) · =A1*2 · =MIN(B2:B8) · =MAX(B2:B8) · =COUNT(B2:B8)', style: TextStyle(color: muted, fontSize: 9)),
-      ]),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              Icon(
+                controller.saveStatus == 'Saved on this device'
+                    ? Icons.cloud_done_outlined
+                    : Icons.cloud_upload_outlined,
+                color: controller.saveStatus == 'Saved on this device'
+                    ? mint
+                    : accent,
+                size: 15,
+              ),
+              const SizedBox(width: 7),
+              Expanded(
+                child: Text(
+                  cloudConnected
+                      ? controller.saveStatus + ' · ' + controller.cloudSaveStatus
+                      : controller.saveStatus + ' · Local autosave enabled',
+                  style: TextStyle(color: muted, fontSize: 10),
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+              Text(
+                _rowCount.toString() + ' rows · ' +
+                    _columnCount.toString() + ' columns',
+                style: TextStyle(color: muted, fontSize: 10),
+              ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          Text(
+            'Enter: next row  ·  Tab: next column  ·  Double-click or type: edit  ·  Ctrl+C / Ctrl+V: copy & paste  ·  F2: edit cell',
+            style: TextStyle(color: muted, fontSize: 9),
+          ),
+          const SizedBox(height: 3),
+          Text(
+            'Formulas: =SUM(B2:B8) · =AVERAGE(B2:B8) · =MIN(B2:B8) · =MAX(B2:B8) · =COUNT(B2:B8) · =A1*2',
+            style: TextStyle(color: muted, fontSize: 9),
+          ),
+        ],
+      ),
     );
   }
 }
