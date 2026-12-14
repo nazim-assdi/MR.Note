@@ -159,6 +159,53 @@ class AppController extends ChangeNotifier {
     _changed(notify: notify);
   }
 
+  void updateSpreadsheetStyle(
+    String id,
+    String address,
+    Map<String, dynamic> patch,
+  ) {
+    final index = spreadsheets.indexWhere((book) => book.id == id);
+    if (index < 0 || patch.isEmpty) return;
+    final current = spreadsheets[index];
+    final styles = <String, Map<String, dynamic>>{
+      for (final entry in current.cellStyles.entries)
+        entry.key: Map<String, dynamic>.from(entry.value),
+    };
+    final key = address.toUpperCase();
+    final style = styles.putIfAbsent(key, () => <String, dynamic>{});
+    for (final entry in patch.entries) {
+      if (entry.value == null) {
+        style.remove(entry.key);
+      } else {
+        style[entry.key] = entry.value;
+      }
+    }
+    if (style.isEmpty) styles.remove(key);
+    spreadsheets[index] = current.copyWith(
+      cellStyles: styles,
+      updatedAt: DateTime.now(),
+    );
+    _changed();
+  }
+
+  void restoreSpreadsheetSnapshot(
+    String id,
+    Map<String, String> cells,
+    Map<String, Map<String, dynamic>> styles,
+  ) {
+    final index = spreadsheets.indexWhere((book) => book.id == id);
+    if (index < 0) return;
+    spreadsheets[index] = spreadsheets[index].copyWith(
+      cells: Map<String, String>.from(cells),
+      cellStyles: {
+        for (final entry in styles.entries)
+          entry.key: Map<String, dynamic>.from(entry.value),
+      },
+      updatedAt: DateTime.now(),
+    );
+    _changed();
+  }
+
   void deleteSpreadsheet(String id) {
     if (spreadsheets.length <= 1) {
       return;
