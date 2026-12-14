@@ -1378,6 +1378,7 @@ class _SpreadsheetWorkspaceState extends State<SpreadsheetWorkspace> {
   }
 
   void _selectCell(String address, SpreadsheetBook book) {
+    _commitFormulaEdit();
     if (_editingCell != null) _finishEditing();
     setState(() {
       _selectedCell = address;
@@ -1394,6 +1395,7 @@ class _SpreadsheetWorkspaceState extends State<SpreadsheetWorkspace> {
   void _startEditing({String? initialValue}) {
     final book = _book;
     if (book == null) return;
+    _editBefore ??= _snapshot();
     final address = _selectedCell;
     final value = initialValue ?? book.cells[address] ?? '';
     setState(() {
@@ -1419,7 +1421,10 @@ class _SpreadsheetWorkspaceState extends State<SpreadsheetWorkspace> {
 
   void _finishEditing({bool moveDown = false}) {
     if (_editingCell == null) return;
+    final before = _editBefore;
+    _editBefore = null;
     setState(() => _editingCell = null);
+    _commitSnapshot(before);
     if (moveDown) {
       _moveSelection(0, 1);
       return;
@@ -1452,6 +1457,7 @@ class _SpreadsheetWorkspaceState extends State<SpreadsheetWorkspace> {
   }
 
   void _setSelectedValue(String value) {
+    final before = _snapshot();
     _formula.value = TextEditingValue(
       text: value,
       selection: TextSelection.collapsed(offset: value.length),
@@ -1463,6 +1469,7 @@ class _SpreadsheetWorkspaceState extends State<SpreadsheetWorkspace> {
         selection: TextSelection.collapsed(offset: value.length),
       );
     }
+    _commitSnapshot(before);
   }
 
   void _moveSelection(int columnDelta, int rowDelta) {
@@ -1496,35 +1503,34 @@ class _SpreadsheetWorkspaceState extends State<SpreadsheetWorkspace> {
     if (book == null) return;
     final data = await Clipboard.getData(Clipboard.kTextPlain);
     final raw = data?.text;
-    if (raw == null) return;
-    final rows = raw.replaceAll('\r\n', '\n').replaceAll('\r', '\n').split('\n');
-    while (rows.length > 1 && rows.last.isEmpty) {
-      rows.removeLast();
-    }
+    if (raw == null || raw.isEmpty) return;
+    final rows = _parseDelimited(raw);
+    if (rows.isEmpty) return;
     final origin = _coordinates(_selectedCell);
     final changes = <String, String>{};
     for (var row = 0; row < rows.length; row++) {
-      final values = rows[row].split('\t');
-      for (var column = 0; column < values.length; column++) {
-        final address = _address(origin.$1 + column, origin.$2 + row);
-        changes[address] = values[column];
+      for (var column = 0; column < rows[row].length; column++) {
+        changes[_address(origin.$1 + column, origin.$2 + row)] =
+            rows[row][column];
       }
     }
     if (changes.isEmpty) return;
+    final before = _snapshot();
     widget.controller.updateSpreadsheetCells(book.id, changes);
     setState(() {
-      final lastColumn = origin.$1 + rows.fold<int>(
-        0,
-        (maximum, row) {
-          final count = row.split('\t').length;
-          return count > maximum ? count : maximum;
-        },
-      ) - 1;
+      final lastColumn = origin.$1 +
+          rows.fold<int>(
+            0,
+            (maximum, row) =>
+                row.length > maximum ? row.length : maximum,
+          ) -
+          1;
       final lastRow = origin.$2 + rows.length - 1;
       if (lastColumn > _columnCount) _columnCount = lastColumn + 5;
       if (lastRow > _rowCount) _rowCount = lastRow + 20;
       _formula.text = changes[_selectedCell] ?? '';
     });
+    _commitSnapshot(before);
   }
 
   KeyEventResult _handleGridKey(FocusNode node, KeyEvent event) {
