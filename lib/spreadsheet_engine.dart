@@ -84,7 +84,7 @@ class SpreadsheetEngine {
       RegExp(r'\bROUND\((-?(?:\d+(?:\.\d*)?|\.\d+)),\s*(-?\d+)\)'),
       (match) {
         final value = double.parse(match.group(1)!);
-        final digits = int.parse(match.group(2)!).clamp(0, 10);
+        final digits = int.parse(match.group(2)!).clamp(0, 10).toInt();
         final factor = _pow10(digits);
         return ((value * factor).roundToDouble() / factor).toString();
       },
