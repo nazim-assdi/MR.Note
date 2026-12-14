@@ -89,10 +89,6 @@ jobs:
                   name = "GoogleMavenCentralMirror"
                   url = uri(centralMirror)
               }
-              project.repositories.maven {
-                  name = "GoogleMavenCentralMirror"
-                  url = uri(centralMirror)
-              }
           }
           GRADLE
       - name: Resolve Flutter packages
