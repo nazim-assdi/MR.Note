@@ -1137,7 +1137,7 @@ class _SpreadsheetWorkspaceState extends State<SpreadsheetWorkspace> {
     return result;
   }
 
-  String _address(int column, int row) => _columnName(column) + row.toString();
+  String _address(int column, int row) => '${_columnName(column)}$row';
 
   (int, int) _coordinates(String address) {
     final match = RegExp(r'^([A-Z]+)([1-9][0-9]*)$')
@@ -1252,7 +1252,7 @@ class _SpreadsheetWorkspaceState extends State<SpreadsheetWorkspace> {
       populated.add(row);
     }
     final sortColumn = _coordinates(_selectedCell).$1;
-    final sortAddress = (int row) => _address(sortColumn, row);
+    String sortAddress(int row) => _address(sortColumn, row);
     populated.sort((a, b) {
       final av = book.cells[sortAddress(a)] ?? '';
       final bv = book.cells[sortAddress(b)] ?? '';
@@ -1786,7 +1786,7 @@ class _SpreadsheetWorkspaceState extends State<SpreadsheetWorkspace> {
         ),
         child: editing
             ? TextField(
-                key: ValueKey('sheet-cell-' + address),
+                key: ValueKey('sheet-cell-$address'),
                 controller: _cellEditor,
                 focusNode: _cellFocus,
                 autofocus: true,
@@ -2272,15 +2272,14 @@ class _SpreadsheetWorkspaceState extends State<SpreadsheetWorkspace> {
               Expanded(
                 child: Text(
                   cloudConnected
-                      ? controller.saveStatus + ' · ' + controller.cloudSaveStatus
-                      : controller.saveStatus + ' · Local autosave enabled',
+                      ? '${controller.saveStatus} · ${controller.cloudSaveStatus}'
+                      : '${controller.saveStatus} · Local autosave enabled',
                   style: TextStyle(color: muted, fontSize: 10),
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
               Text(
-                _rowCount.toString() + ' rows · ' +
-                    _columnCount.toString() + ' columns',
+                '$_rowCount rows · $_columnCount columns',
                 style: TextStyle(color: muted, fontSize: 10),
               ),
             ],
