@@ -21,6 +21,29 @@ void main() {
       expect(sheet.evaluate('C3'), closeTo(41.6666666667, 0.000001));
     });
 
+    test('supports MIN, MAX and COUNT ranges', () {
+      final sheet = SpreadsheetEngine({
+        'A1': '12',
+        'A2': '4',
+        'A3': 'not a number',
+        'B1': '=MIN(A1:A3)',
+        'B2': '=MAX(A1:A3)',
+        'B3': '=COUNT(A1:A3)',
+      });
+      expect(sheet.display('B1'), '4');
+      expect(sheet.display('B2'), '12');
+      expect(sheet.display('B3'), '2');
+    });
+
+    test('supports multi-letter column references', () {
+      final sheet = SpreadsheetEngine({
+        'AA1': '11',
+        'AB1': '4',
+        'AC1': '=AA1+AB1',
+      });
+      expect(sheet.display('AC1'), '15');
+    });
+
     test('detects circular references', () {
       final sheet = SpreadsheetEngine({'A1': '=B1+1', 'B1': '=A1+1'});
       expect(() => sheet.evaluate('A1'), throwsFormatException);
