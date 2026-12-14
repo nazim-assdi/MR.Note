@@ -136,17 +136,25 @@ class SpreadsheetBook {
     required this.title,
     required this.cells,
     required this.updatedAt,
+    this.cellStyles = const {},
   });
 
   final String id;
   final String title;
   final Map<String, String> cells;
+  final Map<String, Map<String, dynamic>> cellStyles;
   final DateTime updatedAt;
 
-  SpreadsheetBook copyWith({String? title, Map<String, String>? cells, DateTime? updatedAt}) => SpreadsheetBook(
+  SpreadsheetBook copyWith({
+    String? title,
+    Map<String, String>? cells,
+    Map<String, Map<String, dynamic>>? cellStyles,
+    DateTime? updatedAt,
+  }) => SpreadsheetBook(
     id: id,
     title: title ?? this.title,
     cells: cells ?? this.cells,
+    cellStyles: cellStyles ?? this.cellStyles,
     updatedAt: updatedAt ?? this.updatedAt,
   );
 
@@ -154,17 +162,29 @@ class SpreadsheetBook {
     'id': id,
     'title': title,
     'cells': cells,
+    'cellStyles': cellStyles,
     'updatedAt': updatedAt.toIso8601String(),
   };
 
   factory SpreadsheetBook.fromJson(Map<String, dynamic> json) {
     final rawCells = json['cells'];
+    final rawStyles = json['cellStyles'];
+    final styles = <String, Map<String, dynamic>>{};
+    if (rawStyles is Map) {
+      for (final entry in rawStyles.entries) {
+        if (entry.value is Map) {
+          styles[entry.key.toString().toUpperCase()] =
+              Map<String, dynamic>.from(entry.value as Map);
+        }
+      }
+    }
     return SpreadsheetBook(
       id: (json['id'] ?? DateTime.now().microsecondsSinceEpoch.toString()).toString(),
       title: (json['title'] ?? 'Untitled spreadsheet').toString(),
       cells: rawCells is Map
         ? rawCells.map((key, value) => MapEntry(key.toString().toUpperCase(), value.toString()))
         : <String, String>{},
+      cellStyles: styles,
       updatedAt: _readDate(json['updatedAt']),
     );
   }
