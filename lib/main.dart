@@ -1372,6 +1372,7 @@ class _SpreadsheetWorkspaceState extends State<SpreadsheetWorkspace> {
       setState(() {
         _bookId = book.id;
         _selectedCell = 'A1';
+        _nameBox.text = 'A1';
         _editingCell = null;
         _rowCount = 100;
         _columnCount = 26;
