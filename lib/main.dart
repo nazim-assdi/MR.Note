@@ -1034,6 +1034,7 @@ class _SpreadsheetWorkspaceState extends State<SpreadsheetWorkspace> {
   String? _editingCell;
   late final TextEditingController _formula;
   late final TextEditingController _cellEditor;
+  late final TextEditingController _nameBox;
   late final FocusNode _gridFocus;
   late final FocusNode _cellFocus;
   final ScrollController _horizontal = ScrollController();
@@ -1047,6 +1048,7 @@ class _SpreadsheetWorkspaceState extends State<SpreadsheetWorkspace> {
         : widget.controller.spreadsheets.first.id;
     _formula = TextEditingController();
     _cellEditor = TextEditingController();
+    _nameBox = TextEditingController(text: _selectedCell);
     _gridFocus = FocusNode(debugLabel: 'Spreadsheet grid');
     _cellFocus = FocusNode(debugLabel: 'Spreadsheet cell editor');
     _syncFormula();
@@ -1058,6 +1060,7 @@ class _SpreadsheetWorkspaceState extends State<SpreadsheetWorkspace> {
     unawaited(widget.controller.flushLocalSave().catchError((_) {}));
     _formula.dispose();
     _cellEditor.dispose();
+    _nameBox.dispose();
     _gridFocus.dispose();
     _cellFocus.dispose();
     _horizontal.dispose();
@@ -1129,6 +1132,7 @@ class _SpreadsheetWorkspaceState extends State<SpreadsheetWorkspace> {
     if (_editingCell != null) _finishEditing();
     setState(() {
       _selectedCell = address;
+      _nameBox.text = address;
       final value = book.cells[address] ?? '';
       _formula.value = TextEditingValue(
         text: value,
@@ -1168,7 +1172,6 @@ class _SpreadsheetWorkspaceState extends State<SpreadsheetWorkspace> {
     if (_editingCell == null) return;
     setState(() => _editingCell = null);
     if (moveDown) {
-      final position = _coordinates(_selectedCell);
       _moveSelection(0, 1);
       return;
     }
@@ -1522,6 +1525,7 @@ class _SpreadsheetWorkspaceState extends State<SpreadsheetWorkspace> {
                       setState(() {
                         _bookId = value;
                         _selectedCell = 'A1';
+                        _nameBox.text = 'A1';
                         _editingCell = null;
                         _syncFormula();
                         _ensureGridSize();
@@ -1549,6 +1553,7 @@ class _SpreadsheetWorkspaceState extends State<SpreadsheetWorkspace> {
                         setState(() {
                           _bookId = controller.spreadsheets.first.id;
                           _selectedCell = 'A1';
+                          _nameBox.text = 'A1';
                           _editingCell = null;
                           _syncFormula();
                           _ensureGridSize();
@@ -1577,8 +1582,7 @@ class _SpreadsheetWorkspaceState extends State<SpreadsheetWorkspace> {
                 SizedBox(
                   width: 76,
                   child: TextField(
-                    key: ValueKey(_selectedCell),
-                    controller: TextEditingController(text: _selectedCell),
+                    controller: _nameBox,
                     textAlign: TextAlign.center,
                     onSubmitted: (value) {
                       final address = value.trim().toUpperCase();
