@@ -110,6 +110,9 @@ def patch_manifest(path: Path) -> None:
     permission = '    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />'
     if 'android.permission.RECEIVE_BOOT_COMPLETED' not in text:
         text = text.replace('<application', permission + '\n    <application', 1)
+    exact_alarm_permission = '    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />'
+    if 'android.permission.SCHEDULE_EXACT_ALARM' not in text:
+        text = text.replace('<application', exact_alarm_permission + '\\n    <application', 1)
     if 'ScheduledNotificationReceiver' not in text:
         receivers = '''
         <receiver
