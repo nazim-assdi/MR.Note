@@ -655,6 +655,7 @@ class _AppShellState extends State<AppShell> {
   Widget build(BuildContext context) {
     final width = MediaQuery.sizeOf(context).width;
     final mobile = width < 760;
+    final keyboardVisible = MediaQuery.viewInsetsOf(context).bottom > 0;
     final compact = width < 1040;
     final desktop = width >= 1040;
     final c = widget.controller;
@@ -743,7 +744,7 @@ class _AppShellState extends State<AppShell> {
               ],
             )
           : null,
-      bottomNavigationBar: mobile
+      bottomNavigationBar: mobile && !keyboardVisible
           ? NavigationBar(
               height: 66,
               selectedIndex: mobileIndex,
@@ -1733,6 +1734,11 @@ class _SpreadsheetWorkspaceState extends State<SpreadsheetWorkspace> {
   late final FocusNode _cellFocus;
   final ScrollController _horizontal = ScrollController();
   final ScrollController _vertical = ScrollController();
+  final ScrollController _columnHeaderHorizontal = ScrollController();
+  final ScrollController _rowHeaderVertical = ScrollController();
+  bool _syncingGridScroll = false;
+  late final FocusNode _formulaFocus;
+  late final FocusNode _nameBoxFocus;
   final List<_SheetSnapshot> _undoStack = [];
   final List<_SheetSnapshot> _redoStack = [];
   _SheetSnapshot? _editBefore;
@@ -1749,6 +1755,12 @@ class _SpreadsheetWorkspaceState extends State<SpreadsheetWorkspace> {
     _nameBox = TextEditingController(text: _selectedCell);
     _gridFocus = FocusNode(debugLabel: 'Spreadsheet grid');
     _cellFocus = FocusNode(debugLabel: 'Spreadsheet cell editor');
+    _formulaFocus = FocusNode(debugLabel: 'Spreadsheet formula input');
+    _nameBoxFocus = FocusNode(debugLabel: 'Spreadsheet cell address');
+    _horizontal.addListener(_syncHorizontalHeader);
+    _columnHeaderHorizontal.addListener(_syncHorizontalBody);
+    _vertical.addListener(_syncRowHeader);
+    _rowHeaderVertical.addListener(_syncBodyRows);
     _syncFormula();
     _ensureGridSize();
   }
@@ -1761,10 +1773,40 @@ class _SpreadsheetWorkspaceState extends State<SpreadsheetWorkspace> {
     _nameBox.dispose();
     _gridFocus.dispose();
     _cellFocus.dispose();
+    _formulaFocus.dispose();
+    _nameBoxFocus.dispose();
+    _horizontal.removeListener(_syncHorizontalHeader);
+    _columnHeaderHorizontal.removeListener(_syncHorizontalBody);
+    _vertical.removeListener(_syncRowHeader);
+    _rowHeaderVertical.removeListener(_syncBodyRows);
     _horizontal.dispose();
     _vertical.dispose();
+    _columnHeaderHorizontal.dispose();
+    _rowHeaderVertical.dispose();
     super.dispose();
   }
+
+  void _syncScrollOffset(ScrollController source, ScrollController target) {
+    if (_syncingGridScroll || !source.hasClients || !target.hasClients) return;
+    final position = target.position;
+    final next = source.offset
+        .clamp(position.minScrollExtent, position.maxScrollExtent)
+        .toDouble();
+    if ((target.offset - next).abs() < .5) return;
+    _syncingGridScroll = true;
+    target.jumpTo(next);
+    _syncingGridScroll = false;
+  }
+
+  void _syncHorizontalHeader() =>
+      _syncScrollOffset(_horizontal, _columnHeaderHorizontal);
+
+  void _syncHorizontalBody() =>
+      _syncScrollOffset(_columnHeaderHorizontal, _horizontal);
+
+  void _syncRowHeader() => _syncScrollOffset(_vertical, _rowHeaderVertical);
+
+  void _syncBodyRows() => _syncScrollOffset(_rowHeaderVertical, _vertical);
 
   SpreadsheetBook? get _book {
     for (final item in widget.controller.spreadsheets) {
@@ -1878,11 +1920,15 @@ class _SpreadsheetWorkspaceState extends State<SpreadsheetWorkspace> {
     final renderObject = _gridKey.currentContext?.findRenderObject();
     if (renderObject is! RenderBox) return;
     final local = renderObject.globalToLocal(globalPosition);
-    if (local.dx < 48 || local.dy < 36) return;
-    final column = (((local.dx - 48) / 136).floor() + 1)
+    final contentX = local.dx +
+        (_horizontal.hasClients ? _horizontal.offset : 0);
+    final contentY = local.dy +
+        (_vertical.hasClients ? _vertical.offset : 0);
+    if (contentX < 48 || contentY < 36) return;
+    final column = (((contentX - 48) / 136).floor() + 1)
         .clamp(1, _columnCount)
         .toInt();
-    final row = (((local.dy - 36) / 36).floor() + 1)
+    final row = (((contentY - 36) / 36).floor() + 1)
         .clamp(1, _rowCount)
         .toInt();
     final address = _address(column, row);
@@ -2743,7 +2789,10 @@ class _SpreadsheetWorkspaceState extends State<SpreadsheetWorkspace> {
               ? Border.all(color: accent, width: 1.4)
               : inRange
                   ? Border.all(color: accent.withValues(alpha: .22), width: .6)
-                  : null,
+                  : Border(
+                      right: BorderSide(color: line, width: .65),
+                      bottom: BorderSide(color: line, width: .65),
+                    ),
         ),
         child: editing
             ? TextField(
@@ -2834,6 +2883,8 @@ class _SpreadsheetWorkspaceState extends State<SpreadsheetWorkspace> {
         .toList();
 
     final mobile = MediaQuery.sizeOf(context).width < 600;
+    final keyboardVisible = MediaQuery.viewInsetsOf(context).bottom > 0;
+    final compactKeyboard = mobile && keyboardVisible;
     return Padding(
       padding: EdgeInsets.fromLTRB(
         mobile ? 6 : 14,
@@ -2844,398 +2895,277 @@ class _SpreadsheetWorkspaceState extends State<SpreadsheetWorkspace> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Wrap(
-            crossAxisAlignment: WrapCrossAlignment.center,
-            spacing: 6,
-            runSpacing: 4,
-            children: [
-              Container(
-                width: 38,
-                height: 38,
-                decoration: BoxDecoration(
-                  color: mint.withValues(alpha: .12),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Icon(Icons.grid_on_rounded, color: mint),
-              ),
-              SizedBox(
-                width: mobile ? 142 : 210,
-                child: DropdownButtonHideUnderline(
-                  child: DropdownButton<String>(
-                    value: book.parentId,
-                    isExpanded: true,
-                    items: workbookList
-                        .map(
-                          (item) => DropdownMenuItem(
-                            value: item.parentId,
-                            child: Text(
-                              item.parentTitle,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ),
-                        )
-                        .toList(),
-                    onChanged: (value) {
-                      if (value == null) return;
-                      final next = controller.spreadsheets
-                          .where((item) => item.parentId == value)
-                          .first;
-                      _switchSheet(next);
-                    },
-                  ),
-                ),
-              ),
-              IconButton(
-                tooltip: 'Rename spreadsheet',
-                onPressed: () => _renameBook(book),
-                icon: const Icon(Icons.edit_outlined),
-              ),
-              IconButton(
-                tooltip: 'Add spreadsheet',
-                onPressed: _newBook,
-                icon: Icon(Icons.add_box_outlined, color: accent),
-              ),
-              IconButton(
-                tooltip: 'Delete spreadsheet',
-                onPressed: workbookList.length <= 1
-                    ? null
-                    : () {
-                        _commitFormulaEdit();
-                        _finishEditing();
-                        controller.deleteSpreadsheet(book.id);
-                        _undoStack.clear();
-                        _redoStack.clear();
-                        _editBefore = null;
-                        _formulaBefore = null;
-                        setState(() {
-                          _bookId = controller.spreadsheets.first.id;
-                          _selectedCell = 'A1';
-                          _selectionAnchor = 'A1';
-                          _selectionExtent = 'A1';
-                          _nameBox.text = 'A1';
-                          _editingCell = null;
-                          _rowCount = 100;
-                          _columnCount = 26;
-                          _syncFormula();
-                          _ensureGridSize();
-                        });
-                      },
-                icon: const Icon(Icons.delete_outline_rounded),
-              ),
-              const SizedBox(width: 4),
-              if (!mobile) ...[
-                OutlinedButton.icon(
-                  onPressed: () => setState(() => _rowCount += 100),
-                  icon: const Icon(Icons.add_rounded, size: 17),
-                  label: const Text('100 rows'),
-                ),
-                OutlinedButton.icon(
-                  onPressed: () => setState(() => _columnCount += 5),
-                  icon: const Icon(Icons.add_rounded, size: 17),
-                  label: const Text('5 columns'),
-                ),
-              ] else
-                PopupMenuButton<String>(
-                  tooltip: 'Grid options',
-                  onSelected: (value) => setState(() {
-                    if (value == 'rows') _rowCount += 100;
-                    if (value == 'columns') _columnCount += 5;
-                  }),
-                  itemBuilder: (context) => const [
-                    PopupMenuItem(value: 'rows', child: Text('Add 100 rows')),
-                    PopupMenuItem(value: 'columns', child: Text('Add 5 columns')),
-                  ],
-                  icon: Icon(Icons.more_horiz_rounded, color: muted),
-                ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Row(
+          if (!compactKeyboard)
+            Wrap(
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 6,
+              runSpacing: 4,
               children: [
-              IconButton(
-                tooltip: 'Undo',
-                onPressed: _undoStack.isEmpty ? null : _undo,
-                icon: const Icon(Icons.undo_rounded, size: 19),
-              ),
-              IconButton(
-                tooltip: 'Redo',
-                onPressed: _redoStack.isEmpty ? null : _redo,
-                icon: const Icon(Icons.redo_rounded, size: 19),
-              ),
-              const SizedBox(width: 4),
-              IconButton(
-                tooltip: 'Bold',
-                onPressed: () => _applyStyle('bold', !_styleEnabled('bold')),
-                color: _styleEnabled('bold') ? accent : muted,
-                icon: const Icon(Icons.format_bold_rounded, size: 20),
-              ),
-              IconButton(
-                tooltip: 'Italic',
-                onPressed: () => _applyStyle('italic', !_styleEnabled('italic')),
-                color: _styleEnabled('italic') ? accent : muted,
-                icon: const Icon(Icons.format_italic_rounded, size: 20),
-              ),
-              IconButton(
-                tooltip: 'Strikethrough',
-                onPressed: () => _applyStyle('strike', !_styleEnabled('strike')),
-                color: _styleEnabled('strike') ? accent : muted,
-                icon: const Icon(Icons.strikethrough_s_rounded, size: 20),
-              ),
-              PopupMenuButton<int>(
-                tooltip: 'Font size',
-                onSelected: (value) => _applyStyle('fontSize', value),
-                itemBuilder: (context) => [
-                  for (final size in const [10, 11, 12, 14, 16, 18, 20, 24])
-                    PopupMenuItem<int>(
-                      value: size,
-                      child: Text(
-                        size.toString(),
-                        style: TextStyle(fontSize: size.toDouble()),
-                      ),
-                    ),
-                ],
-                child: Padding(
-                  padding: const EdgeInsets.all(9),
-                  child: Icon(Icons.format_size_rounded, color: muted, size: 19),
-                ),
-              ),
-              PopupMenuButton<int>(
-                tooltip: 'Text color',
-                onSelected: (value) => _applyStyle(
-                  'foreground',
-                  value == -1 ? null : value,
-                ),
-                itemBuilder: (context) => [
-                  for (final color in const [
-                    0xFF202838,
-                    0xFF2876E8,
-                    0xFF087F8C,
-                    0xFF52775B,
-                    0xFFC04471,
-                    0xFFB97816,
-                    0xFFC65D66,
-                    0xFFFFFFFF,
-                    -1,
-                  ])
-                    PopupMenuItem<int>(
-                      value: color,
-                      child: Row(
-                        children: [
-                          Container(
-                            width: 17,
-                            height: 17,
-                            decoration: BoxDecoration(
-                              color: color == -1 ? Colors.transparent : Color(color),
-                              shape: BoxShape.circle,
-                              border: Border.all(color: line),
-                            ),
-                          ),
-                          const SizedBox(width: 9),
-                          Text(color == -1 ? 'Default text' : 'Text color'),
-                        ],
-                      ),
-                    ),
-                ],
-                child: Padding(
-                  padding: const EdgeInsets.all(9),
-                  child: Icon(Icons.format_color_text_rounded, color: muted, size: 19),
-                ),
-              ),
-              PopupMenuButton<String>(
-                tooltip: 'Cell alignment',
-                onSelected: (value) => _applyStyle('align', value),
-                itemBuilder: (context) => const [
-                  PopupMenuItem(value: 'left', child: Text('Align left')),
-                  PopupMenuItem(value: 'center', child: Text('Align center')),
-                  PopupMenuItem(value: 'right', child: Text('Align right')),
-                ],
-                child: Padding(
-                  padding: const EdgeInsets.all(10),
-                  child: Icon(Icons.format_align_left_rounded, color: muted, size: 19),
-                ),
-              ),
-              PopupMenuButton<int>(
-                tooltip: 'Cell background',
-                onSelected: (value) => _applyStyle('background', value == -1 ? null : value),
-                itemBuilder: (context) => [
-                  for (final color in const [
-                    0xFFFFFFFF,
-                    0xFFE8F5E9,
-                    0xFFFFF3CD,
-                    0xFFDDEBFF,
-                    0xFFFCE4EC,
-                    0xFFEDE7F6,
-                    0xFF263238,
-                  ])
-                    PopupMenuItem<int>(
-                      value: color,
-                      child: Row(
-                        children: [
-                          Container(
-                            width: 20,
-                            height: 20,
-                            decoration: BoxDecoration(
-                              color: Color(color),
-                              shape: BoxShape.circle,
-                              border: Border.all(color: line),
-                            ),
-                          ),
-                          const SizedBox(width: 10),
-                          Text('Apply fill'),
-                        ],
-                      ),
-                    ),
-                  const PopupMenuDivider(),
-                  const PopupMenuItem<int>(
-                    value: -1,
-                    child: Text('Clear fill'),
+                Container(
+                  width: 38,
+                  height: 38,
+                  decoration: BoxDecoration(
+                    color: mint.withValues(alpha: .12),
+                    borderRadius: BorderRadius.circular(12),
                   ),
-                ],
-                child: Padding(
-                  padding: const EdgeInsets.all(10),
-                  child: Icon(Icons.format_color_fill_rounded, color: muted, size: 19),
+                  child: Icon(Icons.grid_on_rounded, color: mint),
                 ),
-              ),
-              PopupMenuButton<String>(
-                tooltip: 'Number format',
-                onSelected: (value) => _applyStyle(
-                  'format',
-                  value == 'general' ? null : value,
-                ),
-                itemBuilder: (context) => const [
-                  PopupMenuItem(value: 'general', child: Text('Automatic')),
-                  PopupMenuItem(value: 'number', child: Text('Number (1,234.00)')),
-                  PopupMenuItem(value: 'currency', child: Text('Currency (৳)')),
-                  PopupMenuItem(value: 'percent', child: Text('Percent (25%)')),
-                  PopupMenuItem(value: 'date', child: Text('Date')),
-                ],
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 9),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(Icons.numbers_rounded, color: muted, size: 18),
-                      const SizedBox(width: 4),
-                      Text(
-                        'Format',
-                        style: TextStyle(fontSize: 11, color: fg),
-                      ),
-                      Icon(Icons.arrow_drop_down_rounded, color: muted, size: 16),
-                    ],
-                  ),
-                ),
-              ),
-              PopupMenuButton<String>(
-                tooltip: 'Sort rows by selected column',
-                onSelected: (value) => _sortRows(descending: value == 'desc'),
-                itemBuilder: (context) => const [
-                  PopupMenuItem(value: 'asc', child: Text('Sort A → Z / low → high')),
-                  PopupMenuItem(value: 'desc', child: Text('Sort Z → A / high → low')),
-                ],
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 9),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(Icons.sort_rounded, color: muted, size: 18),
-                      const SizedBox(width: 4),
-                      Text('Sort', style: TextStyle(fontSize: 11, color: fg)),
-                    ],
-                  ),
-                ),
-              ),
-              OutlinedButton.icon(
-                onPressed: _autoSum,
-                icon: const Icon(Icons.functions_rounded, size: 16),
-                label: const Text('AutoSum'),
-              ),
-              OutlinedButton.icon(
-                onPressed: _pasteCells,
-                icon: const Icon(Icons.file_download_outlined, size: 16),
-                label: const Text('Paste CSV'),
-              ),
-              OutlinedButton.icon(
-                onPressed: _exportCsv,
-                icon: const Icon(Icons.file_upload_outlined, size: 16),
-                label: const Text('Copy CSV'),
-              ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 10),
-          _Panel(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-            child: Row(
-              children: [
                 SizedBox(
-                  width: 76,
-                  child: TextField(
-                    controller: _nameBox,
-                    textAlign: TextAlign.center,
-                    onSubmitted: (value) {
-                      final address = value.trim().toUpperCase();
-                      if (!RegExp(r'^[A-Z]{1,3}[1-9][0-9]*$')
-                          .hasMatch(address)) {
-                        return;
-                      }
-                      final position = _coordinates(address);
-                      setState(() {
-                        if (position.$1 > _columnCount) {
-                          _columnCount = position.$1 + 5;
-                        }
-                        if (position.$2 > _rowCount) {
-                          _rowCount = position.$2 + 20;
-                        }
-                      });
-                      final current = _book;
-                      if (current != null) _selectCell(address, current);
-                    },
-                    decoration: const InputDecoration(
-                      isDense: true,
-                      filled: false,
-                      border: InputBorder.none,
-                      contentPadding: EdgeInsets.symmetric(vertical: 8),
-                    ),
-                    style: TextStyle(
-                      color: accent,
-                      fontWeight: FontWeight.w900,
-                      fontSize: 12,
+                  width: mobile ? 142 : 210,
+                  child: DropdownButtonHideUnderline(
+                    child: DropdownButton<String>(
+                      value: book.parentId,
+                      isExpanded: true,
+                      items: workbookList
+                          .map(
+                            (item) => DropdownMenuItem(
+                              value: item.parentId,
+                              child: Text(item.parentTitle, overflow: TextOverflow.ellipsis),
+                            ),
+                          )
+                          .toList(),
+                      onChanged: (value) {
+                        if (value == null) return;
+                        final next = controller.spreadsheets
+                            .where((item) => item.parentId == value)
+                            .first;
+                        _switchSheet(next);
+                      },
                     ),
                   ),
                 ),
-                Container(width: 1, height: 27, color: line),
-                const SizedBox(width: 9),
-                Icon(Icons.functions_rounded, color: mint, size: 19),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: TextField(
-                    controller: _formula,
-                    onTap: () => _formulaBefore ??= _snapshot(),
-                    onChanged: _applyFormula,
-                    onSubmitted: (value) {
-                      _applyFormula(value);
-                      _commitFormulaEdit();
-                      _gridFocus.requestFocus();
-                    },
-                    onEditingComplete: _commitFormulaEdit,
-                    decoration: const InputDecoration(
-                      hintText: 'Type a value or formula, e.g. =SUM(B2:B8)',
-                      filled: false,
-                      border: InputBorder.none,
-                      enabledBorder: InputBorder.none,
-                      focusedBorder: InputBorder.none,
-                      contentPadding: EdgeInsets.zero,
-                      isDense: true,
-                    ),
-                    style: TextStyle(fontSize: 12, color: fg),
-                  ),
+                IconButton(
+                  tooltip: 'Rename spreadsheet',
+                  onPressed: () => _renameBook(book),
+                  icon: const Icon(Icons.edit_outlined),
                 ),
+                IconButton(
+                  tooltip: 'Add spreadsheet',
+                  onPressed: _newBook,
+                  icon: Icon(Icons.add_box_outlined, color: accent),
+                ),
+                IconButton(
+                  tooltip: 'Delete spreadsheet',
+                  onPressed: workbookList.length <= 1
+                      ? null
+                      : () {
+                          _commitFormulaEdit();
+                          _finishEditing();
+                          controller.deleteSpreadsheet(book.id);
+                          _undoStack.clear();
+                          _redoStack.clear();
+                          _editBefore = null;
+                          _formulaBefore = null;
+                          setState(() {
+                            _bookId = controller.spreadsheets.first.id;
+                            _selectedCell = 'A1';
+                            _selectionAnchor = 'A1';
+                            _selectionExtent = 'A1';
+                            _nameBox.text = 'A1';
+                            _editingCell = null;
+                            _rowCount = 100;
+                            _columnCount = 26;
+                            _syncFormula();
+                            _ensureGridSize();
+                          });
+                        },
+                  icon: const Icon(Icons.delete_outline_rounded),
+                ),
+                const SizedBox(width: 4),
+                if (!mobile) ...[
+                  OutlinedButton.icon(
+                    onPressed: () => setState(() => _rowCount += 100),
+                    icon: const Icon(Icons.add_rounded, size: 17),
+                    label: const Text('100 rows'),
+                  ),
+                  OutlinedButton.icon(
+                    onPressed: () => setState(() => _columnCount += 5),
+                    icon: const Icon(Icons.add_rounded, size: 17),
+                    label: const Text('5 columns'),
+                  ),
+                ] else
+                  PopupMenuButton<String>(
+                    tooltip: 'Grid options',
+                    onSelected: (value) => setState(() {
+                      if (value == 'rows') _rowCount += 100;
+                      if (value == 'columns') _columnCount += 5;
+                    }),
+                    itemBuilder: (context) => const [
+                      PopupMenuItem(value: 'rows', child: Text('Add 100 rows')),
+                      PopupMenuItem(value: 'columns', child: Text('Add 5 columns')),
+                    ],
+                    icon: Icon(Icons.more_horiz_rounded, color: muted),
+                  ),
               ],
             ),
-          ),
-          const SizedBox(height: 9),
+          if (!compactKeyboard) const SizedBox(height: 8),
+          if (!compactKeyboard)
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  IconButton(tooltip: 'Undo', onPressed: _undoStack.isEmpty ? null : _undo, icon: const Icon(Icons.undo_rounded, size: 19)),
+                  IconButton(tooltip: 'Redo', onPressed: _redoStack.isEmpty ? null : _redo, icon: const Icon(Icons.redo_rounded, size: 19)),
+                  const SizedBox(width: 4),
+                  IconButton(tooltip: 'Bold', onPressed: () => _applyStyle('bold', !_styleEnabled('bold')), color: _styleEnabled('bold') ? accent : muted, icon: const Icon(Icons.format_bold_rounded, size: 20)),
+                  IconButton(tooltip: 'Italic', onPressed: () => _applyStyle('italic', !_styleEnabled('italic')), color: _styleEnabled('italic') ? accent : muted, icon: const Icon(Icons.format_italic_rounded, size: 20)),
+                  IconButton(tooltip: 'Strikethrough', onPressed: () => _applyStyle('strike', !_styleEnabled('strike')), color: _styleEnabled('strike') ? accent : muted, icon: const Icon(Icons.strikethrough_s_rounded, size: 20)),
+                  PopupMenuButton<int>(
+                    tooltip: 'Font size',
+                    onSelected: (value) => _applyStyle('fontSize', value),
+                    itemBuilder: (context) => [
+                      for (final size in const [10, 11, 12, 14, 16, 18, 20, 24])
+                        PopupMenuItem<int>(value: size, child: Text(size.toString(), style: TextStyle(fontSize: size.toDouble()))),
+                    ],
+                    child: Padding(padding: const EdgeInsets.all(9), child: Icon(Icons.format_size_rounded, color: muted, size: 19)),
+                  ),
+                  PopupMenuButton<int>(
+                    tooltip: 'Text color',
+                    onSelected: (value) => _applyStyle('foreground', value == -1 ? null : value),
+                    itemBuilder: (context) => [
+                      for (final color in const [0xFF202838, 0xFF2876E8, 0xFF087F8C, 0xFF52775B, 0xFFC04471, 0xFFB97816, 0xFFC65D66, 0xFFFFFFFF, -1])
+                        PopupMenuItem<int>(
+                          value: color,
+                          child: Row(children: [
+                            Container(width: 17, height: 17, decoration: BoxDecoration(color: color == -1 ? Colors.transparent : Color(color), shape: BoxShape.circle, border: Border.all(color: line))),
+                            const SizedBox(width: 9),
+                            Text(color == -1 ? 'Default text' : 'Text color'),
+                          ]),
+                        ),
+                    ],
+                    child: Padding(padding: const EdgeInsets.all(9), child: Icon(Icons.format_color_text_rounded, color: muted, size: 19)),
+                  ),
+                  PopupMenuButton<String>(
+                    tooltip: 'Cell alignment',
+                    onSelected: (value) => _applyStyle('align', value),
+                    itemBuilder: (context) => const [
+                      PopupMenuItem(value: 'left', child: Text('Align left')),
+                      PopupMenuItem(value: 'center', child: Text('Align center')),
+                      PopupMenuItem(value: 'right', child: Text('Align right')),
+                    ],
+                    child: Padding(padding: const EdgeInsets.all(10), child: Icon(Icons.format_align_left_rounded, color: muted, size: 19)),
+                  ),
+                  PopupMenuButton<int>(
+                    tooltip: 'Cell background',
+                    onSelected: (value) => _applyStyle('background', value == -1 ? null : value),
+                    itemBuilder: (context) => [
+                      for (final color in const [0xFFFFFFFF, 0xFFE8F5E9, 0xFFFFF3CD, 0xFFDDEBFF, 0xFFFCE4EC, 0xFFEDE7F6, 0xFF263238])
+                        PopupMenuItem<int>(
+                          value: color,
+                          child: Row(children: [
+                            Container(width: 20, height: 20, decoration: BoxDecoration(color: Color(color), shape: BoxShape.circle, border: Border.all(color: line))),
+                            const SizedBox(width: 10),
+                            const Text('Apply fill'),
+                          ]),
+                        ),
+                      const PopupMenuDivider(),
+                      const PopupMenuItem<int>(value: -1, child: Text('Clear fill')),
+                    ],
+                    child: Padding(padding: const EdgeInsets.all(10), child: Icon(Icons.format_color_fill_rounded, color: muted, size: 19)),
+                  ),
+                  PopupMenuButton<String>(
+                    tooltip: 'Number format',
+                    onSelected: (value) => _applyStyle('format', value == 'general' ? null : value),
+                    itemBuilder: (context) => const [
+                      PopupMenuItem(value: 'general', child: Text('Automatic')),
+                      PopupMenuItem(value: 'number', child: Text('Number (1,234.00)')),
+                      PopupMenuItem(value: 'currency', child: Text('Currency (৳)')),
+                      PopupMenuItem(value: 'percent', child: Text('Percent (25%)')),
+                      PopupMenuItem(value: 'date', child: Text('Date')),
+                    ],
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 9),
+                      child: Row(mainAxisSize: MainAxisSize.min, children: [
+                        Icon(Icons.numbers_rounded, color: muted, size: 18),
+                        const SizedBox(width: 4),
+                        Text('Format', style: TextStyle(fontSize: 11, color: fg)),
+                        Icon(Icons.arrow_drop_down_rounded, color: muted, size: 16),
+                      ]),
+                    ),
+                  ),
+                  PopupMenuButton<String>(
+                    tooltip: 'Sort rows by selected column',
+                    onSelected: (value) => _sortRows(descending: value == 'desc'),
+                    itemBuilder: (context) => const [
+                      PopupMenuItem(value: 'asc', child: Text('Sort A → Z / low → high')),
+                      PopupMenuItem(value: 'desc', child: Text('Sort Z → A / high → low')),
+                    ],
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 9),
+                      child: Row(mainAxisSize: MainAxisSize.min, children: [
+                        Icon(Icons.sort_rounded, color: muted, size: 18),
+                        const SizedBox(width: 4),
+                        Text('Sort', style: TextStyle(fontSize: 11, color: fg)),
+                      ]),
+                    ),
+                  ),
+                  OutlinedButton.icon(onPressed: _autoSum, icon: const Icon(Icons.functions_rounded, size: 16), label: const Text('AutoSum')),
+                  OutlinedButton.icon(onPressed: _pasteCells, icon: const Icon(Icons.file_download_outlined, size: 16), label: const Text('Paste CSV')),
+                  OutlinedButton.icon(onPressed: _exportCsv, icon: const Icon(Icons.file_upload_outlined, size: 16), label: const Text('Copy CSV')),
+                ],
+              ),
+            ),
+          if (!compactKeyboard) const SizedBox(height: 10),
+          if (!compactKeyboard || _formulaFocus.hasFocus || _nameBoxFocus.hasFocus)
+            _Panel(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              child: Row(
+                children: [
+                  SizedBox(
+                    width: 76,
+                    child: TextField(
+                      controller: _nameBox,
+                      focusNode: _nameBoxFocus,
+                      textAlign: TextAlign.center,
+                      onSubmitted: (value) {
+                        final address = value.trim().toUpperCase();
+                        if (!RegExp(r'^[A-Z]{1,3}[1-9][0-9]*$').hasMatch(address)) return;
+                        final position = _coordinates(address);
+                        setState(() {
+                          if (position.$1 > _columnCount) _columnCount = position.$1 + 5;
+                          if (position.$2 > _rowCount) _rowCount = position.$2 + 20;
+                        });
+                        final current = _book;
+                        if (current != null) _selectCell(address, current);
+                        _gridFocus.requestFocus();
+                      },
+                      decoration: const InputDecoration(isDense: true, filled: false, border: InputBorder.none, contentPadding: EdgeInsets.symmetric(vertical: 8)),
+                      style: TextStyle(color: accent, fontWeight: FontWeight.w900, fontSize: 12),
+                    ),
+                  ),
+                  Container(width: 1, height: 27, color: line),
+                  const SizedBox(width: 9),
+                  Icon(Icons.functions_rounded, color: mint, size: 19),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: TextField(
+                      controller: _formula,
+                      focusNode: _formulaFocus,
+                      onTap: () => _formulaBefore ??= _snapshot(),
+                      onChanged: _applyFormula,
+                      onSubmitted: (value) {
+                        _applyFormula(value);
+                        _commitFormulaEdit();
+                        _gridFocus.requestFocus();
+                      },
+                      onEditingComplete: _commitFormulaEdit,
+                      decoration: const InputDecoration(
+                        hintText: 'Type a value or formula, e.g. =SUM(B2:B8)',
+                        filled: false,
+                        border: InputBorder.none,
+                        enabledBorder: InputBorder.none,
+                        focusedBorder: InputBorder.none,
+                        contentPadding: EdgeInsets.zero,
+                        isDense: true,
+                      ),
+                      style: TextStyle(fontSize: 12, color: fg),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          if (!compactKeyboard || _formulaFocus.hasFocus || _nameBoxFocus.hasFocus)
+            const SizedBox(height: 9),
           Expanded(
             child: Focus(
               focusNode: _gridFocus,
@@ -3244,86 +3174,122 @@ class _SpreadsheetWorkspaceState extends State<SpreadsheetWorkspace> {
                 padding: EdgeInsets.zero,
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(16),
-                  child: SingleChildScrollView(
-                    controller: _vertical,
-                    child: SingleChildScrollView(
-                      controller: _horizontal,
-                      scrollDirection: Axis.horizontal,
-                      child: Table(
-                        key: _gridKey,
-                        defaultColumnWidth: const FixedColumnWidth(136),
-                        columnWidths: const {0: FixedColumnWidth(48)},
-                        border: TableBorder.all(color: line, width: .65),
-                        children: [
-                          TableRow(
+                  child: Container(
+                    key: _gridKey,
+                    child: Column(
+                      children: [
+                        SizedBox(
+                          height: 36,
+                          child: Row(
                             children: [
                               GestureDetector(
                                 onTap: _selectAllCells,
                                 child: Container(
+                                  width: 48,
                                   height: 36,
-                                  color: panel2,
                                   alignment: Alignment.center,
-                                  child: Icon(
-                                    Icons.grid_view_rounded,
-                                    size: 14,
-                                    color: muted,
+                                  decoration: BoxDecoration(
+                                    color: panel2,
+                                    border: Border(
+                                      right: BorderSide(color: line, width: .65),
+                                      bottom: BorderSide(color: line, width: .65),
+                                    ),
+                                  ),
+                                  child: Icon(Icons.grid_view_rounded, size: 14, color: muted),
+                                ),
+                              ),
+                              Expanded(
+                                child: SingleChildScrollView(
+                                  controller: _columnHeaderHorizontal,
+                                  scrollDirection: Axis.horizontal,
+                                  child: Row(
+                                    children: [
+                                      for (var column = 1; column <= _columnCount; column++)
+                                        GestureDetector(
+                                          onTap: () => _selectWholeColumn(column),
+                                          child: Container(
+                                            width: 136,
+                                            height: 36,
+                                            alignment: Alignment.center,
+                                            decoration: BoxDecoration(
+                                              color: panel2,
+                                              border: Border(
+                                                right: BorderSide(color: line, width: .65),
+                                                bottom: BorderSide(color: line, width: .65),
+                                              ),
+                                            ),
+                                            child: Text(_columnName(column), style: TextStyle(fontSize: 11, fontWeight: FontWeight.w900, color: muted)),
+                                          ),
+                                        ),
+                                    ],
                                   ),
                                 ),
                               ),
-                              for (var column = 1;
-                                  column <= _columnCount;
-                                  column++)
-                                GestureDetector(
-                                  onTap: () => _selectWholeColumn(column),
-                                  child: Container(
-                                    height: 36,
-                                    color: panel2,
-                                    alignment: Alignment.center,
-                                    child: Text(
-                                      _columnName(column),
-                                      style: TextStyle(
-                                        fontSize: 11,
-                                        fontWeight: FontWeight.w900,
-                                        color: muted,
-                                      ),
-                                    ),
-                                  ),
-                                ),
                             ],
                           ),
-                          for (var row = 1; row <= _rowCount; row++)
-                            TableRow(
-                              children: [
-                                GestureDetector(
-                                  onTap: () => _selectWholeRow(row),
-                                  child: Container(
-                                    height: 36,
-                                    color: panel2,
-                                    alignment: Alignment.center,
-                                    child: Text(
-                                      row.toString(),
-                                      style: TextStyle(
-                                        fontSize: 10,
-                                        color: muted,
-                                        fontWeight: FontWeight.w700,
-                                      ),
+                        ),
+                        Expanded(
+                          child: Row(
+                            children: [
+                              SizedBox(
+                                width: 48,
+                                child: SingleChildScrollView(
+                                  controller: _rowHeaderVertical,
+                                  child: Column(
+                                    children: [
+                                      for (var row = 1; row <= _rowCount; row++)
+                                        GestureDetector(
+                                          onTap: () => _selectWholeRow(row),
+                                          child: Container(
+                                            width: 48,
+                                            height: 36,
+                                            alignment: Alignment.center,
+                                            decoration: BoxDecoration(
+                                              color: panel2,
+                                              border: Border(
+                                                right: BorderSide(color: line, width: .65),
+                                                bottom: BorderSide(color: line, width: .65),
+                                              ),
+                                            ),
+                                            child: Text(row.toString(), style: TextStyle(fontSize: 10, color: muted, fontWeight: FontWeight.w700)),
+                                          ),
+                                        ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                              Expanded(
+                                child: SingleChildScrollView(
+                                  controller: _horizontal,
+                                  scrollDirection: Axis.horizontal,
+                                  child: SingleChildScrollView(
+                                    controller: _vertical,
+                                    child: Column(
+                                      children: [
+                                        for (var row = 1; row <= _rowCount; row++)
+                                          Row(
+                                            children: [
+                                              for (var column = 1; column <= _columnCount; column++)
+                                                _cell(book, engine, _address(column, row)),
+                                            ],
+                                          ),
+                                      ],
                                     ),
                                   ),
                                 ),
-                                for (var column = 1;
-                                    column <= _columnCount;
-                                    column++)
-                                  _cell(book, engine, _address(column, row)),
-                              ],
-                            ),
-                        ],
-                      ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ),
               ),
             ),
           ),
+          if (!compactKeyboard) const SizedBox(height: 8),
+          if (!compactKeyboard)
           const SizedBox(height: 8),
           Container(
             height: 40,
