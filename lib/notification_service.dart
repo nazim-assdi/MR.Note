@@ -29,21 +29,27 @@ class ReminderScheduleResult {
       delivery == ReminderDelivery.approximate ||
       delivery == ReminderDelivery.foregroundOnly;
 
-  String get message => switch (delivery) {
-        ReminderDelivery.exact =>
-          'Alarm saved. It is scheduled for the selected local time with sound and vibration.',
-        ReminderDelivery.approximate =>
-          'Reminder saved, but Android exact-alarm access is off. Android may deliver it late. Allow “Alarms & reminders” for exact timing.',
-        ReminderDelivery.foregroundOnly =>
-          'Desktop reminder saved. Keep MR. Note running; closing the app stops desktop alarm checks.',
-        ReminderDelivery.failed =>
-          'The alarm could not be scheduled. No reminder was saved. Check notification and alarm permissions, then try again.',
-        ReminderDelivery.unavailable =>
-          'Notification permission is disabled. Allow notifications, then save the reminder again.',
-        ReminderDelivery.expired =>
-          'That time has already passed. Choose a future date and time.',
-        ReminderDelivery.disabled => 'Reminder turned off.',
-      };
+  String get message {
+    return switch (delivery) {
+      ReminderDelivery.exact when Platform.isAndroid =>
+        'Alarm saved for the selected local time. Sound and Android vibration are enabled.',
+      ReminderDelivery.exact =>
+        'Alarm saved for the selected local time. Sound is enabled; actual playback follows this device’s notification settings.',
+      ReminderDelivery.approximate =>
+        'Reminder saved, but Android exact-alarm access is off. Sound is enabled, but Android may deliver it late. Allow “Alarms & reminders” for exact timing.',
+      ReminderDelivery.foregroundOnly when Platform.isWindows =>
+        'Desktop alarm saved with the Windows alarm tone. Keep MR. Note running; closing the app stops desktop alarm checks.',
+      ReminderDelivery.foregroundOnly =>
+        'Desktop alarm saved with a Linux alarm sound request. Support depends on the desktop notification service. Keep MR. Note running.',
+      ReminderDelivery.failed =>
+        'The alarm could not be scheduled. A new reminder was not saved, or an existing one was left inactive. Check permissions and try again.',
+      ReminderDelivery.unavailable =>
+        'Notification permission is disabled. Allow notifications, then save the reminder again.',
+      ReminderDelivery.expired =>
+        'That time has already passed. Choose a future date and time.',
+      ReminderDelivery.disabled => 'Reminder turned off.',
+    };
+  }
 }
 
 class NotificationService {
