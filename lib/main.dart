@@ -2257,14 +2257,35 @@ class _SpreadsheetWorkspaceState extends State<SpreadsheetWorkspace> {
 
   void _deleteSheet(SpreadsheetBook sheet, List<SpreadsheetBook> workbookSheets) {
     if (workbookSheets.length <= 1) return;
+    final wasCurrent = _bookId == sheet.id;
+    if (wasCurrent) {
+      _commitFormulaEdit();
+      _finishEditing();
+    }
     widget.controller.deleteSpreadsheetSheet(sheet.id);
-    if (_bookId == sheet.id) {
+    if (wasCurrent) {
       final next = widget.controller.spreadsheets
           .where((item) => item.parentId == sheet.parentId)
           .first;
-      _switchSheet(next);
+      _undoStack.clear();
+      _redoStack.clear();
+      _editBefore = null;
+      _formulaBefore = null;
+      setState(() {
+        _bookId = next.id;
+        _selectedCell = 'A1';
+        _selectionAnchor = 'A1';
+        _selectionExtent = 'A1';
+        _nameBox.text = 'A1';
+        _editingCell = null;
+        _rowCount = 100;
+        _columnCount = 26;
+        _syncFormula();
+        _ensureGridSize();
+      });
+    } else {
+      setState(() {});
     }
-    setState(() {});
   }
 
   String _formattedCell(
@@ -2556,6 +2577,72 @@ class _SpreadsheetWorkspaceState extends State<SpreadsheetWorkspace> {
                 onPressed: () => _applyStyle('italic', !_styleEnabled('italic')),
                 color: _styleEnabled('italic') ? accent : muted,
                 icon: const Icon(Icons.format_italic_rounded, size: 20),
+              ),
+              IconButton(
+                tooltip: 'Strikethrough',
+                onPressed: () => _applyStyle('strike', !_styleEnabled('strike')),
+                color: _styleEnabled('strike') ? accent : muted,
+                icon: const Icon(Icons.strikethrough_s_rounded, size: 20),
+              ),
+              PopupMenuButton<int>(
+                tooltip: 'Font size',
+                onSelected: (value) => _applyStyle('fontSize', value),
+                itemBuilder: (context) => [
+                  for (final size in const [10, 11, 12, 14, 16, 18, 20, 24])
+                    PopupMenuItem<int>(
+                      value: size,
+                      child: Text(
+                        '$size',
+                        style: TextStyle(fontSize: size.toDouble()),
+                      ),
+                    ),
+                ],
+                child: Padding(
+                  padding: const EdgeInsets.all(9),
+                  child: Icon(Icons.format_size_rounded, color: muted, size: 19),
+                ),
+              ),
+              PopupMenuButton<int>(
+                tooltip: 'Text color',
+                onSelected: (value) => _applyStyle(
+                  'foreground',
+                  value == -1 ? null : value,
+                ),
+                itemBuilder: (context) => [
+                  for (final color in const [
+                    0xFF202838,
+                    0xFF2876E8,
+                    0xFF087F8C,
+                    0xFF52775B,
+                    0xFFC04471,
+                    0xFFB97816,
+                    0xFFC65D66,
+                    0xFFFFFFFF,
+                    -1,
+                  ])
+                    PopupMenuItem<int>(
+                      value: color,
+                      child: Row(
+                        children: [
+                          Container(
+                            width: 17,
+                            height: 17,
+                            decoration: BoxDecoration(
+                              color: color == -1 ? Colors.transparent : Color(color),
+                              shape: BoxShape.circle,
+                              border: Border.all(color: line),
+                            ),
+                          ),
+                          const SizedBox(width: 9),
+                          Text(color == -1 ? 'Default text' : 'Text color'),
+                        ],
+                      ),
+                    ),
+                ],
+                child: Padding(
+                  padding: const EdgeInsets.all(9),
+                  child: Icon(Icons.format_color_text_rounded, color: muted, size: 19),
+                ),
               ),
               PopupMenuButton<String>(
                 tooltip: 'Cell alignment',
