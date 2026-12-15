@@ -2072,11 +2072,11 @@ class _SpreadsheetWorkspaceState extends State<SpreadsheetWorkspace> {
       final values = <String>[];
       for (var column = bounds.$1; column <= bounds.$3; column++) {
         final value = book.cells[_address(column, row)] ?? '';
-        values.add(value.replaceAll('\\t', ' ').replaceAll('\\r', ' ').replaceAll('\\n', ' '));
+        values.add(value.replaceAll('\t', ' ').replaceAll('\r', ' ').replaceAll('\n', ' '));
       }
-      rows.add(values.join('\\t'));
+      rows.add(values.join('\t'));
     }
-    await Clipboard.setData(ClipboardData(text: rows.join('\\n')));
+    await Clipboard.setData(ClipboardData(text: rows.join('\n')));
   }
 
   Future<void> _pasteCells() async {
