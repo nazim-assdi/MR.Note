@@ -3686,7 +3686,7 @@ class _SettingsWorkspaceState extends State<SettingsWorkspace> {
     );
     if (compact) {
       return SizedBox(
-        width: (MediaQuery.sizeOf(context).width - 54) / 2,
+        width: (MediaQuery.sizeOf(context).width - 69) / 2,
         child: card,
       );
     }
