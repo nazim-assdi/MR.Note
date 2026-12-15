@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_timezone/flutter_timezone.dart';
@@ -7,32 +8,77 @@ import 'package:timezone/data/latest_all.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 
 import 'models.dart';
+import 'reminder_schedule.dart';
+
+enum ReminderDelivery {
+  exact,
+  approximate,
+  foregroundOnly,
+  unavailable,
+  expired,
+  disabled,
+}
+
+class ReminderScheduleResult {
+  const ReminderScheduleResult(this.delivery);
+
+  final ReminderDelivery delivery;
+
+  bool get scheduled => delivery == ReminderDelivery.exact ||
+      delivery == ReminderDelivery.approximate ||
+      delivery == ReminderDelivery.foregroundOnly;
+
+  String get message => switch (delivery) {
+        ReminderDelivery.exact =>
+          'Alarm saved. It is scheduled for the selected local time with sound and vibration.',
+        ReminderDelivery.approximate =>
+          'Reminder saved, but Android exact-alarm access is off. Android may deliver it late. Allow “Alarms & reminders” for exact timing.',
+        ReminderDelivery.foregroundOnly =>
+          'Desktop reminder saved. Keep MR. Note running; closing the app stops desktop alarm checks.',
+        ReminderDelivery.unavailable =>
+          'Notification permission is disabled. Allow notifications, then save the reminder again.',
+        ReminderDelivery.expired =>
+          'That time has already passed. Choose a future date and time.',
+        ReminderDelivery.disabled => 'Reminder turned off.',
+      };
+}
 
 class NotificationService {
   NotificationService._();
+
   static final NotificationService instance = NotificationService._();
 
-  final FlutterLocalNotificationsPlugin _plugin = FlutterLocalNotificationsPlugin();
+  static const _androidAlarmChannelId = 'mr_note_alarm_v2';
+  static const _notificationBody = 'A reminder from MR. Note';
+
+  final FlutterLocalNotificationsPlugin _plugin =
+      FlutterLocalNotificationsPlugin();
   final Map<String, Reminder> _desktopReminders = {};
   final Map<String, DateTime> _desktopDueAt = {};
+
   Timer? _desktopTicker;
   bool _ready = false;
+  bool _checkingDesktop = false;
 
-  bool get _usesForegroundScheduling => Platform.isWindows || Platform.isLinux;
+  bool get usesForegroundScheduling => Platform.isWindows || Platform.isLinux;
 
   Future<void> initialize() async {
     if (_ready) return;
+
     tzdata.initializeTimeZones();
     try {
       final zone = await FlutterTimezone.getLocalTimezone();
       tz.setLocalLocation(tz.getLocation(zone.identifier));
     } catch (_) {
-      // Fall back to the timezone package's default location.
+      // Keep the timezone package's default if the operating system lookup
+      // isn't available. Scheduling still uses the device's local DateTime.
     }
 
     const android = AndroidInitializationSettings('@mipmap/ic_launcher');
     const darwin = DarwinInitializationSettings();
-    const linux = LinuxInitializationSettings(defaultActionName: 'Open MR. Note');
+    const linux = LinuxInitializationSettings(
+      defaultActionName: 'Open MR. Note',
+    );
     const windows = WindowsInitializationSettings(
       appName: 'MR. Note',
       appUserModelId: 'com.ntech.mrnote',
@@ -48,20 +94,99 @@ class NotificationService {
         windows: windows,
       ),
     );
+
+    if (Platform.isAndroid) {
+      final androidPlugin = _plugin
+          .resolvePlatformSpecificImplementation<
+              AndroidFlutterLocalNotificationsPlugin>();
+      await androidPlugin?.createNotificationChannel(
+        AndroidNotificationChannel(
+          _androidAlarmChannelId,
+          'MR. Note alarms',
+          description: 'Sound and vibration for note reminders',
+          importance: Importance.max,
+          playSound: true,
+          enableVibration: true,
+          vibrationPattern: Int64List.fromList([0, 450, 180, 450]),
+          audioAttributesUsage: AudioAttributesUsage.alarm,
+        ),
+      );
+    }
+
     _ready = true;
   }
 
-  Future<void> requestPermissions() async {
+  Future<bool> requestPermissions() async {
     await initialize();
-    await _plugin
-        .resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>()
-        ?.requestNotificationsPermission();
-    await _plugin
-        .resolvePlatformSpecificImplementation<IOSFlutterLocalNotificationsPlugin>()
-        ?.requestPermissions(alert: true, badge: true, sound: true);
-    await _plugin
-        .resolvePlatformSpecificImplementation<MacOSFlutterLocalNotificationsPlugin>()
-        ?.requestPermissions(alert: true, badge: true, sound: true);
+
+    if (Platform.isAndroid) {
+      final androidPlugin = _plugin
+          .resolvePlatformSpecificImplementation<
+              AndroidFlutterLocalNotificationsPlugin>();
+      return await androidPlugin?.requestNotificationsPermission() ?? false;
+    }
+
+    if (Platform.isIOS) {
+      final iosPlugin = _plugin
+          .resolvePlatformSpecificImplementation<
+              IOSFlutterLocalNotificationsPlugin>();
+      return await iosPlugin?.requestPermissions(
+            alert: true,
+            badge: true,
+            sound: true,
+          ) ??
+          false;
+    }
+
+    if (Platform.isMacOS) {
+      final macPlugin = _plugin
+          .resolvePlatformSpecificImplementation<
+              MacOSFlutterLocalNotificationsPlugin>();
+      return await macPlugin?.requestPermissions(
+            alert: true,
+            badge: true,
+            sound: true,
+          ) ??
+          false;
+    }
+
+    // Desktop notification servers decide whether to show notifications.
+    return true;
+  }
+
+  Future<bool> _notificationsAllowed({required bool request}) async {
+    if (request) return requestPermissions();
+
+    if (Platform.isAndroid) {
+      final androidPlugin = _plugin
+          .resolvePlatformSpecificImplementation<
+              AndroidFlutterLocalNotificationsPlugin>();
+      return await androidPlugin?.areNotificationsEnabled() ?? true;
+    }
+
+    // iOS/macOS permission prompts are only shown after a user action.
+    // The OS will honour the user's existing choice for scheduled alerts.
+    return true;
+  }
+
+  Future<bool> _exactAlarmAllowed({
+    required bool request,
+  }) async {
+    if (!Platform.isAndroid) return true;
+
+    final androidPlugin = _plugin
+        .resolvePlatformSpecificImplementation<
+            AndroidFlutterLocalNotificationsPlugin>();
+    if (androidPlugin == null) return false;
+
+    var allowed =
+        await androidPlugin.canScheduleExactNotifications() ?? false;
+    if (!allowed && request) {
+      await androidPlugin.requestExactAlarmsPermission();
+      allowed =
+          await androidPlugin.canScheduleExactNotifications() ?? false;
+    }
+    return allowed;
   }
 
   int _notificationId(String value) {
@@ -69,111 +194,173 @@ class NotificationService {
     for (final unit in value.codeUnits) {
       hash = (hash * 31 + unit) & 0x7fffffff;
     }
-    return hash;
+    return hash == 0 ? 1 : hash;
   }
 
-  DateTime _nextOccurrence(Reminder reminder, DateTime now) {
-    var next = reminder.dueAt;
-    final step = reminder.repeat == 'Weekly' ? 7 : 1;
-    while (!next.isAfter(now)) {
-      next = next.add(Duration(days: step));
-    }
-    return next;
-  }
+  AndroidNotificationDetails _androidAlarmDetails() =>
+      const AndroidNotificationDetails(
+        _androidAlarmChannelId,
+        'MR. Note alarms',
+        channelDescription: 'Sound and vibration for note reminders',
+        importance: Importance.max,
+        priority: Priority.max,
+        category: AndroidNotificationCategory.alarm,
+        audioAttributesUsage: AudioAttributesUsage.alarm,
+        playSound: true,
+        enableVibration: true,
+        vibrationPattern: Int64List.fromList([0, 450, 180, 450]),
+        autoCancel: true,
+        onlyAlertOnce: true,
+      );
 
-  Future<void> schedule(Reminder reminder) async {
+  Future<ReminderScheduleResult> schedule(
+    Reminder reminder, {
+    bool requestPermissions = false,
+  }) async {
     await initialize();
+
+    if (!reminder.enabled) {
+      await cancel(reminder);
+      return const ReminderScheduleResult(ReminderDelivery.disabled);
+    }
+
+    final now = DateTime.now();
+    final scheduledAt = nextReminderOccurrence(
+      dueAt: reminder.dueAt,
+      repeat: reminder.repeat,
+      now: now,
+    );
+    if (scheduledAt == null) {
+      return const ReminderScheduleResult(ReminderDelivery.expired);
+    }
+
+    final notificationsAllowed =
+        await _notificationsAllowed(request: requestPermissions);
+    if (!notificationsAllowed) {
+      return const ReminderScheduleResult(ReminderDelivery.unavailable);
+    }
+
     final id = _notificationId(reminder.id);
     await _plugin.cancel(id: id);
     _desktopReminders.remove(reminder.id);
     _desktopDueAt.remove(reminder.id);
-    if (!reminder.enabled) return;
 
-    if (_usesForegroundScheduling) {
+    if (usesForegroundScheduling) {
       _desktopReminders[reminder.id] = reminder;
-      _desktopDueAt[reminder.id] = reminder.repeat == 'Never'
-          ? reminder.dueAt
-          : _nextOccurrence(reminder, DateTime.now());
+      _desktopDueAt[reminder.id] = scheduledAt;
       _startDesktopTicker();
-      return;
+      return const ReminderScheduleResult(
+        ReminderDelivery.foregroundOnly,
+      );
     }
 
-    final now = DateTime.now();
-    final scheduledAt = reminder.repeat == 'Never'
-        ? reminder.dueAt
-        : _nextOccurrence(reminder, now);
-    if (!scheduledAt.isAfter(now)) return;
-
+    final exactAlarmAllowed =
+        await _exactAlarmAllowed(request: requestPermissions);
     final repeat = switch (reminder.repeat) {
       'Daily' => DateTimeComponents.time,
       'Weekly' => DateTimeComponents.dayOfWeekAndTime,
       _ => null,
     };
 
+    final androidScheduleMode = exactAlarmAllowed
+        ? AndroidScheduleMode.alarmClock
+        : AndroidScheduleMode.inexactAllowWhileIdle;
+
     await _plugin.zonedSchedule(
       id: id,
       title: reminder.title,
-      body: 'A reminder from MR. Note',
+      body: _notificationBody,
       scheduledDate: tz.TZDateTime.from(scheduledAt, tz.local),
       notificationDetails: NotificationDetails(
-        android: AndroidNotificationDetails(
-          'mr_note_reminders',
-          'Note reminders',
-          channelDescription: 'Reminders attached to your notes',
-          importance: Importance.max,
-          priority: Priority.high,
-          playSound: true,
+        android: Platform.isAndroid ? _androidAlarmDetails() : null,
+        iOS: const DarwinNotificationDetails(
+          presentAlert: true,
+          presentBadge: true,
+          presentSound: true,
         ),
-        windows: const WindowsNotificationDetails(),
-        iOS: DarwinNotificationDetails(presentAlert: true, presentBadge: true, presentSound: true),
-        macOS: DarwinNotificationDetails(presentAlert: true, presentBadge: true, presentSound: true),
+        macOS: const DarwinNotificationDetails(
+          presentAlert: true,
+          presentBadge: true,
+          presentSound: true,
+        ),
       ),
-      androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+      androidScheduleMode: androidScheduleMode,
       matchDateTimeComponents: repeat,
       payload: reminder.noteId,
+    );
+
+    return ReminderScheduleResult(
+      exactAlarmAllowed
+          ? ReminderDelivery.exact
+          : ReminderDelivery.approximate,
     );
   }
 
   void _startDesktopTicker() {
-    if (!_usesForegroundScheduling || _desktopTicker != null) return;
-    _desktopTicker = Timer.periodic(const Duration(seconds: 10), (_) => _checkDesktopReminders());
+    if (!usesForegroundScheduling || _desktopTicker != null) return;
+    // The local-notification plugin doesn't provide a desktop scheduler.
+    // Poll at one second while the desktop app is alive and persist reminders
+    // so they can be reloaded next time the app starts.
+    _desktopTicker = Timer.periodic(
+      const Duration(seconds: 1),
+      (_) => _checkDesktopReminders(),
+    );
     _checkDesktopReminders();
   }
 
   Future<void> _checkDesktopReminders() async {
-    final now = DateTime.now();
-    final dueIds = _desktopDueAt.entries
-        .where((entry) => !entry.value.isAfter(now))
-        .map((entry) => entry.key)
-        .toList();
-    for (final reminderId in dueIds) {
-      final reminder = _desktopReminders[reminderId];
-      if (reminder == null) continue;
-      await _plugin.show(
-        id: _notificationId(reminder.id),
-        title: reminder.title,
-        body: 'A reminder from MR. Note',
-        notificationDetails: NotificationDetails(
-          linux: LinuxNotificationDetails(),
-          windows: const WindowsNotificationDetails(),
-        ),
-        payload: reminder.noteId,
-      );
-      if (reminder.repeat == 'Never') {
-        _desktopReminders.remove(reminderId);
-        _desktopDueAt.remove(reminderId);
-      } else {
-        final step = reminder.repeat == 'Weekly' ? 7 : 1;
-        var next = _desktopDueAt[reminderId] ?? now;
-        do {
-          next = next.add(Duration(days: step));
-        } while (!next.isAfter(now));
-        _desktopDueAt[reminderId] = next;
+    if (_checkingDesktop) return;
+    _checkingDesktop = true;
+    try {
+      final now = DateTime.now();
+      final dueIds = _desktopDueAt.entries
+          .where((entry) => !entry.value.isAfter(now))
+          .map((entry) => entry.key)
+          .toList();
+
+      for (final reminderId in dueIds) {
+        final reminder = _desktopReminders[reminderId];
+        if (reminder == null) continue;
+
+        try {
+          await _plugin.show(
+            id: _notificationId(reminder.id),
+            title: reminder.title,
+            body: _notificationBody,
+            notificationDetails: NotificationDetails(
+              linux: LinuxNotificationDetails(),
+              windows: const WindowsNotificationDetails(),
+            ),
+            payload: reminder.noteId,
+          );
+        } catch (_) {
+          // Keep the due reminder queued and retry on the next tick.
+          continue;
+        }
+
+        if (reminder.repeat == 'Never') {
+          _desktopReminders.remove(reminderId);
+          _desktopDueAt.remove(reminderId);
+        } else {
+          final next = nextReminderOccurrence(
+            dueAt: reminder.dueAt,
+            repeat: reminder.repeat,
+            now: now,
+          );
+          if (next == null) {
+            _desktopReminders.remove(reminderId);
+            _desktopDueAt.remove(reminderId);
+          } else {
+            _desktopDueAt[reminderId] = next;
+          }
+        }
       }
-    }
-    if (_desktopReminders.isEmpty) {
-      _desktopTicker?.cancel();
-      _desktopTicker = null;
+    } finally {
+      _checkingDesktop = false;
+      if (_desktopReminders.isEmpty) {
+        _desktopTicker?.cancel();
+        _desktopTicker = null;
+      }
     }
   }
 
@@ -194,24 +381,44 @@ class NotificationService {
     _desktopDueAt.clear();
     _desktopTicker?.cancel();
     _desktopTicker = null;
+
     for (final reminder in reminders) {
-      if (reminder.enabled) await schedule(reminder);
+      if (!reminder.enabled) continue;
+      try {
+        await schedule(reminder, requestPermissions: false);
+      } catch (_) {
+        // One broken/denied reminder must not prevent the remaining
+        // reminders from being restored.
+      }
     }
   }
 
-  Future<void> showTestNotification() async {
+  Future<bool> showTestNotification() async {
     await initialize();
-    await requestPermissions();
+    final allowed = await requestPermissions();
+    if (!allowed) return false;
+
     await _plugin.show(
       id: 9001,
       title: 'MR. Note is ready',
-      body: 'Your reminders are working on this device.',
+      body: 'Your reminder sound and notification are ready on this device.',
       notificationDetails: NotificationDetails(
-        android: const AndroidNotificationDetails('mr_note_reminders', 'Note reminders'),
+        android: Platform.isAndroid ? _androidAlarmDetails() : null,
         linux: LinuxNotificationDetails(),
         windows: const WindowsNotificationDetails(),
+        iOS: const DarwinNotificationDetails(
+          presentAlert: true,
+          presentBadge: true,
+          presentSound: true,
+        ),
+        macOS: const DarwinNotificationDetails(
+          presentAlert: true,
+          presentBadge: true,
+          presentSound: true,
+        ),
       ),
     );
+    return true;
   }
 
   void dispose() {
