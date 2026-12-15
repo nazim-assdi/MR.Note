@@ -435,8 +435,8 @@ class NotificationService {
       body: 'Your reminder sound and notification are ready on this device.',
       notificationDetails: NotificationDetails(
         android: Platform.isAndroid ? _androidAlarmDetails() : null,
-        linux: LinuxNotificationDetails(),
-        windows: const WindowsNotificationDetails(),
+        linux: _linuxAlarmDetails(),
+        windows: _windowsAlarmDetails(),
         iOS: const DarwinNotificationDetails(
           presentAlert: true,
           presentBadge: true,
