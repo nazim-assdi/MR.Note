@@ -14,6 +14,7 @@ enum ReminderDelivery {
   exact,
   approximate,
   foregroundOnly,
+  failed,
   unavailable,
   expired,
   disabled,
@@ -35,6 +36,8 @@ class ReminderScheduleResult {
           'Reminder saved, but Android exact-alarm access is off. Android may deliver it late. Allow “Alarms & reminders” for exact timing.',
         ReminderDelivery.foregroundOnly =>
           'Desktop reminder saved. Keep MR. Note running; closing the app stops desktop alarm checks.',
+        ReminderDelivery.failed =>
+          'The alarm could not be scheduled. No reminder was saved. Check notification and alarm permissions, then try again.',
         ReminderDelivery.unavailable =>
           'Notification permission is disabled. Allow notifications, then save the reminder again.',
         ReminderDelivery.expired =>
@@ -125,7 +128,10 @@ class NotificationService {
       final androidPlugin = _plugin
           .resolvePlatformSpecificImplementation<
               AndroidFlutterLocalNotificationsPlugin>();
-      return await androidPlugin?.requestNotificationsPermission() ?? false;
+      final requested =
+          await androidPlugin?.requestNotificationsPermission();
+      final enabled = await androidPlugin?.areNotificationsEnabled();
+      return enabled ?? requested ?? true;
     }
 
     if (Platform.isIOS) {
@@ -287,28 +293,32 @@ class NotificationService {
         ? AndroidScheduleMode.alarmClock
         : AndroidScheduleMode.inexactAllowWhileIdle;
 
-    await _plugin.zonedSchedule(
-      id: id,
-      title: reminder.title,
-      body: _notificationBody,
-      scheduledDate: tz.TZDateTime.from(scheduledAt, tz.local),
-      notificationDetails: NotificationDetails(
-        android: Platform.isAndroid ? _androidAlarmDetails() : null,
-        iOS: const DarwinNotificationDetails(
-          presentAlert: true,
-          presentBadge: true,
-          presentSound: true,
+    try {
+      await _plugin.zonedSchedule(
+        id: id,
+        title: reminder.title,
+        body: _notificationBody,
+        scheduledDate: tz.TZDateTime.from(scheduledAt, tz.local),
+        notificationDetails: NotificationDetails(
+          android: Platform.isAndroid ? _androidAlarmDetails() : null,
+          iOS: const DarwinNotificationDetails(
+            presentAlert: true,
+            presentBadge: true,
+            presentSound: true,
+          ),
+          macOS: const DarwinNotificationDetails(
+            presentAlert: true,
+            presentBadge: true,
+            presentSound: true,
+          ),
         ),
-        macOS: const DarwinNotificationDetails(
-          presentAlert: true,
-          presentBadge: true,
-          presentSound: true,
-        ),
-      ),
-      androidScheduleMode: androidScheduleMode,
-      matchDateTimeComponents: repeat,
-      payload: reminder.noteId,
-    );
+        androidScheduleMode: androidScheduleMode,
+        matchDateTimeComponents: repeat,
+        payload: reminder.noteId,
+      );
+    } catch (_) {
+      return const ReminderScheduleResult(ReminderDelivery.failed);
+    }
 
     return ReminderScheduleResult(
       exactAlarmAllowed
