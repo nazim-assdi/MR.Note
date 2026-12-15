@@ -2763,35 +2763,42 @@ class _SpreadsheetWorkspaceState extends State<SpreadsheetWorkspace> {
                       controller: _horizontal,
                       scrollDirection: Axis.horizontal,
                       child: Table(
+                        key: _gridKey,
                         defaultColumnWidth: const FixedColumnWidth(136),
                         columnWidths: const {0: FixedColumnWidth(48)},
                         border: TableBorder.all(color: line, width: .65),
                         children: [
                           TableRow(
                             children: [
-                              Container(
-                                height: 36,
-                                color: panel2,
-                                alignment: Alignment.center,
-                                child: Icon(
-                                  Icons.grid_view_rounded,
-                                  size: 14,
-                                  color: muted,
+                              GestureDetector(
+                                onTap: _selectAllCells,
+                                child: Container(
+                                  height: 36,
+                                  color: panel2,
+                                  alignment: Alignment.center,
+                                  child: Icon(
+                                    Icons.grid_view_rounded,
+                                    size: 14,
+                                    color: muted,
+                                  ),
                                 ),
                               ),
                               for (var column = 1;
                                   column <= _columnCount;
                                   column++)
-                                Container(
-                                  height: 36,
-                                  color: panel2,
-                                  alignment: Alignment.center,
-                                  child: Text(
-                                    _columnName(column),
-                                    style: TextStyle(
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.w900,
-                                      color: muted,
+                                GestureDetector(
+                                  onTap: () => _selectWholeColumn(column),
+                                  child: Container(
+                                    height: 36,
+                                    color: panel2,
+                                    alignment: Alignment.center,
+                                    child: Text(
+                                      _columnName(column),
+                                      style: TextStyle(
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.w900,
+                                        color: muted,
+                                      ),
                                     ),
                                   ),
                                 ),
@@ -2800,16 +2807,19 @@ class _SpreadsheetWorkspaceState extends State<SpreadsheetWorkspace> {
                           for (var row = 1; row <= _rowCount; row++)
                             TableRow(
                               children: [
-                                Container(
-                                  height: 36,
-                                  color: panel2,
-                                  alignment: Alignment.center,
-                                  child: Text(
-                                    row.toString(),
-                                    style: TextStyle(
-                                      fontSize: 10,
-                                      color: muted,
-                                      fontWeight: FontWeight.w700,
+                                GestureDetector(
+                                  onTap: () => _selectWholeRow(row),
+                                  child: Container(
+                                    height: 36,
+                                    color: panel2,
+                                    alignment: Alignment.center,
+                                    child: Text(
+                                      row.toString(),
+                                      style: TextStyle(
+                                        fontSize: 10,
+                                        color: muted,
+                                        fontWeight: FontWeight.w700,
+                                      ),
                                     ),
                                   ),
                                 ),
@@ -2825,6 +2835,110 @@ class _SpreadsheetWorkspaceState extends State<SpreadsheetWorkspace> {
                   ),
                 ),
               ),
+            ),
+          ),
+          const SizedBox(height: 8),
+          Container(
+            height: 40,
+            padding: const EdgeInsets.only(left: 5, right: 7),
+            decoration: BoxDecoration(
+              color: panel,
+              borderRadius: BorderRadius.circular(11),
+              border: Border.all(color: line),
+            ),
+            child: Row(
+              children: [
+                IconButton(
+                  tooltip: 'Add worksheet',
+                  onPressed: () => _addSheet(book),
+                  icon: Icon(Icons.add_rounded, color: accent, size: 20),
+                  visualDensity: VisualDensity.compact,
+                ),
+                Container(width: 1, height: 22, color: line),
+                const SizedBox(width: 5),
+                Expanded(
+                  child: SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: Row(
+                      children: [
+                        for (final sheet in workbookSheets)
+                          Padding(
+                            padding: const EdgeInsets.only(right: 5),
+                            child: Container(
+                              decoration: BoxDecoration(
+                                color: sheet.id == book.id
+                                    ? accent.withValues(alpha: .12)
+                                    : panel2,
+                                borderRadius: BorderRadius.circular(8),
+                                border: Border.all(
+                                  color: sheet.id == book.id ? accent : line,
+                                ),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  InkWell(
+                                    borderRadius: BorderRadius.circular(8),
+                                    onTap: () => _switchSheet(sheet),
+                                    child: Padding(
+                                      padding: const EdgeInsets.only(
+                                        left: 12,
+                                        top: 7,
+                                        bottom: 7,
+                                      ),
+                                      child: Text(
+                                        sheet.title,
+                                        style: TextStyle(
+                                          color: sheet.id == book.id ? accent : fg,
+                                          fontSize: 11,
+                                          fontWeight: sheet.id == book.id
+                                              ? FontWeight.w800
+                                              : FontWeight.w600,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                  PopupMenuButton<String>(
+                                    tooltip: 'Sheet options',
+                                    onSelected: (value) {
+                                      if (value == 'rename') {
+                                        _renameSheet(sheet);
+                                      } else if (value == 'delete') {
+                                        _deleteSheet(sheet, workbookSheets);
+                                      }
+                                    },
+                                    itemBuilder: (context) => [
+                                      const PopupMenuItem(
+                                        value: 'rename',
+                                        child: Text('Rename sheet'),
+                                      ),
+                                      PopupMenuItem(
+                                        value: 'delete',
+                                        enabled: workbookSheets.length > 1,
+                                        child: const Text('Delete sheet'),
+                                      ),
+                                    ],
+                                    icon: Icon(
+                                      Icons.arrow_drop_down_rounded,
+                                      size: 17,
+                                      color: sheet.id == book.id ? accent : muted,
+                                    ),
+                                    iconSize: 17,
+                                    padding: EdgeInsets.zero,
+                                    constraints: const BoxConstraints(
+                                      minWidth: 28,
+                                      minHeight: 28,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
           const SizedBox(height: 8),
