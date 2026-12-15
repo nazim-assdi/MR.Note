@@ -2424,6 +2424,15 @@ class _SpreadsheetWorkspaceState extends State<SpreadsheetWorkspace> {
     final engine = SpreadsheetEngine(book.cells);
     final controller = widget.controller;
     final cloudConnected = controller.supabaseEmail != null;
+    final workbookList = <SpreadsheetBook>[];
+    for (final sheet in controller.spreadsheets) {
+      if (!workbookList.any((item) => item.parentId == sheet.parentId)) {
+        workbookList.add(sheet);
+      }
+    }
+    final workbookSheets = controller.spreadsheets
+        .where((sheet) => sheet.parentId == book.parentId)
+        .toList();
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(14, 12, 14, 8),
@@ -2448,14 +2457,14 @@ class _SpreadsheetWorkspaceState extends State<SpreadsheetWorkspace> {
                 width: 210,
                 child: DropdownButtonHideUnderline(
                   child: DropdownButton<String>(
-                    value: book.id,
+                    value: book.parentId,
                     isExpanded: true,
-                    items: controller.spreadsheets
+                    items: workbookList
                         .map(
                           (item) => DropdownMenuItem(
-                            value: item.id,
+                            value: item.parentId,
                             child: Text(
-                              item.title,
+                              item.parentTitle,
                               overflow: TextOverflow.ellipsis,
                             ),
                           ),
@@ -2463,20 +2472,10 @@ class _SpreadsheetWorkspaceState extends State<SpreadsheetWorkspace> {
                         .toList(),
                     onChanged: (value) {
                       if (value == null) return;
-                      _commitFormulaEdit();
-                      _finishEditing();
-                      _undoStack.clear();
-                      _redoStack.clear();
-                      _editBefore = null;
-                      _formulaBefore = null;
-                      setState(() {
-                        _bookId = value;
-                        _selectedCell = 'A1';
-                        _nameBox.text = 'A1';
-                        _editingCell = null;
-                        _syncFormula();
-                        _ensureGridSize();
-                      });
+                      final next = controller.spreadsheets
+                          .where((item) => item.parentId == value)
+                          .first;
+                      _switchSheet(next);
                     },
                   ),
                 ),
@@ -2493,7 +2492,7 @@ class _SpreadsheetWorkspaceState extends State<SpreadsheetWorkspace> {
               ),
               IconButton(
                 tooltip: 'Delete spreadsheet',
-                onPressed: controller.spreadsheets.length <= 1
+                onPressed: workbookList.length <= 1
                     ? null
                     : () {
                         controller.deleteSpreadsheet(book.id);
@@ -2504,8 +2503,12 @@ class _SpreadsheetWorkspaceState extends State<SpreadsheetWorkspace> {
                         setState(() {
                           _bookId = controller.spreadsheets.first.id;
                           _selectedCell = 'A1';
+                          _selectionAnchor = 'A1';
+                          _selectionExtent = 'A1';
                           _nameBox.text = 'A1';
                           _editingCell = null;
+                          _rowCount = 100;
+                          _columnCount = 26;
                           _syncFormula();
                           _ensureGridSize();
                         });
