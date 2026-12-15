@@ -622,12 +622,27 @@ class _AppShellState extends State<AppShell> {
   @override
   Widget build(BuildContext context) {
     final width = MediaQuery.sizeOf(context).width;
+    final mobile = width < 760;
+    final compact = width < 1040;
     final desktop = width >= 1040;
     final c = widget.controller;
     final content = switch (page) {
       _Page.notes || _Page.favorites || _Page.trash => Row(children: [
         Expanded(child: _notes(desktop: desktop)),
-        if (desktop) Expanded(child: c.selectedNote == null ? const _Empty(icon: Icons.edit_note_rounded, title: 'Choose a note', subtitle: 'Select a note to start writing.') : NoteEditor(controller: c, note: c.selectedNote!, onReminder: () => _addReminder(c.selectedNote))),
+        if (desktop)
+          Expanded(
+            child: c.selectedNote == null
+                ? const _Empty(
+                    icon: Icons.edit_note_rounded,
+                    title: 'Choose a note',
+                    subtitle: 'Select a note to start writing.',
+                  )
+                : NoteEditor(
+                    controller: c,
+                    note: c.selectedNote!,
+                    onReminder: () => _addReminder(c.selectedNote),
+                  ),
+          ),
       ]),
       _Page.reminders => ReminderWorkspace(controller: c),
       _Page.calculator => const CalculatorWorkspace(),
@@ -635,34 +650,183 @@ class _AppShellState extends State<AppShell> {
       _Page.settings => SettingsWorkspace(controller: c, onMessage: _message),
     };
 
+    final mobileIndex = switch (page) {
+      _Page.notes || _Page.favorites || _Page.trash => 0,
+      _Page.reminders => 1,
+      _Page.calculator => 2,
+      _Page.spreadsheet => 3,
+      _Page.settings => 4,
+    };
+
     return Scaffold(
-      drawer: width < 760 ? Drawer(backgroundColor: panel, child: _sidebar(compact: false)) : null,
-      appBar: width < 760 ? AppBar(
-        backgroundColor: panel, title: const Text('MR. Note'),
-        leading: Builder(builder: (ctx) => IconButton(icon: const Icon(Icons.menu_rounded), onPressed: () => Scaffold.of(ctx).openDrawer())),
-        actions: [IconButton(tooltip: c.supabaseEmail == null ? 'Connect account' : c.supabaseEmail!, onPressed: _showAccountDialog, icon: Icon(c.supabaseEmail == null ? Icons.account_circle_outlined : Icons.account_circle_rounded, color: c.supabaseEmail == null ? muted : mint))],
-      ) : null,
-      body: SafeArea(child: Row(children: [
-        if (width >= 760) _sidebar(compact: width < 1040),
-        Expanded(child: Column(children: [
-          Container(
-            height: 76,
-            padding: const EdgeInsets.symmetric(horizontal: 25),
-            decoration: BoxDecoration(color: bg, border: Border(bottom: BorderSide(color: line))),
-            child: Row(children: [
-              Expanded(child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(_title, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w900, letterSpacing: -.4)),
-                Text(DateFormat('EEEE, d MMMM yyyy').format(now), style: TextStyle(color: muted, fontSize: 10)),
-              ])),
-              Text(DateFormat('hh:mm:ss a').format(now), style: TextStyle(color: accent, fontSize: 13)),
-              const SizedBox(width: 12),
-              IconButton(tooltip: c.supabaseEmail == null ? 'Connect account' : c.supabaseEmail!, onPressed: _showAccountDialog, icon: Icon(c.supabaseEmail == null ? Icons.account_circle_outlined : Icons.account_circle_rounded, color: c.supabaseEmail == null ? muted : mint)),
-              IconButton(tooltip: 'Settings', onPressed: () => _go(_Page.settings), icon: Icon(Icons.settings_outlined, color: muted)),
-            ]),
-          ),
-          Expanded(child: content),
-        ])),
-      ])),
+      drawer: mobile
+          ? Drawer(backgroundColor: panel, child: _sidebar(compact: false))
+          : null,
+      appBar: mobile
+          ? AppBar(
+              toolbarHeight: 58,
+              backgroundColor: panel,
+              titleSpacing: 2,
+              title: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    _title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  Text(
+                    'MR. Note',
+                    style: TextStyle(color: muted, fontSize: 9),
+                  ),
+                ],
+              ),
+              leading: Builder(
+                builder: (ctx) => IconButton(
+                  icon: const Icon(Icons.menu_rounded),
+                  tooltip: 'Open menu',
+                  onPressed: () => Scaffold.of(ctx).openDrawer(),
+                ),
+              ),
+              actions: [
+                IconButton(
+                  tooltip: c.supabaseEmail == null
+                      ? 'Connect account'
+                      : c.supabaseEmail!,
+                  onPressed: _showAccountDialog,
+                  icon: Icon(
+                    c.supabaseEmail == null
+                        ? Icons.account_circle_outlined
+                        : Icons.account_circle_rounded,
+                    color: c.supabaseEmail == null ? muted : mint,
+                  ),
+                ),
+                const SizedBox(width: 4),
+              ],
+            )
+          : null,
+      bottomNavigationBar: mobile
+          ? NavigationBar(
+              height: 66,
+              selectedIndex: mobileIndex,
+              labelBehavior: NavigationDestinationLabelBehavior.onlyShowSelected,
+              backgroundColor: panel,
+              indicatorColor: accent.withValues(alpha: .13),
+              onDestinationSelected: (index) => _go(switch (index) {
+                0 => _Page.notes,
+                1 => _Page.reminders,
+                2 => _Page.calculator,
+                3 => _Page.spreadsheet,
+                _ => _Page.settings,
+              }),
+              destinations: const [
+                NavigationDestination(
+                  icon: Icon(Icons.notes_rounded),
+                  selectedIcon: Icon(Icons.notes_rounded),
+                  label: 'Notes',
+                ),
+                NavigationDestination(
+                  icon: Icon(Icons.notifications_active_outlined),
+                  selectedIcon: Icon(Icons.notifications_active_rounded),
+                  label: 'Reminders',
+                ),
+                NavigationDestination(
+                  icon: Icon(Icons.calculate_outlined),
+                  selectedIcon: Icon(Icons.calculate_rounded),
+                  label: 'Calculate',
+                ),
+                NavigationDestination(
+                  icon: Icon(Icons.grid_on_outlined),
+                  selectedIcon: Icon(Icons.grid_on_rounded),
+                  label: 'Sheets',
+                ),
+                NavigationDestination(
+                  icon: Icon(Icons.tune_outlined),
+                  selectedIcon: Icon(Icons.tune_rounded),
+                  label: 'Settings',
+                ),
+              ],
+            )
+          : null,
+      body: SafeArea(
+        top: !mobile,
+        child: Row(
+          children: [
+            if (!mobile) _sidebar(compact: compact),
+            Expanded(
+              child: Column(
+                children: [
+                  if (!mobile)
+                    Container(
+                      height: compact ? 64 : 76,
+                      padding: EdgeInsets.symmetric(
+                        horizontal: compact ? 16 : 25,
+                      ),
+                      decoration: BoxDecoration(
+                        color: bg,
+                        border: Border(
+                          bottom: BorderSide(color: line),
+                        ),
+                      ),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  _title,
+                                  style: TextStyle(
+                                    fontSize: compact ? 16 : 19,
+                                    fontWeight: FontWeight.w900,
+                                    letterSpacing: -.4,
+                                  ),
+                                ),
+                                Text(
+                                  DateFormat('EEEE, d MMMM yyyy').format(now),
+                                  style: TextStyle(color: muted, fontSize: 10),
+                                ),
+                              ],
+                            ),
+                          ),
+                          Text(
+                            DateFormat('hh:mm a').format(now),
+                            style: TextStyle(color: accent, fontSize: 12),
+                          ),
+                          const SizedBox(width: 8),
+                          IconButton(
+                            tooltip: c.supabaseEmail == null
+                                ? 'Connect account'
+                                : c.supabaseEmail!,
+                            onPressed: _showAccountDialog,
+                            icon: Icon(
+                              c.supabaseEmail == null
+                                  ? Icons.account_circle_outlined
+                                  : Icons.account_circle_rounded,
+                              color: c.supabaseEmail == null ? muted : mint,
+                            ),
+                          ),
+                          IconButton(
+                            tooltip: 'Settings',
+                            onPressed: () => _go(_Page.settings),
+                            icon: Icon(Icons.settings_outlined, color: muted),
+                          ),
+                        ],
+                      ),
+                    ),
+                  Expanded(child: content),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
