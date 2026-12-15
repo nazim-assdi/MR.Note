@@ -137,22 +137,36 @@ class SpreadsheetBook {
     required this.cells,
     required this.updatedAt,
     this.cellStyles = const {},
+    this.workbookId,
+    this.workbookTitle,
   });
 
   final String id;
+  /// The visible worksheet tab name (for example, Sheet1).
   final String title;
+  /// Shared identifier and title for all worksheets in one workbook.
+  /// Null values are interpreted as a legacy one-sheet workbook.
+  final String? workbookId;
+  final String? workbookTitle;
   final Map<String, String> cells;
   final Map<String, Map<String, dynamic>> cellStyles;
   final DateTime updatedAt;
 
+  String get parentId => workbookId ?? id;
+  String get parentTitle => workbookTitle ?? title;
+
   SpreadsheetBook copyWith({
     String? title,
+    String? workbookId,
+    String? workbookTitle,
     Map<String, String>? cells,
     Map<String, Map<String, dynamic>>? cellStyles,
     DateTime? updatedAt,
   }) => SpreadsheetBook(
     id: id,
     title: title ?? this.title,
+    workbookId: workbookId ?? this.workbookId,
+    workbookTitle: workbookTitle ?? this.workbookTitle,
     cells: cells ?? this.cells,
     cellStyles: cellStyles ?? this.cellStyles,
     updatedAt: updatedAt ?? this.updatedAt,
@@ -161,6 +175,8 @@ class SpreadsheetBook {
   Map<String, dynamic> toJson() => {
     'id': id,
     'title': title,
+    'workbookId': parentId,
+    'workbookTitle': parentTitle,
     'cells': cells,
     'cellStyles': cellStyles,
     'updatedAt': updatedAt.toIso8601String(),
@@ -178,9 +194,14 @@ class SpreadsheetBook {
         }
       }
     }
+    final id = (json['id'] ?? DateTime.now().microsecondsSinceEpoch.toString()).toString();
+    final legacyTitle = (json['title'] ?? 'Untitled spreadsheet').toString();
+    final hasWorkbookFields = json['workbookId'] != null;
     return SpreadsheetBook(
-      id: (json['id'] ?? DateTime.now().microsecondsSinceEpoch.toString()).toString(),
-      title: (json['title'] ?? 'Untitled spreadsheet').toString(),
+      id: id,
+      title: (json['sheetTitle'] ?? (hasWorkbookFields ? legacyTitle : 'Sheet1')).toString(),
+      workbookId: (json['workbookId'] ?? id).toString(),
+      workbookTitle: (json['workbookTitle'] ?? legacyTitle).toString(),
       cells: rawCells is Map
         ? rawCells.map((key, value) => MapEntry(key.toString().toUpperCase(), value.toString()))
         : <String, String>{},
