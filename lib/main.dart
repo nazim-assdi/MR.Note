@@ -1032,16 +1032,70 @@ class _NoteEditorState extends State<NoteEditor> {
           ]),
           const SizedBox(height: 10),
           TextField(controller: title, onChanged: (_) => _save(), maxLines: 1, style: TextStyle(fontSize: compact ? 21 : 25, fontWeight: FontWeight.w900, letterSpacing: -.7), decoration: const InputDecoration(hintText: 'Note title', filled: false, border: InputBorder.none, enabledBorder: InputBorder.none, focusedBorder: InputBorder.none, contentPadding: EdgeInsets.zero)),
-          Row(children: [
-            DropdownButton<String>(
-              value: widget.controller.folders.contains(widget.note.folder) ? widget.note.folder : widget.controller.folders.first,
-              underline: const SizedBox.shrink(),
-              items: widget.controller.folders.map((f) => DropdownMenuItem(value: f, child: Text(f))).toList(),
-              onChanged: (v) { if (v != null) _save(folder: v); },
-            ),
-            const SizedBox(width: 12),
-            Expanded(child: TextField(controller: tags, onSubmitted: (_) => _save(), onChanged: (_) => _save(), style: const TextStyle(fontSize: 11), decoration: const InputDecoration(hintText: 'Tags, separated by commas', filled: false, border: InputBorder.none, enabledBorder: InputBorder.none, focusedBorder: InputBorder.none, contentPadding: EdgeInsets.zero))),
-          ]),
+          if (compact)
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                DropdownButton<String>(
+                  value: widget.controller.folders.contains(widget.note.folder)
+                      ? widget.note.folder
+                      : widget.controller.folders.first,
+                  underline: const SizedBox.shrink(),
+                  items: widget.controller.folders
+                      .map((f) => DropdownMenuItem(value: f, child: Text(f)))
+                      .toList(),
+                  onChanged: (v) {
+                    if (v != null) _save(folder: v);
+                  },
+                ),
+                TextField(
+                  controller: tags,
+                  onSubmitted: (_) => _save(),
+                  onChanged: (_) => _save(),
+                  style: const TextStyle(fontSize: 11),
+                  decoration: const InputDecoration(
+                    hintText: 'Tags, separated by commas',
+                    filled: false,
+                    border: InputBorder.none,
+                    enabledBorder: InputBorder.none,
+                    focusedBorder: InputBorder.none,
+                    contentPadding: EdgeInsets.zero,
+                  ),
+                ),
+              ],
+            )
+          else
+            Row(children: [
+              DropdownButton<String>(
+                value: widget.controller.folders.contains(widget.note.folder)
+                    ? widget.note.folder
+                    : widget.controller.folders.first,
+                underline: const SizedBox.shrink(),
+                items: widget.controller.folders
+                    .map((f) => DropdownMenuItem(value: f, child: Text(f)))
+                    .toList(),
+                onChanged: (v) {
+                  if (v != null) _save(folder: v);
+                },
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: TextField(
+                  controller: tags,
+                  onSubmitted: (_) => _save(),
+                  onChanged: (_) => _save(),
+                  style: const TextStyle(fontSize: 11),
+                  decoration: const InputDecoration(
+                    hintText: 'Tags, separated by commas',
+                    filled: false,
+                    border: InputBorder.none,
+                    enabledBorder: InputBorder.none,
+                    focusedBorder: InputBorder.none,
+                    contentPadding: EdgeInsets.zero,
+                  ),
+                ),
+              ),
+            ]),
           Divider(color: line, height: 20),
           Row(children: [
             Text('NOTE CONTENT', style: TextStyle(color: muted, fontSize: 9, fontWeight: FontWeight.w800, letterSpacing: 1.1)),
@@ -3542,33 +3596,104 @@ class _SettingsWorkspaceState extends State<SettingsWorkspace> {
 
   Widget _themeOption(String id, String title, String subtitle, Color swatch, Color surface) {
     final active = widget.controller.themePreset == id;
-    return Expanded(child: InkWell(
+    final compact = MediaQuery.sizeOf(context).width < 600;
+    final card = InkWell(
       borderRadius: BorderRadius.circular(15),
       onTap: () => widget.controller.setThemePreset(id),
       child: AnimatedContainer(
-        duration: Duration(milliseconds: 160),
-        padding: EdgeInsets.all(11),
-        decoration: BoxDecoration(color: active ? accent.withValues(alpha: .1) : panel2, borderRadius: BorderRadius.circular(uiRadius * .9), border: Border.all(color: active ? accent : line, width: active ? 1.5 : 1)),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Container(height: 42, decoration: BoxDecoration(color: surface, borderRadius: BorderRadius.circular(10), border: Border.all(color: line)), child: Row(children: [
-            SizedBox(width: 10),
-            Container(width: 16, height: 16, decoration: BoxDecoration(color: swatch, borderRadius: BorderRadius.circular(5))),
-            SizedBox(width: 7),
-            Expanded(child: Container(height: 5, decoration: BoxDecoration(color: swatch.withValues(alpha: .25), borderRadius: BorderRadius.circular(5)))),
-            SizedBox(width: 10),
-          ])),
-          SizedBox(height: 10),
-          Text(title, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: fg)),
-          SizedBox(height: 3),
-          Text(subtitle, style: TextStyle(fontSize: 9, color: muted), maxLines: 2),
-          if (active) Padding(padding: EdgeInsets.only(top: 7), child: Row(children: [Icon(Icons.check_circle_rounded, size: 13, color: accent), SizedBox(width: 4), Text('Selected', style: TextStyle(fontSize: 9, color: accent, fontWeight: FontWeight.w800))])),
-        ]),
+        duration: const Duration(milliseconds: 160),
+        padding: EdgeInsets.all(compact ? 9 : 11),
+        decoration: BoxDecoration(
+          color: active ? accent.withValues(alpha: .1) : panel2,
+          borderRadius: BorderRadius.circular(uiRadius * .9),
+          border: Border.all(
+            color: active ? accent : line,
+            width: active ? 1.5 : 1,
+          ),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Container(
+              height: compact ? 34 : 42,
+              decoration: BoxDecoration(
+                color: surface,
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(color: line),
+              ),
+              child: Row(children: [
+                const SizedBox(width: 10),
+                Container(
+                  width: 16,
+                  height: 16,
+                  decoration: BoxDecoration(
+                    color: swatch,
+                    borderRadius: BorderRadius.circular(5),
+                  ),
+                ),
+                const SizedBox(width: 7),
+                Expanded(
+                  child: Container(
+                    height: 5,
+                    decoration: BoxDecoration(
+                      color: swatch.withValues(alpha: .25),
+                      borderRadius: BorderRadius.circular(5),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 10),
+              ]),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              title,
+              style: TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.w800,
+                color: fg,
+              ),
+            ),
+            const SizedBox(height: 3),
+            Text(
+              subtitle,
+              style: TextStyle(fontSize: 9, color: muted),
+              maxLines: 2,
+            ),
+            if (active)
+              Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: Row(children: [
+                  Icon(Icons.check_circle_rounded, size: 13, color: accent),
+                  const SizedBox(width: 4),
+                  Text(
+                    'Selected',
+                    style: TextStyle(
+                      fontSize: 9,
+                      color: accent,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ]),
+              ),
+          ],
+        ),
       ),
-    ));
+    );
+    if (compact) {
+      return SizedBox(
+        width: (MediaQuery.sizeOf(context).width - 54) / 2,
+        child: card,
+      );
+    }
+    return Expanded(child: card);
   }
 
   @override
-  Widget build(BuildContext context) => ListView(padding: EdgeInsets.all(22), children: [
+  Widget build(BuildContext context) {
+    final compact = MediaQuery.sizeOf(context).width < 600;
+    return ListView(
+      padding: EdgeInsets.all(compact ? 12 : 22),
+      children: [
     _Intro(eyebrow: 'PREFERENCES', title: 'Make this space yours.', subtitle: 'A calm workspace for notes, numbers and everyday planning.'),
     SizedBox(height: 17),
     _Panel(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -3576,13 +3701,24 @@ class _SettingsWorkspaceState extends State<SettingsWorkspace> {
       SizedBox(height: 6),
       Text('Choose a clean white look or a softer eye-comfort palette for long sessions.', style: TextStyle(color: muted, fontSize: 11, height: 1.5)),
       SizedBox(height: 13),
-      Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        _themeOption('paper', 'Paper White', 'Bright and minimal', Color(0xFF485CB8), Color(0xFFFFFFFF)),
-        SizedBox(width: 9),
-        _themeOption('eye', 'Eye Comfort', 'Soft sage · lower glare', Color(0xFF52775B), Color(0xFFFAFCF7)),
-        SizedBox(width: 9),
-        _themeOption('midnight', 'Midnight', 'Deep, muted contrast', Color(0xFFC0D2B5), Color(0xFF141E18)),
-      ]),
+      if (compact)
+        Wrap(
+          spacing: 9,
+          runSpacing: 9,
+          children: [
+            _themeOption('paper', 'Paper White', 'Bright and minimal', Color(0xFF485CB8), Color(0xFFFFFFFF)),
+            _themeOption('eye', 'Eye Comfort', 'Soft sage · lower glare', Color(0xFF52775B), Color(0xFFFAFCF7)),
+            _themeOption('midnight', 'Midnight', 'Deep, muted contrast', Color(0xFFC0D2B5), Color(0xFF141E18)),
+          ],
+        )
+      else
+        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          _themeOption('paper', 'Paper White', 'Bright and minimal', Color(0xFF485CB8), Color(0xFFFFFFFF)),
+          SizedBox(width: 9),
+          _themeOption('eye', 'Eye Comfort', 'Soft sage · lower glare', Color(0xFF52775B), Color(0xFFFAFCF7)),
+          SizedBox(width: 9),
+          _themeOption('midnight', 'Midnight', 'Deep, muted contrast', Color(0xFFC0D2B5), Color(0xFF141E18)),
+        ]),
     ])),
     SizedBox(height: 12),
     _designStudio(),
@@ -3671,7 +3807,9 @@ class _SettingsWorkspaceState extends State<SettingsWorkspace> {
     ])),
     SizedBox(height: 16),
     Center(child: Text('Developer: N Tech', style: TextStyle(color: muted, fontSize: 10, letterSpacing: 1.1))),
-  ]);
+      ],
+    );
+  }
 }
 
 class _Intro extends StatelessWidget {
