@@ -373,57 +373,148 @@ class _AppShellState extends State<AppShell> {
   }
   Future<void> _addReminder(Note? note) async {
     final notes = widget.controller.notes.where((n) => !n.trashed).toList();
-    if (notes.isEmpty) { _message('Create a note before setting a reminder.'); return; }
+    if (notes.isEmpty) {
+      _message('Create a note before setting a reminder.');
+      return;
+    }
+
     final selected = note ?? widget.controller.selectedNote ?? notes.first;
     final title = TextEditingController(text: selected.title);
-    var due = DateTime.now().add(const Duration(hours: 1));
+    final now = DateTime.now();
+    var due = normalizeReminderTime(now.add(const Duration(hours: 1)));
     var repeat = 'Never';
+    var validationMessage = '';
+
+    final today = DateTime(now.year, now.month, now.day);
     final ok = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => StatefulBuilder(
-        builder: (context, refresh) => AlertDialog(
+        builder: (dialogContext, refresh) => AlertDialog(
           title: const Text('Create a reminder'),
-          content: SizedBox(width: 370, child: Column(mainAxisSize: MainAxisSize.min, children: [
-            TextField(controller: title, decoration: const InputDecoration(labelText: 'Reminder title')),
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: const Icon(Icons.event_rounded),
-              title: Text(DateFormat('EEE, d MMM yyyy').format(due)),
-              onTap: () async {
-                final date = await showDatePicker(context: context, initialDate: due, firstDate: DateTime.now(), lastDate: DateTime.now().add(const Duration(days: 3650)));
-                if (date != null) {
-                  refresh(() => due = DateTime(date.year, date.month, date.day, due.hour, due.minute));
-                }
-              },
+          content: SizedBox(
+            width: 370,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextField(
+                  controller: title,
+                  decoration: const InputDecoration(labelText: 'Reminder title'),
+                  textCapitalization: TextCapitalization.sentences,
+                ),
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: const Icon(Icons.event_rounded),
+                  title: Text(DateFormat('EEE, d MMM yyyy').format(due)),
+                  onTap: () async {
+                    final date = await showDatePicker(
+                      context: dialogContext,
+                      initialDate: due,
+                      firstDate: today,
+                      lastDate: today.add(const Duration(days: 3650)),
+                    );
+                    if (date != null) {
+                      refresh(() {
+                        due = DateTime(
+                          date.year,
+                          date.month,
+                          date.day,
+                          due.hour,
+                          due.minute,
+                        );
+                        validationMessage = '';
+                      });
+                    }
+                  },
+                ),
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: const Icon(Icons.alarm_rounded),
+                  title: Text(DateFormat('h:mm a').format(due)),
+                  onTap: () async {
+                    final time = await showTimePicker(
+                      context: dialogContext,
+                      initialTime: TimeOfDay.fromDateTime(due),
+                    );
+                    if (time != null) {
+                      refresh(() {
+                        due = DateTime(
+                          due.year,
+                          due.month,
+                          due.day,
+                          time.hour,
+                          time.minute,
+                        );
+                        validationMessage = '';
+                      });
+                    }
+                  },
+                ),
+                DropdownButtonFormField<String>(
+                  initialValue: repeat,
+                  decoration: const InputDecoration(labelText: 'Repeat'),
+                  items: const ['Never', 'Daily', 'Weekly']
+                      .map((value) => DropdownMenuItem(
+                            value: value,
+                            child: Text(value),
+                          ))
+                      .toList(),
+                  onChanged: (value) => refresh(() {
+                    repeat = value ?? 'Never';
+                  }),
+                ),
+                if (validationMessage.isNotEmpty) ...[
+                  const SizedBox(height: 8),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      validationMessage,
+                      style: const TextStyle(
+                        color: Color(0xFFC65D66),
+                        fontSize: 11,
+                      ),
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 6),
+                Text(
+                  'Alarm uses this device’s local time.',
+                  style: TextStyle(color: muted, fontSize: 10),
+                ),
+              ],
             ),
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: const Icon(Icons.schedule_rounded),
-              title: Text(DateFormat('h:mm a').format(due)),
-              onTap: () async {
-                final time = await showTimePicker(context: context, initialTime: TimeOfDay.fromDateTime(due));
-                if (time != null) {
-                  refresh(() => due = DateTime(due.year, due.month, due.day, time.hour, time.minute));
-                }
-              },
-            ),
-            DropdownButtonFormField<String>(
-              initialValue: repeat,
-              decoration: const InputDecoration(labelText: 'Repeat'),
-              items: const ['Never', 'Daily', 'Weekly'].map((v) => DropdownMenuItem(value: v, child: Text(v))).toList(),
-              onChanged: (v) => refresh(() => repeat = v ?? 'Never'),
-            ),
-          ])),
+          ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancel')),
-            FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('Save reminder')),
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: () {
+                due = normalizeReminderTime(due);
+                if (!due.isAfter(DateTime.now())) {
+                  refresh(() {
+                    validationMessage =
+                        'Choose a future time. This time has already passed.';
+                  });
+                  return;
+                }
+                Navigator.pop(dialogContext, true);
+              },
+              child: const Text('Save reminder'),
+            ),
           ],
         ),
       ),
     );
+
     if (ok == true) {
-      await widget.controller.addReminder(title: title.text.trim().isEmpty ? selected.title : title.text.trim(), noteId: selected.id, dueAt: due, repeat: repeat);
-      _message('Reminder saved.');
+      final result = await widget.controller.addReminder(
+        title: title.text.trim().isEmpty ? selected.title : title.text.trim(),
+        noteId: selected.id,
+        dueAt: normalizeReminderTime(due),
+        repeat: repeat,
+      );
+      if (mounted) _message(result.message);
     }
     title.dispose();
   }
@@ -796,11 +887,20 @@ class ReminderWorkspace extends StatelessWidget {
   final AppController controller;
   @override
   Widget build(BuildContext context) {
-    final reminders = [...controller.reminders]..sort((a, b) => a.dueAt.compareTo(b.dueAt));
+    final reminders = [...controller.reminders]
+      ..sort((a, b) => a.dueAt.toLocal().compareTo(b.dueAt.toLocal()));
+    final desktopForegroundOnly =
+        NotificationService.instance.usesForegroundScheduling;
     return Padding(
       padding: const EdgeInsets.all(24),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        const _Intro(eyebrow: 'STAY ON TRACK', title: 'A little nudge at the right time.', subtitle: 'Reminders stay attached to the notes they came from.'),
+        _Intro(
+          eyebrow: 'STAY ON TRACK',
+          title: 'A little nudge at the right time.',
+          subtitle: desktopForegroundOnly
+              ? 'Desktop alarms are checked while MR. Note is running. Keep the app open for delivery.'
+              : 'Reminders use this device’s local time and stay attached to their notes.',
+        ),
         const SizedBox(height: 18),
         Expanded(child: reminders.isEmpty
           ? const _Empty(icon: Icons.notifications_none_rounded, title: 'No reminders yet', subtitle: 'Open a note and tap the alarm icon to add one.')
@@ -816,11 +916,36 @@ class ReminderWorkspace extends StatelessWidget {
                   const SizedBox(width: 12),
                   Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text(r.title, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13)),
-                    Text('${DateFormat('EEE, d MMM • h:mm a').format(r.dueAt)}  •  ${r.repeat}', style: TextStyle(color: muted, fontSize: 10)),
-                    Text(note?.title ?? 'Note unavailable', style: TextStyle(color: accent, fontSize: 10)),
+                    Text(
+                      '${DateFormat('EEE, d MMM • h:mm a').format(r.dueAt.toLocal())}  •  ${r.repeat}',
+                      style: TextStyle(color: muted, fontSize: 10),
+                    ),
+                    Text(
+                      note?.title ?? 'Note unavailable',
+                      style: TextStyle(color: accent, fontSize: 10),
+                    ),
+                    if (desktopForegroundOnly)
+                      const Text(
+                        'Keep app open for alarm',
+                        style: TextStyle(color: Color(0xFFD19A53), fontSize: 10),
+                      ),
                   ])),
-                  Switch(value: r.enabled, onChanged: (_) => controller.toggleReminder(r), activeThumbColor: mint),
-                  IconButton(onPressed: () => controller.deleteReminder(r), icon: Icon(Icons.close_rounded, color: muted, size: 18)),
+                  Switch(
+                    value: r.enabled,
+                    onChanged: (_) async {
+                      final result = await controller.toggleReminder(r);
+                      if (!context.mounted) return;
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(content: Text(result.message)),
+                      );
+                    },
+                    activeThumbColor: mint,
+                  ),
+                  IconButton(
+                    tooltip: 'Delete reminder',
+                    onPressed: () => controller.deleteReminder(r),
+                    icon: Icon(Icons.close_rounded, color: muted, size: 18),
+                  ),
                 ]));
               },
             )),
@@ -2835,7 +2960,23 @@ class _SettingsWorkspaceState extends State<SettingsWorkspace> {
       Wrap(spacing: 8, runSpacing: 8, children: [
         OutlinedButton.icon(onPressed: () async { await Clipboard.setData(ClipboardData(text: await widget.controller.exportBackup())); widget.onMessage('Backup copied to clipboard.'); }, icon: Icon(Icons.copy_rounded), label: Text('Copy backup')),
         OutlinedButton.icon(onPressed: _restore, icon: Icon(Icons.restore_rounded), label: Text('Restore backup')),
-        OutlinedButton.icon(onPressed: () => NotificationService.instance.showTestNotification().then((_) => widget.onMessage('Test notification requested.')).catchError((e) => widget.onMessage('Notification error: $e')), icon: Icon(Icons.notifications_active_outlined), label: Text('Test reminder')),
+        OutlinedButton.icon(
+          onPressed: () async {
+            try {
+              final shown =
+                  await NotificationService.instance.showTestNotification();
+              widget.onMessage(
+                shown
+                    ? 'Test notification sent. Check this device’s sound and notification settings.'
+                    : 'Notifications are disabled. Allow them in system settings.',
+              );
+            } catch (error) {
+              widget.onMessage('Notification error: $error');
+            }
+          },
+          icon: Icon(Icons.notifications_active_outlined),
+          label: Text('Test reminder'),
+        ),
       ]),
     ])),
     SizedBox(height: 16),
