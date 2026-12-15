@@ -151,9 +151,16 @@ class AppController extends ChangeNotifier {
       return createSpreadsheet();
     }
     final template = workbookSheets.first;
+    final existingNames = workbookSheets
+        .map((sheet) => sheet.title.toLowerCase())
+        .toSet();
+    var nextSheetNumber = workbookSheets.length + 1;
+    while (existingNames.contains('sheet$nextSheetNumber')) {
+      nextSheetNumber++;
+    }
     final newSheet = SpreadsheetBook(
       id: _id(),
-      title: 'Sheet${workbookSheets.length + 1}',
+      title: 'Sheet$nextSheetNumber',
       workbookId: workbookId,
       workbookTitle: template.parentTitle,
       cells: const {},
