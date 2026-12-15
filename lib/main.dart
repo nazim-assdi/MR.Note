@@ -918,10 +918,10 @@ class _CalculatorWorkspaceState extends State<CalculatorWorkspace> {
     final current = expression.text;
     final selection = expression.selection;
     final start = selection.isValid
-        ? selection.start.clamp(0, current.length)
+        ? selection.start.clamp(0, current.length).toInt()
         : current.length;
     final end = selection.isValid
-        ? selection.end.clamp(start, current.length)
+        ? selection.end.clamp(start, current.length).toInt()
         : current.length;
     final next = current.replaceRange(start, end, value);
     expression.value = TextEditingValue(
@@ -935,10 +935,10 @@ class _CalculatorWorkspaceState extends State<CalculatorWorkspace> {
     final current = expression.text;
     final selection = expression.selection;
     final end = selection.isValid
-        ? selection.end.clamp(0, current.length)
+        ? selection.end.clamp(0, current.length).toInt()
         : current.length;
     final start = selection.isValid && !selection.isCollapsed
-        ? selection.start.clamp(0, end)
+        ? selection.start.clamp(0, end).toInt()
         : (end > 0 ? end - 1 : 0);
     if (start == end) return;
     final next = current.replaceRange(start, end, '');
