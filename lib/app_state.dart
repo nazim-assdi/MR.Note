@@ -71,7 +71,17 @@ class AppController extends ChangeNotifier {
       reminders = Reminder.decodeAll(await _prefs.getString(_remindersKey));
       spreadsheets = SpreadsheetBook.decodeAll(await _prefs.getString(_sheetsKey));
       if (spreadsheets.isEmpty) {
-        spreadsheets = [SpreadsheetBook(id: _id(), title: 'My first spreadsheet', cells: const {'A1': 'Category', 'B1': 'Amount'}, updatedAt: DateTime.now())];
+        final workbookId = _id();
+        spreadsheets = [
+          SpreadsheetBook(
+            id: workbookId,
+            title: 'Sheet1',
+            workbookId: workbookId,
+            workbookTitle: 'My first spreadsheet',
+            cells: const {'A1': 'Category', 'B1': 'Amount'},
+            updatedAt: DateTime.now(),
+          ),
+        ];
         await _prefs.setString(_sheetsKey, SpreadsheetBook.encodeAll(spreadsheets));
       }
       // Remove credentials saved by older builds; OAuth secrets belong only
@@ -119,18 +129,65 @@ class AppController extends ChangeNotifier {
   String _id() => '${DateTime.now().microsecondsSinceEpoch}-${Random.secure().nextInt(1 << 32)}';
 
   SpreadsheetBook createSpreadsheet({String title = 'Untitled spreadsheet'}) {
-    final book = SpreadsheetBook(id: _id(), title: title, cells: const {}, updatedAt: DateTime.now());
+    final id = _id();
+    final book = SpreadsheetBook(
+      id: id,
+      title: 'Sheet1',
+      workbookId: id,
+      workbookTitle: title.trim().isEmpty ? 'Untitled spreadsheet' : title.trim(),
+      cells: const {},
+      updatedAt: DateTime.now(),
+    );
     spreadsheets.insert(0, book);
     _changed();
     return book;
   }
 
-  void renameSpreadsheet(String id, String title) {
-    final index = spreadsheets.indexWhere((book) => book.id == id);
-    if (index < 0 || title.trim().isEmpty) {
-      return;
+  SpreadsheetBook createSpreadsheetSheet(String workbookId) {
+    final workbookSheets = spreadsheets
+        .where((sheet) => sheet.parentId == workbookId)
+        .toList();
+    if (workbookSheets.isEmpty) {
+      return createSpreadsheet();
     }
-    spreadsheets[index] = spreadsheets[index].copyWith(title: title.trim(), updatedAt: DateTime.now());
+    final template = workbookSheets.first;
+    final newSheet = SpreadsheetBook(
+      id: _id(),
+      title: 'Sheet${workbookSheets.length + 1}',
+      workbookId: workbookId,
+      workbookTitle: template.parentTitle,
+      cells: const {},
+      updatedAt: DateTime.now(),
+    );
+    final lastIndex = spreadsheets.lastIndexWhere(
+      (sheet) => sheet.parentId == workbookId,
+    );
+    spreadsheets.insert(lastIndex + 1, newSheet);
+    _changed();
+    return newSheet;
+  }
+
+  void renameSpreadsheet(String id, String title) {
+    if (title.trim().isEmpty) return;
+    final index = spreadsheets.indexWhere((sheet) => sheet.id == id);
+    if (index < 0) return;
+    final workbookId = spreadsheets[index].parentId;
+    final now = DateTime.now();
+    spreadsheets = spreadsheets.map((sheet) {
+      return sheet.parentId == workbookId
+          ? sheet.copyWith(workbookTitle: title.trim(), updatedAt: now)
+          : sheet;
+    }).toList();
+    _changed();
+  }
+
+  void renameSpreadsheetSheet(String id, String title) {
+    final index = spreadsheets.indexWhere((sheet) => sheet.id == id);
+    if (index < 0 || title.trim().isEmpty) return;
+    spreadsheets[index] = spreadsheets[index].copyWith(
+      title: title.trim(),
+      updatedAt: DateTime.now(),
+    );
     _changed();
   }
 
@@ -208,10 +265,24 @@ class AppController extends ChangeNotifier {
   }
 
   void deleteSpreadsheet(String id) {
-    if (spreadsheets.length <= 1) {
-      return;
-    }
-    spreadsheets.removeWhere((book) => book.id == id);
+    final index = spreadsheets.indexWhere((sheet) => sheet.id == id);
+    if (index < 0) return;
+    final workbookId = spreadsheets[index].parentId;
+    final workbookIds = spreadsheets.map((sheet) => sheet.parentId).toSet();
+    if (workbookIds.length <= 1) return;
+    spreadsheets.removeWhere((sheet) => sheet.parentId == workbookId);
+    _changed();
+  }
+
+  void deleteSpreadsheetSheet(String id) {
+    final index = spreadsheets.indexWhere((sheet) => sheet.id == id);
+    if (index < 0) return;
+    final workbookId = spreadsheets[index].parentId;
+    final workbookCount = spreadsheets
+        .where((sheet) => sheet.parentId == workbookId)
+        .length;
+    if (workbookCount <= 1) return;
+    spreadsheets.removeWhere((sheet) => sheet.id == id);
     _changed();
   }
 
