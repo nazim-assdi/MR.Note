@@ -23,7 +23,7 @@ void main() {
       expect(CalculatorEngine('9 % 4').calculate(), 1);
       expect(CalculatorEngine('200 * 10%').calculate(), 20);
       expect(CalculatorEngine('25% + 1').calculate(), 1.25);
-      expect(CalculatorEngine('mod(9, 4)').calculate(), 1);
+      expect(CalculatorEngine('mod(9, 4)').calculate(), 1);\n      expect(CalculatorEngine('pow(3, 3)').calculate(), 27);
     });
 
     test('supports unary values and calculator symbols', () {
@@ -40,7 +40,7 @@ void main() {
       expect(CalculatorEngine('round(2.356, 2)').calculate(), 2.36);
       expect(CalculatorEngine('sin(30)').calculate(), closeTo(0.5, 1e-12));
       expect(CalculatorEngine('log(100)').calculate(), closeTo(2, 1e-12));
-      expect(CalculatorEngine('fact(5)').calculate(), 120);
+      expect(CalculatorEngine('fact(5)').calculate(), 120);\n      expect(CalculatorEngine('min(5, 2, 8)').calculate(), 2);\n      expect(CalculatorEngine('max(5, 2, 8)').calculate(), 8);\n      expect(CalculatorEngine('2 * π').calculate(), closeTo(6.28318530718, 1e-10));\n      expect(CalculatorEngine('10−3').calculate(), 7);
     });
 
     test('rejects division and modulo by zero', () {
