@@ -2155,7 +2155,7 @@ class _SpreadsheetWorkspaceState extends State<SpreadsheetWorkspace> {
   }
 
   Future<void> _renameBook(SpreadsheetBook book) async {
-    final name = TextEditingController(text: book.title);
+    final name = TextEditingController(text: book.parentTitle);
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -3456,8 +3456,11 @@ class _Empty extends StatelessWidget {
     final local = renderObject.globalToLocal(globalPosition);
     if (local.dx < 48 || local.dy < 36) return;
     final column = (((local.dx - 48) / 136).floor() + 1)
-        .clamp(1, _columnCount);
-    final row = (((local.dy - 36) / 36).floor() + 1).clamp(1, _rowCount);
+        .clamp(1, _columnCount)
+        .toInt();
+    final row = (((local.dy - 36) / 36).floor() + 1)
+        .clamp(1, _rowCount)
+        .toInt();
     final address = _address(column, row);
     if (address == _selectionExtent) return;
     final book = _book;
