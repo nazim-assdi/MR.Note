@@ -1117,7 +1117,7 @@ class _NoteEditorState extends State<NoteEditor> {
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
-                      'Edited \${DateFormat('MMM d • h:mm a').format(widget.note.updatedAt)}',
+                      'Edited ${DateFormat('MMM d • h:mm a').format(widget.note.updatedAt)}',
                       style: TextStyle(fontSize: 10, color: muted),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
@@ -1204,7 +1204,7 @@ class _NoteEditorState extends State<NoteEditor> {
                   ),
                   const Spacer(),
                   Text(
-                    '\${words} words  ·  \${body.text.length} characters',
+                    '${words} words  ·  ${body.text.length} characters',
                     style: TextStyle(color: muted, fontSize: 10),
                   ),
                 ],
