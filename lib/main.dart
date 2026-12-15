@@ -514,7 +514,9 @@ class _AppShellState extends State<AppShell> {
         dueAt: normalizeReminderTime(due),
         repeat: repeat,
       );
-      if (mounted) {\n        _message(result.message);\n      }
+      if (mounted) {
+        _message(result.message);
+      }
     }
     title.dispose();
   }
@@ -934,7 +936,9 @@ class ReminderWorkspace extends StatelessWidget {
                     value: r.enabled,
                     onChanged: (_) async {
                       final result = await controller.toggleReminder(r);
-                      if (!context.mounted) {\n                        return;\n                      }
+                      if (!context.mounted) {
+                        return;
+                      }
                       ScaffoldMessenger.of(context).showSnackBar(
                         SnackBar(content: Text(result.message)),
                       );
