@@ -70,6 +70,75 @@ void main() {
       expect(sheet.display('A4'), '27');
     });
 
+    test('supports IF, COUNTIF, SUMIF, COUNTA and COUNTBLANK', () {
+      final sheet = SpreadsheetEngine({
+        'A1': '2',
+        'A2': '8',
+        'A3': '5',
+        'A4': '1',
+        'A5': 'note',
+        'B1': '=COUNTIF(A1:A4,">=5")',
+        'B2': '=SUMIF(A1:A4,">5")',
+        'B3': '=SUMIF(A1:A4,">5",C1:C4)',
+        'B4': '=COUNTA(A1:A5)',
+        'B5': '=COUNTBLANK(A1:A6)',
+        'C1': '10',
+        'C2': '20',
+        'C3': '30',
+        'C4': '40',
+        'D1': '=IF(A2>5,A2*2,0)',
+        'D2': '=IF(A1=2,100,0)',
+      });
+      expect(sheet.display('B1'), '2');
+      expect(sheet.display('B2'), '8');
+      expect(sheet.display('B3'), '20');
+      expect(sheet.display('B4'), '5');
+      expect(sheet.display('B5'), '1');
+      expect(sheet.display('D1'), '16');
+      expect(sheet.display('D2'), '100');
+    });
+
+    test('round trips multiple worksheet tabs in one workbook', () {
+      final sheets = [
+        SpreadsheetBook(
+          id: 'sales-sheet-1',
+          title: 'Overview',
+          workbookId: 'sales-workbook',
+          workbookTitle: 'Sales report',
+          cells: const {'A1': 'Revenue'},
+          updatedAt: DateTime.utc(2026, 1, 1),
+        ),
+        SpreadsheetBook(
+          id: 'sales-sheet-2',
+          title: 'Details',
+          workbookId: 'sales-workbook',
+          workbookTitle: 'Sales report',
+          cells: const {'A1': 'Item'},
+          updatedAt: DateTime.utc(2026, 1, 1),
+        ),
+      ];
+      final decoded = SpreadsheetBook.decodeAll(
+        SpreadsheetBook.encodeAll(sheets),
+      );
+      expect(decoded, hasLength(2));
+      expect(decoded.map((sheet) => sheet.parentId).toSet(), {'sales-workbook'});
+      expect(decoded.map((sheet) => sheet.parentTitle).toSet(), {'Sales report'});
+      expect(decoded.map((sheet) => sheet.title).toSet(), {'Overview', 'Details'});
+    });
+
+    test('migrates an older single-sheet file without losing its workbook name', () {
+      final legacy = SpreadsheetBook.fromJson({
+        'id': 'legacy',
+        'title': 'Monthly budget',
+        'cells': {'B2': '25'},
+        'updatedAt': '2026-01-01T00:00:00.000Z',
+      });
+      expect(legacy.title, 'Sheet1');
+      expect(legacy.parentTitle, 'Monthly budget');
+      expect(legacy.parentId, 'legacy');
+      expect(legacy.cells['B2'], '25');
+    });
+
     test('serializes spreadsheet formatting without losing legacy data', () {
       final book = SpreadsheetBook(
         id: 'test',
