@@ -1016,116 +1016,262 @@ class _NoteEditorState extends State<NoteEditor> {
 
   @override
   Widget build(BuildContext context) {
-    final words = body.text.trim().isEmpty ? 0 : body.text.trim().split(RegExp(r'\s+')).length;
+    final words = body.text.trim().isEmpty
+        ? 0
+        : body.text.trim().split(RegExp(r'\s+')).length;
     final compact = MediaQuery.sizeOf(context).width < 600;
+    final keyboardVisible = MediaQuery.viewInsetsOf(context).bottom > 0;
+    final compactKeyboard = compact && keyboardVisible;
+    final currentFolder = widget.controller.folders.contains(widget.note.folder)
+        ? widget.note.folder
+        : widget.controller.folders.first;
+
+    final folderPicker = DropdownButton<String>(
+      value: currentFolder,
+      isExpanded: compactKeyboard,
+      underline: const SizedBox.shrink(),
+      items: widget.controller.folders
+          .map((folder) => DropdownMenuItem(
+                value: folder,
+                child: Text(folder, overflow: TextOverflow.ellipsis),
+              ))
+          .toList(),
+      onChanged: (value) {
+        if (value != null) _save(folder: value);
+      },
+    );
+
+    final tagsField = TextField(
+      controller: tags,
+      onSubmitted: (_) => _save(),
+      onChanged: (_) => _save(),
+      maxLines: 1,
+      textInputAction: TextInputAction.done,
+      style: const TextStyle(fontSize: 11),
+      decoration: const InputDecoration(
+        hintText: 'Tags, separated by commas',
+        isDense: true,
+        filled: false,
+        border: InputBorder.none,
+        enabledBorder: InputBorder.none,
+        focusedBorder: InputBorder.none,
+        contentPadding: EdgeInsets.symmetric(vertical: 7),
+      ),
+    );
+
+    final titleField = TextField(
+      controller: title,
+      onChanged: (_) => _save(),
+      maxLines: 1,
+      textInputAction: TextInputAction.next,
+      style: TextStyle(
+        fontSize: compactKeyboard ? 19 : compact ? 21 : 25,
+        fontWeight: FontWeight.w900,
+        letterSpacing: -.7,
+      ),
+      decoration: const InputDecoration(
+        hintText: 'Note title',
+        isDense: true,
+        filled: false,
+        border: InputBorder.none,
+        enabledBorder: InputBorder.none,
+        focusedBorder: InputBorder.none,
+        contentPadding: EdgeInsets.symmetric(vertical: 4),
+      ),
+    );
+
+    final actionConstraints = compactKeyboard
+        ? const BoxConstraints.tightFor(width: 34, height: 34)
+        : null;
+    final actionDensity =
+        compactKeyboard ? VisualDensity.compact : VisualDensity.standard;
+
     return Padding(
-      padding: EdgeInsets.all(compact ? 10 : 22),
+      padding: EdgeInsets.all(compactKeyboard ? 4 : compact ? 10 : 22),
       child: _Panel(
         padding: EdgeInsets.fromLTRB(
-          compact ? 13 : 22,
-          compact ? 11 : 16,
-          compact ? 13 : 22,
-          compact ? 9 : 12,
+          compactKeyboard ? 9 : compact ? 13 : 22,
+          compactKeyboard ? 7 : compact ? 11 : 16,
+          compactKeyboard ? 9 : compact ? 13 : 22,
+          compactKeyboard ? 6 : compact ? 9 : 12,
         ),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Row(children: [
-            _Pill(widget.note.folder),
-            const SizedBox(width: 8),
-            Expanded(child: Text('Edited ${DateFormat('MMM d • h:mm a').format(widget.note.updatedAt)}', style: TextStyle(fontSize: 10, color: muted))),
-            IconButton(tooltip: 'Add reminder', onPressed: widget.onReminder, icon: Icon(Icons.alarm_add_rounded, color: mint)),
-            IconButton(tooltip: 'Pin note', onPressed: () => widget.controller.togglePin(widget.note.id), icon: Icon(widget.note.pinned ? Icons.star_rounded : Icons.star_border_rounded, color: widget.note.pinned ? const Color(0xFFF1C879) : muted)),
-            IconButton(tooltip: 'Move to trash', onPressed: () => widget.controller.trashNote(widget.note.id), icon: Icon(Icons.delete_outline_rounded, color: muted)),
-          ]),
-          const SizedBox(height: 10),
-          TextField(controller: title, onChanged: (_) => _save(), maxLines: 1, style: TextStyle(fontSize: compact ? 21 : 25, fontWeight: FontWeight.w900, letterSpacing: -.7), decoration: const InputDecoration(hintText: 'Note title', filled: false, border: InputBorder.none, enabledBorder: InputBorder.none, focusedBorder: InputBorder.none, contentPadding: EdgeInsets.zero)),
-          if (compact)
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
               children: [
-                DropdownButton<String>(
-                  value: widget.controller.folders.contains(widget.note.folder)
-                      ? widget.note.folder
-                      : widget.controller.folders.first,
-                  underline: const SizedBox.shrink(),
-                  items: widget.controller.folders
-                      .map((f) => DropdownMenuItem(value: f, child: Text(f)))
-                      .toList(),
-                  onChanged: (v) {
-                    if (v != null) _save(folder: v);
-                  },
-                ),
-                TextField(
-                  controller: tags,
-                  onSubmitted: (_) => _save(),
-                  onChanged: (_) => _save(),
-                  style: const TextStyle(fontSize: 11),
-                  decoration: const InputDecoration(
-                    hintText: 'Tags, separated by commas',
-                    filled: false,
-                    border: InputBorder.none,
-                    enabledBorder: InputBorder.none,
-                    focusedBorder: InputBorder.none,
-                    contentPadding: EdgeInsets.zero,
+                if (compactKeyboard)
+                  Expanded(
+                    child: Text(
+                      'EDITING NOTE',
+                      style: TextStyle(
+                        color: muted,
+                        fontSize: 9,
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: 1,
+                      ),
+                    ),
+                  )
+                else ...[
+                  _Pill(widget.note.folder),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      'Edited \${DateFormat('MMM d • h:mm a').format(widget.note.updatedAt)}',
+                      style: TextStyle(fontSize: 10, color: muted),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
                   ),
+                ],
+                IconButton(
+                  visualDensity: actionDensity,
+                  padding: compactKeyboard ? EdgeInsets.zero : null,
+                  constraints: actionConstraints,
+                  tooltip: 'Add reminder',
+                  onPressed: widget.onReminder,
+                  icon: Icon(Icons.alarm_add_rounded, color: mint),
+                ),
+                IconButton(
+                  visualDensity: actionDensity,
+                  padding: compactKeyboard ? EdgeInsets.zero : null,
+                  constraints: actionConstraints,
+                  tooltip: widget.note.pinned ? 'Unpin note' : 'Pin note',
+                  onPressed: () =>
+                      widget.controller.togglePin(widget.note.id),
+                  icon: Icon(
+                    widget.note.pinned
+                        ? Icons.star_rounded
+                        : Icons.star_border_rounded,
+                    color: widget.note.pinned
+                        ? const Color(0xFFF1C879)
+                        : muted,
+                  ),
+                ),
+                IconButton(
+                  visualDensity: actionDensity,
+                  padding: compactKeyboard ? EdgeInsets.zero : null,
+                  constraints: actionConstraints,
+                  tooltip: 'Move to trash',
+                  onPressed: () =>
+                      widget.controller.trashNote(widget.note.id),
+                  icon: Icon(Icons.delete_outline_rounded, color: muted),
                 ),
               ],
-            )
-          else
-            Row(children: [
-              DropdownButton<String>(
-                value: widget.controller.folders.contains(widget.note.folder)
-                    ? widget.note.folder
-                    : widget.controller.folders.first,
-                underline: const SizedBox.shrink(),
-                items: widget.controller.folders
-                    .map((f) => DropdownMenuItem(value: f, child: Text(f)))
-                    .toList(),
-                onChanged: (v) {
-                  if (v != null) _save(folder: v);
-                },
+            ),
+            SizedBox(height: compactKeyboard ? 2 : 8),
+            titleField,
+            if (compactKeyboard)
+              SizedBox(
+                height: 34,
+                child: Row(
+                  children: [
+                    SizedBox(width: 112, child: folderPicker),
+                    Container(width: 1, height: 22, color: line),
+                    const SizedBox(width: 8),
+                    Expanded(child: tagsField),
+                  ],
+                ),
+              )
+            else if (compact)
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  folderPicker,
+                  tagsField,
+                ],
+              )
+            else
+              Row(
+                children: [
+                  folderPicker,
+                  const SizedBox(width: 12),
+                  Expanded(child: tagsField),
+                ],
               ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: TextField(
-                  controller: tags,
-                  onSubmitted: (_) => _save(),
-                  onChanged: (_) => _save(),
-                  style: const TextStyle(fontSize: 11),
-                  decoration: const InputDecoration(
-                    hintText: 'Tags, separated by commas',
-                    filled: false,
-                    border: InputBorder.none,
-                    enabledBorder: InputBorder.none,
-                    focusedBorder: InputBorder.none,
-                    contentPadding: EdgeInsets.zero,
+            if (!compactKeyboard) ...[
+              Divider(color: line, height: 20),
+              Row(
+                children: [
+                  Text(
+                    'NOTE CONTENT',
+                    style: TextStyle(
+                      color: muted,
+                      fontSize: 9,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: 1.1,
+                    ),
                   ),
+                  const Spacer(),
+                  Text(
+                    '\${words} words  ·  \${body.text.length} characters',
+                    style: TextStyle(color: muted, fontSize: 10),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+            ],
+            Expanded(
+              child: TextField(
+                controller: body,
+                onChanged: (_) {
+                  setState(() {});
+                  _save();
+                },
+                expands: true,
+                minLines: null,
+                maxLines: null,
+                keyboardType: TextInputType.multiline,
+                textInputAction: TextInputAction.newline,
+                textAlignVertical: TextAlignVertical.top,
+                style: TextStyle(fontSize: 14, height: 1.7, color: fg),
+                decoration: const InputDecoration(
+                  hintText:
+                      'Start writing...\n\nA thought, a plan, a meeting note — keep it here.',
+                  filled: false,
+                  border: InputBorder.none,
+                  enabledBorder: InputBorder.none,
+                  focusedBorder: InputBorder.none,
+                  contentPadding: EdgeInsets.zero,
                 ),
               ),
-            ]),
-          Divider(color: line, height: 20),
-          Row(children: [
-            Text('NOTE CONTENT', style: TextStyle(color: muted, fontSize: 9, fontWeight: FontWeight.w800, letterSpacing: 1.1)),
-            const Spacer(), Text('$words words  ·  ${body.text.length} characters', style: TextStyle(color: muted, fontSize: 10)),
-          ]),
-          const SizedBox(height: 8),
-          Expanded(child: TextField(
-            controller: body,
-            onChanged: (_) { setState(() {}); _save(); },
-            expands: true, minLines: null, maxLines: null,
-            keyboardType: TextInputType.multiline,
-            textAlignVertical: TextAlignVertical.top,
-            style: TextStyle(fontSize: 14, height: 1.8, color: fg),
-            decoration: const InputDecoration(hintText: 'Start writing...\n\nA thought, a plan, a meeting note — keep it here.', filled: false, border: InputBorder.none, enabledBorder: InputBorder.none, focusedBorder: InputBorder.none, contentPadding: EdgeInsets.zero),
-          )),
-          Divider(color: line, height: 17),
-          Row(children: [
-            Icon(widget.controller.saveStatus.contains('failed') ? Icons.warning_amber_rounded : Icons.check_circle_outline_rounded, color: widget.controller.saveStatus.contains('failed') ? const Color(0xFFE0A16D) : mint, size: 15),
-            const SizedBox(width: 7),
-            Expanded(child: Text(widget.controller.saveStatus, style: TextStyle(color: muted, fontSize: 10), maxLines: 1, overflow: TextOverflow.ellipsis)),
-            const SizedBox(width: 8),
-            Text(widget.controller.supabaseEmail == null ? 'Device autosave' : widget.controller.cloudSaveStatus, style: TextStyle(color: muted, fontSize: 9), maxLines: 1, overflow: TextOverflow.ellipsis),
-          ]),
-        ]),
+            ),
+            if (!compactKeyboard) ...[
+              Divider(color: line, height: 17),
+              Row(
+                children: [
+                  Icon(
+                    widget.controller.saveStatus.contains('failed')
+                        ? Icons.warning_amber_rounded
+                        : Icons.check_circle_outline_rounded,
+                    color: widget.controller.saveStatus.contains('failed')
+                        ? const Color(0xFFE0A16D)
+                        : mint,
+                    size: 15,
+                  ),
+                  const SizedBox(width: 7),
+                  Expanded(
+                    child: Text(
+                      widget.controller.saveStatus,
+                      style: TextStyle(color: muted, fontSize: 10),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Text(
+                    widget.controller.supabaseEmail == null
+                        ? 'Device autosave'
+                        : widget.controller.cloudSaveStatus,
+                    style: TextStyle(color: muted, fontSize: 9),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ],
+              ),
+            ],
+          ],
+        ),
       ),
     );
   }
@@ -1138,8 +1284,20 @@ class NoteDetailPage extends StatelessWidget {
   final VoidCallback onReminder;
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Edit note'), backgroundColor: panel),
-    body: NoteEditor(controller: controller, note: note, onReminder: onReminder),
+    resizeToAvoidBottomInset: true,
+    appBar: AppBar(
+      toolbarHeight: 54,
+      title: const Text('Edit note'),
+      backgroundColor: panel,
+    ),
+    body: SafeArea(
+      top: false,
+      child: NoteEditor(
+        controller: controller,
+        note: note,
+        onReminder: onReminder,
+      ),
+    ),
   );
 }
 
