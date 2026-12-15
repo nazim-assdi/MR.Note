@@ -62,13 +62,13 @@ class SpreadsheetEngine {
       var total = 0.0;
       for (var index = 0; index < criteriaRange.length; index++) {
         final entry = criteriaRange[index];
-        if (!_matchesCriterion(entry.$2, criteria)) continue;
-        final raw = sumAddresses == null
-            ? entry.$2
+        if (!_matchesEntry(entry, criteria, stack)) continue;
+        final sumEntry = sumAddresses == null
+            ? entry
             : index < sumAddresses.length
-                ? sumAddresses[index].$2
-                : '';
-        final number = _numericValue(raw);
+                ? sumAddresses[index]
+                : ('', '');
+        final number = _numericCell(sumEntry.$1, sumEntry.$2, stack);
         if (number != null) total += number;
       }
       return total.toString();
@@ -84,7 +84,7 @@ class SpreadsheetEngine {
         'COUNTA' => entries.where((entry) => entry.$2.trim().isNotEmpty).length,
         'COUNTBLANK' => entries.where((entry) => entry.$2.trim().isEmpty).length,
         'COUNTIF' => entries.where(
-            (entry) => _matchesCriterion(entry.$2, match.group(4) ?? ''),
+            (entry) => _matchesEntry(entry, match.group(4) ?? '', stack),
           ).length,
         _ => 0,
       };
@@ -262,61 +262,7 @@ class SpreadsheetEngine {
 
   double _numericOperand(String raw, Set<String> stack) {
     final token = raw.trim();
-    if (RegExp(r'^[A-Z]{1,3}[1-9][0-9]*
-    final a = _coordinates(start);
-    final b = _coordinates(end);
-    final minCol = a.$1 < b.$1 ? a.$1 : b.$1;
-    final maxCol = a.$1 > b.$1 ? a.$1 : b.$1;
-    final minRow = a.$2 < b.$2 ? a.$2 : b.$2;
-    final maxRow = a.$2 > b.$2 ? a.$2 : b.$2;
-    if ((maxCol - minCol + 1) * (maxRow - minRow + 1) > 1000) {
-      throw const FormatException('Range is too large');
-    }
-    final result = <double?>[];
-    for (var row = minRow; row <= maxRow; row++) {
-      for (var col = minCol; col <= maxCol; col++) {
-        final address = '${_columnName(col)}$row';
-        final raw = (cells[address] ?? '').trim();
-        if (raw.isEmpty) {
-          continue;
-        }
-        if (!raw.startsWith('=') && double.tryParse(raw.replaceAll(',', '')) == null) {
-          continue;
-        }
-        result.add(_cell(address, stack));
-      }
-    }
-    return result;
-  }
-
-  (int, int) _coordinates(String address) {
-    final match = RegExp(r'^([A-Z]+)([0-9]+)$').firstMatch(address)!;
-    var col = 0;
-    for (final code in match.group(1)!.codeUnits) {
-      col = col * 26 + code - 64;
-    }
-    return (col, int.parse(match.group(2)!));
-  }
-
-  String _columnName(int index) {
-    var value = index;
-    var result = '';
-    while (value > 0) {
-      value--;
-      result = String.fromCharCode(65 + value % 26) + result;
-      value ~/= 26;
-    }
-    return result;
-  }
-
-  static String format(double value) {
-    if (value == value.roundToDouble()) {
-      return value.toInt().toString();
-    }
-    return value.toStringAsPrecision(10).replaceFirst(RegExp(r'\.?0+$'), '');
-  }
-}
-).hasMatch(token)) {
+    if (RegExp(r'^[A-Z]{1,3}[1-9][0-9]*$').hasMatch(token)) {
       return _cell(token, stack);
     }
     final value = double.tryParse(token.replaceAll(',', ''));
@@ -331,68 +277,35 @@ class SpreadsheetEngine {
     return value != null && value.isFinite ? value : null;
   }
 
+  double? _numericCell(String address, String raw, Set<String> stack) {
+    final number = _numericValue(raw);
+    if (number != null) return number;
+    if (address.isEmpty || !raw.trim().startsWith('=')) return null;
+    try {
+      return _cell(address, stack);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  bool _matchesEntry(
+    (String, String) entry,
+    String criteria,
+    Set<String> stack,
+  ) {
+    final number = _numericCell(entry.$1, entry.$2, stack);
+    return _matchesCriterion(number?.toString() ?? entry.$2, criteria);
+  }
+
   bool _matchesCriterion(String raw, String source) {
     var criterion = source.trim();
-    if (criterion.startsWith('"') && criterion.endsWith('"') &&
+    if (criterion.startsWith('"') &&
+        criterion.endsWith('"') &&
         criterion.length >= 2) {
       criterion = criterion.substring(1, criterion.length - 1);
     }
     final operatorMatch =
-        RegExp(r'^(>=|<=|<>|>|<|=)(.*)
-    final a = _coordinates(start);
-    final b = _coordinates(end);
-    final minCol = a.$1 < b.$1 ? a.$1 : b.$1;
-    final maxCol = a.$1 > b.$1 ? a.$1 : b.$1;
-    final minRow = a.$2 < b.$2 ? a.$2 : b.$2;
-    final maxRow = a.$2 > b.$2 ? a.$2 : b.$2;
-    if ((maxCol - minCol + 1) * (maxRow - minRow + 1) > 1000) {
-      throw const FormatException('Range is too large');
-    }
-    final result = <double?>[];
-    for (var row = minRow; row <= maxRow; row++) {
-      for (var col = minCol; col <= maxCol; col++) {
-        final address = '${_columnName(col)}$row';
-        final raw = (cells[address] ?? '').trim();
-        if (raw.isEmpty) {
-          continue;
-        }
-        if (!raw.startsWith('=') && double.tryParse(raw.replaceAll(',', '')) == null) {
-          continue;
-        }
-        result.add(_cell(address, stack));
-      }
-    }
-    return result;
-  }
-
-  (int, int) _coordinates(String address) {
-    final match = RegExp(r'^([A-Z]+)([0-9]+)$').firstMatch(address)!;
-    var col = 0;
-    for (final code in match.group(1)!.codeUnits) {
-      col = col * 26 + code - 64;
-    }
-    return (col, int.parse(match.group(2)!));
-  }
-
-  String _columnName(int index) {
-    var value = index;
-    var result = '';
-    while (value > 0) {
-      value--;
-      result = String.fromCharCode(65 + value % 26) + result;
-      value ~/= 26;
-    }
-    return result;
-  }
-
-  static String format(double value) {
-    if (value == value.roundToDouble()) {
-      return value.toInt().toString();
-    }
-    return value.toStringAsPrecision(10).replaceFirst(RegExp(r'\.?0+$'), '');
-  }
-}
-).firstMatch(criterion);
+        RegExp(r'^(>=|<=|<>|>|<|=)(.*)$').firstMatch(criterion);
     final operator = operatorMatch?.group(1);
     final target = (operatorMatch?.group(2) ?? criterion).trim();
     final actualNumber = _numericValue(raw);
