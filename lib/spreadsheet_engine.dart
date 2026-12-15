@@ -410,11 +410,9 @@ class SpreadsheetEngine {
     }
     final actual = raw.trim().toUpperCase();
     final expected = target.toUpperCase();
-    return switch (operator) {
-      '<>' => actual != expected,
-      '=' || null => actual == expected,
-      _ => false,
-    };
+    if (operator == '<>') return actual != expected;
+    if (operator == null || operator == '=') return actual == expected;
+    return false;
   }
 
   List<(String, String)> _rangeEntries(String start, String end) {
