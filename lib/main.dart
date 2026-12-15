@@ -2219,8 +2219,10 @@ class _SpreadsheetWorkspaceState extends State<SpreadsheetWorkspace> {
 
   Widget _cell(SpreadsheetBook book, SpreadsheetEngine engine, String address) {
     final selected = address == _selectedCell;
+    final inRange = _isAddressSelected(address);
     final editing = _editingCell == address;
     final style = book.cellStyles[address] ?? const <String, dynamic>{};
+    final cellFontSize = (style['fontSize'] as num?)?.toDouble() ?? 11;
     final shown = _formattedCell(book, engine, address);
     final background = _styleColor(style['background'], panel);
     final textColor = _styleColor(
@@ -2235,6 +2237,10 @@ class _SpreadsheetWorkspaceState extends State<SpreadsheetWorkspace> {
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: () => _selectCell(address, book),
+      onPanStart: (_) => _beginRangeDrag(address, book),
+      onPanUpdate: (details) => _updateSelectionFromGlobal(details.globalPosition),
+      onPanEnd: (_) => _dragSelecting = false,
+      onPanCancel: () => _dragSelecting = false,
       onDoubleTap: () {
         _selectCell(address, book);
         _startEditing();
@@ -2245,8 +2251,16 @@ class _SpreadsheetWorkspaceState extends State<SpreadsheetWorkspace> {
         alignment: alignment,
         padding: const EdgeInsets.symmetric(horizontal: 7),
         decoration: BoxDecoration(
-          color: selected ? Color.alphaBlend(accent.withValues(alpha: .13), background) : background,
-          border: selected ? Border.all(color: accent, width: 1.4) : null,
+          color: selected
+              ? Color.alphaBlend(accent.withValues(alpha: .16), background)
+              : inRange
+                  ? Color.alphaBlend(accent.withValues(alpha: .07), background)
+                  : background,
+          border: selected
+              ? Border.all(color: accent, width: 1.4)
+              : inRange
+                  ? Border.all(color: accent.withValues(alpha: .22), width: .6)
+                  : null,
         ),
         child: editing
             ? TextField(
@@ -2264,10 +2278,13 @@ class _SpreadsheetWorkspaceState extends State<SpreadsheetWorkspace> {
                         ? TextAlign.right
                         : TextAlign.left,
                 style: TextStyle(
-                  fontSize: 12,
+                  fontSize: cellFontSize,
                   color: textColor,
                   fontWeight: style['bold'] == true ? FontWeight.w800 : FontWeight.normal,
                   fontStyle: style['italic'] == true ? FontStyle.italic : FontStyle.normal,
+                  decoration: style['strike'] == true
+                      ? TextDecoration.lineThrough
+                      : TextDecoration.none,
                 ),
                 decoration: const InputDecoration(
                   filled: false,
@@ -2288,7 +2305,7 @@ class _SpreadsheetWorkspaceState extends State<SpreadsheetWorkspace> {
                         ? TextAlign.right
                         : TextAlign.left,
                 style: TextStyle(
-                  fontSize: 11,
+                  fontSize: cellFontSize,
                   fontWeight: style['bold'] == true
                       ? FontWeight.w800
                       : selected
@@ -2297,6 +2314,9 @@ class _SpreadsheetWorkspaceState extends State<SpreadsheetWorkspace> {
                   fontStyle: style['italic'] == true
                       ? FontStyle.italic
                       : FontStyle.normal,
+                  decoration: style['strike'] == true
+                      ? TextDecoration.lineThrough
+                      : TextDecoration.none,
                   color: textColor,
                 ),
               ),
