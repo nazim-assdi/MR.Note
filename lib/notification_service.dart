@@ -261,8 +261,18 @@ class NotificationService {
       return const ReminderScheduleResult(ReminderDelivery.expired);
     }
 
-    final notificationsAllowed =
-        await _notificationsAllowed(request: requestPermissions);
+    bool notificationsAllowed;
+    try {
+      notificationsAllowed =
+          await _notificationsAllowed(request: requestPermissions);
+    } catch (_) {
+      try {
+        await _plugin.cancel(id: id);
+      } catch (_) {
+        // Keep the original scheduling failure as the user-visible result.
+      }
+      return const ReminderScheduleResult(ReminderDelivery.failed);
+    }
     if (!notificationsAllowed) {
       return const ReminderScheduleResult(ReminderDelivery.unavailable);
     }
@@ -281,8 +291,15 @@ class NotificationService {
       );
     }
 
-    final exactAlarmAllowed =
-        await _exactAlarmAllowed(request: requestPermissions);
+    var exactAlarmAllowed = false;
+    try {
+      exactAlarmAllowed =
+          await _exactAlarmAllowed(request: requestPermissions);
+    } catch (_) {
+      // Prefer a clearly-reported inexact fallback over claiming exact timing
+      // when the operating system cannot verify the special access.
+      exactAlarmAllowed = false;
+    }
     final repeat = switch (reminder.repeat) {
       'Daily' => DateTimeComponents.time,
       'Weekly' => DateTimeComponents.dayOfWeekAndTime,
