@@ -9,6 +9,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'supabase_service.dart';
 import 'models.dart';
 import 'notification_service.dart';
+import 'reminder_schedule.dart';
 
 class AppController extends ChangeNotifier {
   static const _notesKey = 'mr_note_flutter_notes_v1';
@@ -422,32 +423,60 @@ class AppController extends ChangeNotifier {
     _changed();
   }
 
-  Future<void> addReminder({required String title, required String noteId, required DateTime dueAt, required String repeat}) async {
-    final reminder = Reminder(id: _id(), title: title, noteId: noteId, dueAt: dueAt, repeat: repeat);
+  Future<ReminderScheduleResult> addReminder({
+    required String title,
+    required String noteId,
+    required DateTime dueAt,
+    required String repeat,
+  }) async {
+    final normalizedDueAt = normalizeReminderTime(dueAt);
+    final reminder = Reminder(
+      id: _id(),
+      title: title,
+      noteId: noteId,
+      dueAt: normalizedDueAt,
+      repeat: repeat,
+    );
+    final result = await NotificationService.instance.schedule(
+      reminder,
+      requestPermissions: true,
+    );
+    if (!result.scheduled) {
+      return result;
+    }
     reminders.add(reminder);
-    await NotificationService.instance.requestPermissions();
-    await NotificationService.instance.schedule(reminder);
     _changed();
+    return result;
   }
 
-  Future<void> toggleReminder(Reminder reminder) async {
+  Future<ReminderScheduleResult> toggleReminder(Reminder reminder) async {
     final index = reminders.indexWhere((r) => r.id == reminder.id);
     if (index < 0) {
-      return;
+      return const ReminderScheduleResult(ReminderDelivery.unavailable);
     }
     final changed = reminder.copyWith(enabled: !reminder.enabled);
-    reminders[index] = changed;
     if (changed.enabled) {
-      await NotificationService.instance.schedule(changed);
-    } else {
-      await NotificationService.instance.cancel(changed);
+      final result = await NotificationService.instance.schedule(
+        changed,
+        requestPermissions: true,
+      );
+      if (!result.scheduled) {
+        return result;
+      }
+      reminders[index] = changed;
+      _changed();
+      return result;
     }
+
+    await NotificationService.instance.cancel(reminder);
+    reminders[index] = changed;
     _changed();
+    return const ReminderScheduleResult(ReminderDelivery.disabled);
   }
 
   Future<void> deleteReminder(Reminder reminder) async {
-    reminders.removeWhere((r) => r.id == reminder.id);
     await NotificationService.instance.cancel(reminder);
+    reminders.removeWhere((r) => r.id == reminder.id);
     _changed();
   }
 
