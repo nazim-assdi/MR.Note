@@ -2050,6 +2050,18 @@ class _SpreadsheetWorkspaceState extends State<SpreadsheetWorkspace> {
     _gridFocus.requestFocus();
   }
 
+  void _clearSelection() {
+    final book = _book;
+    if (book == null) return;
+    final before = _snapshot();
+    widget.controller.updateSpreadsheetCells(
+      book.id,
+      {for (final address in _selectedAddresses()) address: ''},
+    );
+    _commitSnapshot(before);
+    _syncFormula();
+  }
+
   Future<void> _cutSelectedCell() async {
     final book = _book;
     if (book == null) return;
@@ -2125,6 +2137,10 @@ class _SpreadsheetWorkspaceState extends State<SpreadsheetWorkspace> {
         HardwareKeyboard.instance.isMetaPressed;
     final shift = HardwareKeyboard.instance.isShiftPressed;
 
+    if (control && key == LogicalKeyboardKey.keyA) {
+      _selectAllCells();
+      return KeyEventResult.handled;
+    }
     if (control && key == LogicalKeyboardKey.keyC) {
       unawaited(_copySelectedCell());
       return KeyEventResult.handled;
@@ -2196,7 +2212,7 @@ class _SpreadsheetWorkspaceState extends State<SpreadsheetWorkspace> {
     }
     if (key == LogicalKeyboardKey.delete ||
         key == LogicalKeyboardKey.backspace) {
-      _setSelectedValue('');
+      _clearSelection();
       return KeyEventResult.handled;
     }
 
