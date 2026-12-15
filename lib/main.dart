@@ -1037,7 +1037,9 @@ class _NoteEditorState extends State<NoteEditor> {
               ))
           .toList(),
       onChanged: (value) {
-        if (value != null) _save(folder: value);
+        if (value != null) {
+          _save(folder: value);
+        }
       },
     );
 
@@ -1204,7 +1206,7 @@ class _NoteEditorState extends State<NoteEditor> {
                   ),
                   const Spacer(),
                   Text(
-                    '${words} words  ·  ${body.text.length} characters',
+                    '$words words  ·  ${body.text.length} characters',
                     style: TextStyle(color: muted, fontSize: 10),
                   ),
                 ],
@@ -2126,7 +2128,9 @@ class _SpreadsheetWorkspaceState extends State<SpreadsheetWorkspace> {
 
   void _pushHistory(List<_SheetSnapshot> stack, _SheetSnapshot snapshot) {
     stack.add(snapshot);
-    if (stack.length > 100) stack.removeAt(0);
+    if (stack.length > 100) {
+      stack.removeAt(0);
+    }
   }
 
   void _commitSnapshot(_SheetSnapshot? before) {
@@ -2151,7 +2155,9 @@ class _SpreadsheetWorkspaceState extends State<SpreadsheetWorkspace> {
     if (_undoStack.isEmpty) return;
     final current = _snapshot();
     final previous = _undoStack.removeLast();
-    if (current != null) _pushHistory(_redoStack, current);
+    if (current != null) {
+      _pushHistory(_redoStack, current);
+    }
     widget.controller.restoreSpreadsheetSnapshot(
       book.id,
       previous.cells,
@@ -2168,7 +2174,9 @@ class _SpreadsheetWorkspaceState extends State<SpreadsheetWorkspace> {
     if (_redoStack.isEmpty) return;
     final current = _snapshot();
     final next = _redoStack.removeLast();
-    if (current != null) _pushHistory(_undoStack, current);
+    if (current != null) {
+      _pushHistory(_undoStack, current);
+    }
     widget.controller.restoreSpreadsheetSnapshot(
       book.id,
       next.cells,
@@ -2207,8 +2215,12 @@ class _SpreadsheetWorkspaceState extends State<SpreadsheetWorkspace> {
     var lastColumn = 1;
     for (final address in {...book.cells.keys, ...book.cellStyles.keys}) {
       final position = _coordinates(address);
-      if (position.$2 > lastRow) lastRow = position.$2;
-      if (position.$1 > lastColumn) lastColumn = position.$1;
+      if (position.$2 > lastRow) {
+        lastRow = position.$2;
+      }
+      if (position.$1 > lastColumn) {
+        lastColumn = position.$1;
+      }
     }
     if (lastRow < 3) return;
     for (var row = 2; row <= lastRow; row++) {
@@ -2313,8 +2325,12 @@ class _SpreadsheetWorkspaceState extends State<SpreadsheetWorkspace> {
     var lastColumn = 1;
     for (final address in book.cells.keys) {
       final position = _coordinates(address);
-      if (position.$2 > lastRow) lastRow = position.$2;
-      if (position.$1 > lastColumn) lastColumn = position.$1;
+      if (position.$2 > lastRow) {
+        lastRow = position.$2;
+      }
+      if (position.$1 > lastColumn) {
+        lastColumn = position.$1;
+      }
     }
     final output = StringBuffer();
     for (var row = 1; row <= lastRow; row++) {
@@ -2352,9 +2368,13 @@ class _SpreadsheetWorkspaceState extends State<SpreadsheetWorkspace> {
     bool extend = false,
   }) {
     _commitFormulaEdit();
-    if (_editingCell != null) _finishEditing();
+    if (_editingCell != null) {
+      _finishEditing();
+    }
     setState(() {
-      if (!extend) _selectionAnchor = address;
+      if (!extend) {
+        _selectionAnchor = address;
+      }
       _selectionExtent = address;
       _selectedCell = address;
       _nameBox.text = address;
@@ -2384,7 +2404,9 @@ class _SpreadsheetWorkspaceState extends State<SpreadsheetWorkspace> {
         selection: TextSelection.collapsed(offset: value.length),
       );
     });
-    if (initialValue != null) _applyFormula(initialValue);
+    if (initialValue != null) {
+      _applyFormula(initialValue);
+    }
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || _editingCell != address) return;
       _cellFocus.requestFocus();
@@ -2405,7 +2427,9 @@ class _SpreadsheetWorkspaceState extends State<SpreadsheetWorkspace> {
       return;
     }
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) _gridFocus.requestFocus();
+      if (mounted) {
+        _gridFocus.requestFocus();
+      }
     });
   }
 
@@ -2455,12 +2479,20 @@ class _SpreadsheetWorkspaceState extends State<SpreadsheetWorkspace> {
     final position = _coordinates(_selectedCell);
     var column = position.$1 + columnDelta;
     var row = position.$2 + rowDelta;
-    if (column < 1) column = 1;
-    if (row < 1) row = 1;
+    if (column < 1) {
+      column = 1;
+    }
+    if (row < 1) {
+      row = 1;
+    }
     if (column > _columnCount || row > _rowCount) {
       setState(() {
-        if (column > _columnCount) _columnCount = column + 5;
-        if (row > _rowCount) _rowCount = row + 20;
+        if (column > _columnCount) {
+          _columnCount = column + 5;
+        }
+        if (row > _rowCount) {
+          _rowCount = row + 20;
+        }
       });
     }
     final book = _book;
@@ -2585,8 +2617,12 @@ class _SpreadsheetWorkspaceState extends State<SpreadsheetWorkspace> {
           ) -
           1;
       final lastRow = origin.$2 + rows.length - 1;
-      if (lastColumn > _columnCount) _columnCount = lastColumn + 5;
-      if (lastRow > _rowCount) _rowCount = lastRow + 20;
+      if (lastColumn > _columnCount) {
+        _columnCount = lastColumn + 5;
+      }
+      if (lastRow > _rowCount) {
+        _rowCount = lastRow + 20;
+      }
       _selectionAnchor = _selectedCell;
       _selectionExtent = _address(lastColumn, lastRow);
       _formula.text = changes[_selectedCell] ?? '';
@@ -3149,8 +3185,12 @@ class _SpreadsheetWorkspaceState extends State<SpreadsheetWorkspace> {
                   PopupMenuButton<String>(
                     tooltip: 'Grid options',
                     onSelected: (value) => setState(() {
-                      if (value == 'rows') _rowCount += 100;
-                      if (value == 'columns') _columnCount += 5;
+                      if (value == 'rows') {
+                        _rowCount += 100;
+                      }
+                      if (value == 'columns') {
+                        _columnCount += 5;
+                      }
                     }),
                     itemBuilder: (context) => const [
                       PopupMenuItem(value: 'rows', child: Text('Add 100 rows')),
