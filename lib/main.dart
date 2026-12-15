@@ -2110,8 +2110,12 @@ class _SpreadsheetWorkspaceState extends State<SpreadsheetWorkspace> {
     if (book == null) return;
     for (final address in book.cells.keys) {
       final position = _coordinates(address);
-      if (position.$1 > _columnCount) _columnCount = position.$1 + 5;
-      if (position.$2 > _rowCount) _rowCount = position.$2 + 20;
+      if (position.$1 > _columnCount) {
+        _columnCount = position.$1 + 5;
+      }
+      if (position.$2 > _rowCount) {
+        _rowCount = position.$2 + 20;
+      }
     }
   }
 
@@ -3280,11 +3284,17 @@ class _SpreadsheetWorkspaceState extends State<SpreadsheetWorkspace> {
                         if (!RegExp(r'^[A-Z]{1,3}[1-9][0-9]*$').hasMatch(address)) return;
                         final position = _coordinates(address);
                         setState(() {
-                          if (position.$1 > _columnCount) _columnCount = position.$1 + 5;
-                          if (position.$2 > _rowCount) _rowCount = position.$2 + 20;
+                          if (position.$1 > _columnCount) {
+                            _columnCount = position.$1 + 5;
+                          }
+                          if (position.$2 > _rowCount) {
+                            _rowCount = position.$2 + 20;
+                          }
                         });
                         final current = _book;
-                        if (current != null) _selectCell(address, current);
+                        if (current != null) {
+                          _selectCell(address, current);
+                        }
                         _gridFocus.requestFocus();
                       },
                       decoration: const InputDecoration(isDense: true, filled: false, border: InputBorder.none, contentPadding: EdgeInsets.symmetric(vertical: 8)),
