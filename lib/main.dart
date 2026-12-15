@@ -572,24 +572,45 @@ class _AppShellState extends State<AppShell> {
 
   Widget _notes({required bool desktop}) {
     final c = widget.controller;
+    final mobile = MediaQuery.sizeOf(context).width < 600;
     final list = c.filteredNotes(search);
     return Container(
       width: desktop ? 330 : null,
       decoration: BoxDecoration(color: panel2, border: Border(right: BorderSide(color: line))),
       child: Column(children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(16, 17, 14, 11),
+          padding: EdgeInsets.fromLTRB(
+            mobile ? 13 : 16,
+            mobile ? 10 : 17,
+            mobile ? 10 : 14,
+            mobile ? 7 : 11,
+          ),
           child: Row(children: [
             const Expanded(child: Text('Your notes', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15))),
             IconButton.filledTonal(onPressed: () => setState(() => c.createNote(folder: c.folders.contains(c.activeFolder) ? c.activeFolder : 'Personal')), icon: const Icon(Icons.add_rounded), tooltip: 'Create note'),
           ]),
         ),
-        Padding(padding: const EdgeInsets.symmetric(horizontal: 14), child: TextField(onChanged: (v) => setState(() => search = v), decoration: const InputDecoration(prefixIcon: Icon(Icons.search_rounded, size: 19), hintText: 'Search notes', isDense: true))),
+        Padding(
+          padding: EdgeInsets.symmetric(horizontal: mobile ? 12 : 14),
+          child: TextField(
+            onChanged: (v) => setState(() => search = v),
+            decoration: const InputDecoration(
+              prefixIcon: Icon(Icons.search_rounded, size: 19),
+              hintText: 'Search notes',
+              isDense: true,
+            ),
+          ),
+        ),
         const SizedBox(height: 12),
         Expanded(child: list.isEmpty
           ? const _Empty(icon: Icons.note_add_outlined, title: 'Nothing here yet', subtitle: 'Create a note or try another search.')
           : ListView.separated(
-              padding: const EdgeInsets.fromLTRB(12, 2, 12, 14),
+              padding: EdgeInsets.fromLTRB(
+                mobile ? 10 : 12,
+                2,
+                mobile ? 10 : 12,
+                mobile ? 10 : 14,
+              ),
               itemCount: list.length,
               separatorBuilder: (_, _) => const SizedBox(height: 8),
               itemBuilder: (context, index) {
@@ -610,7 +631,14 @@ class _AppShellState extends State<AppShell> {
               },
             ),
         ),
-        Padding(padding: const EdgeInsets.fromLTRB(15, 6, 15, 14), child: Row(children: [
+        Padding(
+          padding: EdgeInsets.fromLTRB(
+            mobile ? 12 : 15,
+            6,
+            mobile ? 12 : 15,
+            mobile ? 8 : 14,
+          ),
+          child: Row(children: [
           Icon(Icons.cloud_done_outlined, color: mint, size: 14),
           const SizedBox(width: 7),
           Expanded(child: Text(c.supabaseEmail != null ? c.cloudSaveStatus : c.saveStatus, style: TextStyle(color: muted, fontSize: 10), maxLines: 1, overflow: TextOverflow.ellipsis)),
@@ -983,10 +1011,16 @@ class _NoteEditorState extends State<NoteEditor> {
   @override
   Widget build(BuildContext context) {
     final words = body.text.trim().isEmpty ? 0 : body.text.trim().split(RegExp(r'\s+')).length;
+    final compact = MediaQuery.sizeOf(context).width < 600;
     return Padding(
-      padding: const EdgeInsets.all(22),
+      padding: EdgeInsets.all(compact ? 10 : 22),
       child: _Panel(
-        padding: const EdgeInsets.fromLTRB(22, 16, 22, 12),
+        padding: EdgeInsets.fromLTRB(
+          compact ? 13 : 22,
+          compact ? 11 : 16,
+          compact ? 13 : 22,
+          compact ? 9 : 12,
+        ),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
             _Pill(widget.note.folder),
@@ -997,7 +1031,7 @@ class _NoteEditorState extends State<NoteEditor> {
             IconButton(tooltip: 'Move to trash', onPressed: () => widget.controller.trashNote(widget.note.id), icon: Icon(Icons.delete_outline_rounded, color: muted)),
           ]),
           const SizedBox(height: 10),
-          TextField(controller: title, onChanged: (_) => _save(), maxLines: 1, style: const TextStyle(fontSize: 25, fontWeight: FontWeight.w900, letterSpacing: -.7), decoration: const InputDecoration(hintText: 'Note title', filled: false, border: InputBorder.none, enabledBorder: InputBorder.none, focusedBorder: InputBorder.none, contentPadding: EdgeInsets.zero)),
+          TextField(controller: title, onChanged: (_) => _save(), maxLines: 1, style: TextStyle(fontSize: compact ? 21 : 25, fontWeight: FontWeight.w900, letterSpacing: -.7), decoration: const InputDecoration(hintText: 'Note title', filled: false, border: InputBorder.none, enabledBorder: InputBorder.none, focusedBorder: InputBorder.none, contentPadding: EdgeInsets.zero)),
           Row(children: [
             DropdownButton<String>(
               value: widget.controller.folders.contains(widget.note.folder) ? widget.note.folder : widget.controller.folders.first,
@@ -1058,8 +1092,9 @@ class ReminderWorkspace extends StatelessWidget {
       ..sort((a, b) => a.dueAt.toLocal().compareTo(b.dueAt.toLocal()));
     final desktopForegroundOnly =
         NotificationService.instance.usesForegroundScheduling;
+    final compact = MediaQuery.sizeOf(context).width < 600;
     return Padding(
-      padding: const EdgeInsets.all(24),
+      padding: EdgeInsets.all(compact ? 12 : 24),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         _Intro(
           eyebrow: 'STAY ON TRACK',
@@ -1068,7 +1103,7 @@ class ReminderWorkspace extends StatelessWidget {
               ? 'Desktop alarms are checked while MR. Note is running. Keep the app open for delivery.'
               : 'Reminders use this device’s local time and stay attached to their notes.',
         ),
-        const SizedBox(height: 18),
+        SizedBox(height: compact ? 12 : 18),
         Expanded(child: reminders.isEmpty
           ? const _Empty(icon: Icons.notifications_none_rounded, title: 'No reminders yet', subtitle: 'Open a note and tap the alarm icon to add one.')
           : ListView.separated(
@@ -2739,8 +2774,14 @@ class _SpreadsheetWorkspaceState extends State<SpreadsheetWorkspace> {
         .where((sheet) => sheet.parentId == book.parentId)
         .toList();
 
+    final mobile = MediaQuery.sizeOf(context).width < 600;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(14, 12, 14, 8),
+      padding: EdgeInsets.fromLTRB(
+        mobile ? 6 : 14,
+        mobile ? 6 : 12,
+        mobile ? 6 : 14,
+        mobile ? 5 : 8,
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -2759,7 +2800,7 @@ class _SpreadsheetWorkspaceState extends State<SpreadsheetWorkspace> {
                 child: Icon(Icons.grid_on_rounded, color: mint),
               ),
               SizedBox(
-                width: 210,
+                width: mobile ? 142 : 210,
                 child: DropdownButtonHideUnderline(
                   child: DropdownButton<String>(
                     value: book.parentId,
@@ -2822,17 +2863,31 @@ class _SpreadsheetWorkspaceState extends State<SpreadsheetWorkspace> {
                       },
                 icon: const Icon(Icons.delete_outline_rounded),
               ),
-              const SizedBox(width: 8),
-              OutlinedButton.icon(
-                onPressed: () => setState(() => _rowCount += 100),
-                icon: const Icon(Icons.add_rounded, size: 17),
-                label: const Text('100 rows'),
-              ),
-              OutlinedButton.icon(
-                onPressed: () => setState(() => _columnCount += 5),
-                icon: const Icon(Icons.add_rounded, size: 17),
-                label: const Text('5 columns'),
-              ),
+              const SizedBox(width: 4),
+              if (!mobile) ...[
+                OutlinedButton.icon(
+                  onPressed: () => setState(() => _rowCount += 100),
+                  icon: const Icon(Icons.add_rounded, size: 17),
+                  label: const Text('100 rows'),
+                ),
+                OutlinedButton.icon(
+                  onPressed: () => setState(() => _columnCount += 5),
+                  icon: const Icon(Icons.add_rounded, size: 17),
+                  label: const Text('5 columns'),
+                ),
+              ] else
+                PopupMenuButton<String>(
+                  tooltip: 'Grid options',
+                  onSelected: (value) => setState(() {
+                    if (value == 'rows') _rowCount += 100;
+                    if (value == 'columns') _columnCount += 5;
+                  }),
+                  itemBuilder: (context) => const [
+                    PopupMenuItem(value: 'rows', child: Text('Add 100 rows')),
+                    PopupMenuItem(value: 'columns', child: Text('Add 5 columns')),
+                  ],
+                  icon: Icon(Icons.more_horiz_rounded, color: muted),
+                ),
             ],
           ),
           const SizedBox(height: 8),
