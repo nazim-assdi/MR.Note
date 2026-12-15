@@ -266,11 +266,6 @@ class NotificationService {
       notificationsAllowed =
           await _notificationsAllowed(request: requestPermissions);
     } catch (_) {
-      try {
-        await _plugin.cancel(id: id);
-      } catch (_) {
-        // Keep the original scheduling failure as the user-visible result.
-      }
       return const ReminderScheduleResult(ReminderDelivery.failed);
     }
     if (!notificationsAllowed) {
@@ -334,6 +329,11 @@ class NotificationService {
         payload: reminder.noteId,
       );
     } catch (_) {
+      try {
+        await _plugin.cancel(id: id);
+      } catch (_) {
+        // Keep the original scheduling failure as the user-visible result.
+      }
       return const ReminderScheduleResult(ReminderDelivery.failed);
     }
 
