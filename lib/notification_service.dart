@@ -221,6 +221,19 @@ class NotificationService {
         onlyAlertOnce: true,
       );
 
+  WindowsNotificationDetails _windowsAlarmDetails() =>
+      const WindowsNotificationDetails(
+        scenario: WindowsNotificationScenario.alarm,
+        duration: WindowsNotificationDuration.long,
+      );
+
+  LinuxNotificationDetails _linuxAlarmDetails() =>
+      LinuxNotificationDetails(
+        sound: ThemeLinuxSound('alarm-clock-elapsed'),
+        urgency: LinuxNotificationUrgency.critical,
+        resident: true,
+      );
+
   Future<ReminderScheduleResult> schedule(
     Reminder reminder, {
     bool requestPermissions = false,
@@ -342,8 +355,8 @@ class NotificationService {
             title: reminder.title,
             body: _notificationBody,
             notificationDetails: NotificationDetails(
-              linux: LinuxNotificationDetails(),
-              windows: const WindowsNotificationDetails(),
+              linux: _linuxAlarmDetails(),
+              windows: _windowsAlarmDetails(),
             ),
             payload: reminder.noteId,
           );
