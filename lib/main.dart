@@ -12,6 +12,7 @@ import 'calculator_engine.dart';
 import 'spreadsheet_engine.dart';
 import 'models.dart';
 import 'notification_service.dart';
+import 'reminder_schedule.dart';
 
 class _ThemePalette {
   const _ThemePalette({required this.bg, required this.panel, required this.panel2, required this.line, required this.muted, required this.accent, required this.mint, required this.fg, required this.dark});
