@@ -198,7 +198,7 @@ class NotificationService {
   }
 
   AndroidNotificationDetails _androidAlarmDetails() =>
-      const AndroidNotificationDetails(
+      AndroidNotificationDetails(
         _androidAlarmChannelId,
         'MR. Note alarms',
         channelDescription: 'Sound and vibration for note reminders',
