@@ -50,7 +50,7 @@ class CalculatorEngine {
         final next = _current;
         // A trailing percent is a percentage (12% = 0.12). When a
         // right-hand operand follows, % remains available as modulo.
-        if (next == null || ')+-*/÷×,^'.contains(next)) {
+        if (next == null || ')+-*/÷×,^,'.contains(next)) {
           value /= 100;
         } else {
           final divisor = _unary();
@@ -153,6 +153,13 @@ class CalculatorEngine {
       return args[0];
     }
 
+    double firstOfTwo() {
+      if (args.length != 2) {
+        throw FormatException('$name requires two values');
+      }
+      return args[0];
+    }
+
     double two() {
       if (args.length != 2) {
         throw FormatException('$name requires two values');
@@ -172,8 +179,8 @@ class CalculatorEngine {
       'ln' => _log(one()),
       'log' => _log10(one()),
       'exp' => math.exp(one()),
-      'pow' => _pow(one(), two()),
-      'mod' => _mod(one(), two()),
+      'pow' => _pow(firstOfTwo(), two()),
+      'mod' => _mod(firstOfTwo(), two()),
       'min' => _min(args),
       'max' => _max(args),
       'fact' => _factorial(one()),
