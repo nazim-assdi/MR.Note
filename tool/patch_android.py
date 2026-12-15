@@ -145,6 +145,32 @@ def patch_manifest(path: Path) -> None:
     text = text[:application.start()] + application_tag + text[application.end():]
     if 'android:label="MR. Note"' not in application_tag:
         raise SystemExit('Failed to set the Android launcher name to MR. Note.')
+
+    # Keep the Android app window resizing above the on-screen keyboard.
+    activity = re.search(r'<activity\\b[^>]*>', text, flags=re.DOTALL)
+    if not activity:
+        raise SystemExit('Could not find the Android MainActivity element.')
+    activity_tag = activity.group(0)
+    soft_input = re.compile(
+        r"""(\\bandroid:windowSoftInputMode\\s*=\\s*)(?:"([^"]*)"|'([^']*)')"""
+    )
+    current_mode = soft_input.search(activity_tag)
+    if current_mode:
+        mode = current_mode.group(2) or current_mode.group(3) or ''
+        flags = [flag for flag in mode.split('|') if flag and flag != 'adjustPan']
+        if 'adjustResize' not in flags:
+            flags.append('adjustResize')
+        activity_tag = soft_input.sub(
+            lambda match: match.group(1) + '"' + '|'.join(flags) + '"',
+            activity_tag,
+            count=1,
+        )
+    else:
+        activity_tag = activity_tag[:-1] + ' android:windowSoftInputMode="adjustResize">'
+    text = text[:activity.start()] + activity_tag + text[activity.end():]
+    if 'android:windowSoftInputMode="adjustResize"' not in activity_tag:
+        raise SystemExit('Failed to enable Android keyboard resize mode.')
+
     deep_link = '''        
         <meta-data
             android:name="flutter_deeplinking_enabled"
