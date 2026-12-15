@@ -25,7 +25,7 @@ class CalculatorEngine {
       _spaces();
       if (_take('+')) {
         value += _term();
-      } else if (_take('-')) {
+      } else if (_take('-') || _take('−')) {
         value -= _term();
       } else {
         return value;
@@ -91,6 +91,8 @@ class CalculatorEngine {
       }
       return value;
     }
+
+    if (_take('π')) return math.pi;
 
     if (_current != null && _isLetter(_current!)) {
       final start = _index;
