@@ -852,7 +852,7 @@ class _CalculatorWorkspaceState extends State<CalculatorWorkspace> {
   ];
 
   String _format(double value) {
-    if (value == 0) return '0';
+    if (value == 0) {\n      return '0';\n    }
     final abs = value.abs();
     final raw = abs >= 1e12 || abs < 1e-8
         ? value.toStringAsPrecision(11)
@@ -893,7 +893,7 @@ class _CalculatorWorkspaceState extends State<CalculatorWorkspace> {
   }
 
   void _calculate() {
-    if (expression.text.trim().isEmpty) return;
+    if (expression.text.trim().isEmpty) {\n      return;\n    }
     try {
       final formatted = _format(CalculatorEngine(expression.text).calculate());
       final entry = '${expression.text.trim()} = $formatted';
@@ -903,7 +903,7 @@ class _CalculatorWorkspaceState extends State<CalculatorWorkspace> {
         if (history.isEmpty || history.first != entry) {
           history.insert(0, entry);
         }
-        if (history.length > 20) history.removeLast();
+        if (history.length > 20) {\n          history.removeLast();\n        }
         _historyExpanded = true;
       });
     } catch (exception) {
@@ -940,7 +940,7 @@ class _CalculatorWorkspaceState extends State<CalculatorWorkspace> {
     final start = selection.isValid && !selection.isCollapsed
         ? selection.start.clamp(0, end).toInt()
         : (end > 0 ? end - 1 : 0);
-    if (start == end) return;
+    if (start == end) {\n      return;\n    }
     final next = current.replaceRange(start, end, '');
     expression.value = TextEditingValue(
       text: next,
@@ -1755,7 +1755,9 @@ class _SpreadsheetWorkspaceState extends State<SpreadsheetWorkspace> {
 
   void _autoSum() {
     final book = _book;
-    if (book == null) return;
+    if (book == null) {
+      return;
+    }
     final position = _coordinates(_selectedCell);
 
     bool isNumberOrFormula(String address) {
@@ -1766,12 +1768,12 @@ class _SpreadsheetWorkspaceState extends State<SpreadsheetWorkspace> {
 
     String? rangeFormula(int column, int row, {required bool vertical}) {
       final current = vertical ? row - 1 : column - 1;
-      if (current < 1) return null;
+      if (current < 1) {\n        return null;\n      }
       var start = current;
       bool occupied(int index) => isNumberOrFormula(
             vertical ? _address(column, index) : _address(index, row),
           );
-      if (!occupied(current)) return null;
+      if (!occupied(current)) {\n        return null;\n      }
       while (start > 1 && occupied(start - 1)) {
         start--;
       }
