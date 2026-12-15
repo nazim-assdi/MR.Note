@@ -2183,6 +2183,90 @@ class _SpreadsheetWorkspaceState extends State<SpreadsheetWorkspace> {
     name.dispose();
   }
 
+  Future<void> _addSheet(SpreadsheetBook book) async {
+    _commitFormulaEdit();
+    _finishEditing();
+    final sheet = widget.controller.createSpreadsheetSheet(book.parentId);
+    _undoStack.clear();
+    _redoStack.clear();
+    _editBefore = null;
+    _formulaBefore = null;
+    setState(() {
+      _bookId = sheet.id;
+      _selectedCell = 'A1';
+      _selectionAnchor = 'A1';
+      _selectionExtent = 'A1';
+      _nameBox.text = 'A1';
+      _editingCell = null;
+      _rowCount = 100;
+      _columnCount = 26;
+      _formula.clear();
+    });
+  }
+
+  void _switchSheet(SpreadsheetBook sheet) {
+    if (sheet.id == _bookId) return;
+    _commitFormulaEdit();
+    _finishEditing();
+    _undoStack.clear();
+    _redoStack.clear();
+    _editBefore = null;
+    _formulaBefore = null;
+    setState(() {
+      _bookId = sheet.id;
+      _selectedCell = 'A1';
+      _selectionAnchor = 'A1';
+      _selectionExtent = 'A1';
+      _nameBox.text = 'A1';
+      _editingCell = null;
+      _rowCount = 100;
+      _columnCount = 26;
+      _syncFormula();
+      _ensureGridSize();
+    });
+  }
+
+  Future<void> _renameSheet(SpreadsheetBook sheet) async {
+    final name = TextEditingController(text: sheet.title);
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Rename sheet'),
+        content: TextField(
+          controller: name,
+          autofocus: true,
+          decoration: const InputDecoration(labelText: 'Sheet name'),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Rename'),
+          ),
+        ],
+      ),
+    );
+    if (ok == true && name.text.trim().isNotEmpty) {
+      widget.controller.renameSpreadsheetSheet(sheet.id, name.text);
+    }
+    name.dispose();
+  }
+
+  void _deleteSheet(SpreadsheetBook sheet, List<SpreadsheetBook> workbookSheets) {
+    if (workbookSheets.length <= 1) return;
+    widget.controller.deleteSpreadsheetSheet(sheet.id);
+    if (_bookId == sheet.id) {
+      final next = widget.controller.spreadsheets
+          .where((item) => item.parentId == sheet.parentId)
+          .first;
+      _switchSheet(next);
+    }
+    setState(() {});
+  }
+
   String _formattedCell(
     SpreadsheetBook book,
     SpreadsheetEngine engine,
