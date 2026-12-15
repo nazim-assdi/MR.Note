@@ -852,7 +852,9 @@ class _CalculatorWorkspaceState extends State<CalculatorWorkspace> {
   ];
 
   String _format(double value) {
-    if (value == 0) {\n      return '0';\n    }
+    if (value == 0) {
+      return '0';
+    }
     final abs = value.abs();
     final raw = abs >= 1e12 || abs < 1e-8
         ? value.toStringAsPrecision(11)
@@ -893,7 +895,9 @@ class _CalculatorWorkspaceState extends State<CalculatorWorkspace> {
   }
 
   void _calculate() {
-    if (expression.text.trim().isEmpty) {\n      return;\n    }
+    if (expression.text.trim().isEmpty) {
+      return;
+    }
     try {
       final formatted = _format(CalculatorEngine(expression.text).calculate());
       final entry = '${expression.text.trim()} = $formatted';
@@ -903,7 +907,9 @@ class _CalculatorWorkspaceState extends State<CalculatorWorkspace> {
         if (history.isEmpty || history.first != entry) {
           history.insert(0, entry);
         }
-        if (history.length > 20) {\n          history.removeLast();\n        }
+        if (history.length > 20) {
+          history.removeLast();
+        }
         _historyExpanded = true;
       });
     } catch (exception) {
@@ -940,7 +946,9 @@ class _CalculatorWorkspaceState extends State<CalculatorWorkspace> {
     final start = selection.isValid && !selection.isCollapsed
         ? selection.start.clamp(0, end).toInt()
         : (end > 0 ? end - 1 : 0);
-    if (start == end) {\n      return;\n    }
+    if (start == end) {
+      return;
+    }
     final next = current.replaceRange(start, end, '');
     expression.value = TextEditingValue(
       text: next,
@@ -1768,12 +1776,16 @@ class _SpreadsheetWorkspaceState extends State<SpreadsheetWorkspace> {
 
     String? rangeFormula(int column, int row, {required bool vertical}) {
       final current = vertical ? row - 1 : column - 1;
-      if (current < 1) {\n        return null;\n      }
+      if (current < 1) {
+        return null;
+      }
       var start = current;
       bool occupied(int index) => isNumberOrFormula(
             vertical ? _address(column, index) : _address(index, row),
           );
-      if (!occupied(current)) {\n        return null;\n      }
+      if (!occupied(current)) {
+        return null;
+      }
       while (start > 1 && occupied(start - 1)) {
         start--;
       }
