@@ -47,6 +47,12 @@ flutter build linux --release
 
 Windows artifacts include the executable and its runtime DLL/data directory. The installer installs the complete bundle. Linux artifacts are published as a tarball and Debian package. The application is built directly from the source files in `lib/`; no source archive restoration step is used.
 
-## Reminder behaviour
+## Reminder and alarm behaviour
 
-Android schedules local notifications. On Windows and Linux, due reminders are monitored while the app is running; they are not guaranteed to fire after the desktop app has been closed.
+- Reminder times are saved to the selected local minute (seconds are cleared) and validated as future times before saving.
+- Android requests notification permission and the **Alarms & reminders** special access when an exact alarm is first created. With access granted, alarms use Android's exact alarm-clock schedule mode, including while the device is in low-power idle. If exact-alarm access is declined, MR. Note schedules an inexact fallback and clearly warns that delivery may be late.
+- Android alarm notifications use a dedicated high-importance channel with the system notification sound, alarm audio attributes, and vibration. The user can still change or mute this channel, device volume, and Do Not Disturb settings.
+- Android's scheduled-notification and boot receivers restore alarms after device restart or app replacement.
+- iOS and macOS use local scheduled notifications with sound enabled, subject to the operating system's notification permission and Focus settings.
+- Windows and Linux currently check due reminders while MR. Note is running. Closing the desktop app stops those checks, so desktop delivery while fully closed is not guaranteed.
+- Daily and weekly repetitions use the selected local wall-clock time. Time-zone and daylight-saving changes are handled by local-time scheduling; delivery can still be affected by OS permissions and power-management policies.
