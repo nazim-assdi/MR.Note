@@ -63,7 +63,9 @@ class NotificationService {
   bool get usesForegroundScheduling => Platform.isWindows || Platform.isLinux;
 
   Future<void> initialize() async {
-    if (_ready) {\n      return;\n    }
+    if (_ready) {
+      return;
+    }
 
     tzdata.initializeTimeZones();
     try {
@@ -155,7 +157,9 @@ class NotificationService {
   }
 
   Future<bool> _notificationsAllowed({required bool request}) async {
-    if (request) {\n      return requestPermissions();\n    }
+    if (request) {
+      return requestPermissions();
+    }
 
     if (Platform.isAndroid) {
       final androidPlugin = _plugin
@@ -172,12 +176,16 @@ class NotificationService {
   Future<bool> _exactAlarmAllowed({
     required bool request,
   }) async {
-    if (!Platform.isAndroid) {\n      return true;\n    }
+    if (!Platform.isAndroid) {
+      return true;
+    }
 
     final androidPlugin = _plugin
         .resolvePlatformSpecificImplementation<
             AndroidFlutterLocalNotificationsPlugin>();
-    if (androidPlugin == null) {\n      return false;\n    }
+    if (androidPlugin == null) {
+      return false;
+    }
 
     var allowed =
         await androidPlugin.canScheduleExactNotifications() ?? false;
@@ -297,7 +305,9 @@ class NotificationService {
   }
 
   void _startDesktopTicker() {
-    if (!usesForegroundScheduling || _desktopTicker != null) {\n      return;\n    }
+    if (!usesForegroundScheduling || _desktopTicker != null) {
+      return;
+    }
     // The local-notification plugin doesn't provide a desktop scheduler.
     // Poll at one second while the desktop app is alive and persist reminders
     // so they can be reloaded next time the app starts.
@@ -309,7 +319,9 @@ class NotificationService {
   }
 
   Future<void> _checkDesktopReminders() async {
-    if (_checkingDesktop) {\n      return;\n    }
+    if (_checkingDesktop) {
+      return;
+    }
     _checkingDesktop = true;
     try {
       final now = DateTime.now();
@@ -320,7 +332,9 @@ class NotificationService {
 
       for (final reminderId in dueIds) {
         final reminder = _desktopReminders[reminderId];
-        if (reminder == null) {\n          continue;\n        }
+        if (reminder == null) {
+          continue;
+        }
 
         try {
           await _plugin.show(
@@ -383,7 +397,9 @@ class NotificationService {
     _desktopTicker = null;
 
     for (final reminder in reminders) {
-      if (!reminder.enabled) {\n        continue;\n      }
+      if (!reminder.enabled) {
+        continue;
+      }
       try {
         await schedule(reminder, requestPermissions: false);
       } catch (_) {
@@ -396,7 +412,9 @@ class NotificationService {
   Future<bool> showTestNotification() async {
     await initialize();
     final allowed = await requestPermissions();
-    if (!allowed) {\n      return false;\n    }
+    if (!allowed) {
+      return false;
+    }
 
     await _plugin.show(
       id: 9001,
