@@ -67,8 +67,12 @@ class CalculatorEngine {
 
   double _unary() {
     _spaces();
-    if (_take('+')) {\n      return _unary();\n    }
-    if (_take('-') || _take('−')) {\n      return -_unary();\n    }
+    if (_take('+')) {
+      return _unary();
+    }
+    if (_take('-') || _take('−')) {
+      return -_unary();
+    }
     return _power();
   }
 
@@ -92,7 +96,9 @@ class CalculatorEngine {
       return value;
     }
 
-    if (_take('π')) {\n      return math.pi;\n    }
+    if (_take('π')) {
+      return math.pi;
+    }
 
     if (_current != null && _isLetter(_current!)) {
       final start = _index;
@@ -140,8 +146,12 @@ class CalculatorEngine {
       while (true) {
         args.add(_expression());
         _spaces();
-        if (_take(',')) {\n          continue;\n        }
-        if (_take(')')) {\n          break;\n        }
+        if (_take(',')) {
+          continue;
+        }
+        if (_take(')')) {
+          break;
+        }
         throw const FormatException('Expected , or )');
       }
     }
