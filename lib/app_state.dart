@@ -222,6 +222,14 @@ class AppController extends ChangeNotifier {
     String address,
     Map<String, dynamic> patch,
   ) {
+    updateSpreadsheetStyles(id, [address], patch);
+  }
+
+  void updateSpreadsheetStyles(
+    String id,
+    Iterable<String> addresses,
+    Map<String, dynamic> patch,
+  ) {
     final index = spreadsheets.indexWhere((book) => book.id == id);
     if (index < 0 || patch.isEmpty) return;
     final current = spreadsheets[index];
@@ -229,16 +237,18 @@ class AppController extends ChangeNotifier {
       for (final entry in current.cellStyles.entries)
         entry.key: Map<String, dynamic>.from(entry.value),
     };
-    final key = address.toUpperCase();
-    final style = styles.putIfAbsent(key, () => <String, dynamic>{});
-    for (final entry in patch.entries) {
-      if (entry.value == null) {
-        style.remove(entry.key);
-      } else {
-        style[entry.key] = entry.value;
+    for (final address in addresses.toSet()) {
+      final key = address.toUpperCase();
+      final style = styles.putIfAbsent(key, () => <String, dynamic>{});
+      for (final entry in patch.entries) {
+        if (entry.value == null) {
+          style.remove(entry.key);
+        } else {
+          style[entry.key] = entry.value;
+        }
       }
+      if (style.isEmpty) styles.remove(key);
     }
-    if (style.isEmpty) styles.remove(key);
     spreadsheets[index] = current.copyWith(
       cellStyles: styles,
       updatedAt: DateTime.now(),
