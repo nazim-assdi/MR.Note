@@ -211,6 +211,7 @@ class AppShell extends StatefulWidget {
 }
 
 class _AppShellState extends State<AppShell> {
+  final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
   _Page page = _Page.notes;
   String search = '';
   DateTime now = DateTime.now();
@@ -233,6 +234,9 @@ class _AppShellState extends State<AppShell> {
   }
 
   void _go(_Page p) {
+    if (_scaffoldKey.currentState?.isDrawerOpen == true) {
+      Navigator.of(context).pop();
+    }
     setState(() {
       page = p;
       search = '';
@@ -687,6 +691,7 @@ class _AppShellState extends State<AppShell> {
     };
 
     return Scaffold(
+      key: _scaffoldKey,
       drawer: mobile
           ? Drawer(backgroundColor: panel, child: _sidebar(compact: false))
           : null,
