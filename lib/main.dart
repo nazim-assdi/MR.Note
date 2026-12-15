@@ -2945,11 +2945,10 @@ class _SpreadsheetWorkspaceState extends State<SpreadsheetWorkspace> {
             ],
           ),
           const SizedBox(height: 8),
-          Wrap(
-            spacing: 3,
-            runSpacing: 3,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: [
               IconButton(
                 tooltip: 'Undo',
                 onPressed: _undoStack.isEmpty ? null : _undo,
@@ -3157,7 +3156,8 @@ class _SpreadsheetWorkspaceState extends State<SpreadsheetWorkspace> {
                 icon: const Icon(Icons.file_upload_outlined, size: 16),
                 label: const Text('Copy CSV'),
               ),
-            ],
+              ],
+            ),
           ),
           const SizedBox(height: 10),
           _Panel(
@@ -3816,13 +3816,34 @@ class _Intro extends StatelessWidget {
   const _Intro({required this.eyebrow, required this.title, required this.subtitle});
   final String eyebrow, title, subtitle;
   @override
-  Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-    Text(eyebrow, style: TextStyle(color: mint, fontSize: 9, letterSpacing: 1.6, fontWeight: FontWeight.w900)),
-    const SizedBox(height: 6),
-    Text(title, style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w900, letterSpacing: -.5)),
-    const SizedBox(height: 4),
-    Text(subtitle, style: TextStyle(color: muted, fontSize: 11)),
-  ]);
+  Widget build(BuildContext context) {
+    final compact = MediaQuery.sizeOf(context).width < 600;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          eyebrow,
+          style: TextStyle(
+            color: mint,
+            fontSize: 9,
+            letterSpacing: 1.4,
+            fontWeight: FontWeight.w900,
+          ),
+        ),
+        const SizedBox(height: 5),
+        Text(
+          title,
+          style: TextStyle(
+            fontSize: compact ? 19 : 21,
+            fontWeight: FontWeight.w900,
+            letterSpacing: -.5,
+          ),
+        ),
+        const SizedBox(height: 4),
+        Text(subtitle, style: TextStyle(color: muted, fontSize: 11)),
+      ],
+    );
+  }
 }
 
 class _Pill extends StatelessWidget {
