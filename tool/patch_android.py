@@ -133,13 +133,13 @@ def patch_manifest(path: Path) -> None:
     # Flutter's generated Android template may use either the
     # ${applicationName} placeholder or the snake_case project name (mr_note).
     # Always stamp the user-facing launcher label on the application element.
-    application = re.search(r'<application\\b[^>]*>', text, flags=re.DOTALL)
+    application = re.search(r'<application\b[^>]*>', text, flags=re.DOTALL)
     if not application:
         raise SystemExit('Could not find the Android <application> element.')
     application_tag = application.group(0)
-    label = re.compile(r'(\\bandroid:label\\s*=\\s*)(["\\\'])[\\s\\S]*?\\2')
+    label = re.compile(r"""(\bandroid:label\s*=\s*)(?:"[^"]*"|'[^']*')""")
     if label.search(application_tag):
-        application_tag = label.sub(r'\\1"MR. Note"', application_tag, count=1)
+        application_tag = label.sub(r'\1"MR. Note"', application_tag, count=1)
     else:
         application_tag = application_tag[:-1] + ' android:label="MR. Note">'
     text = text[:application.start()] + application_tag + text[application.end():]
