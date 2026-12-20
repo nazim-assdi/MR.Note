@@ -70,6 +70,21 @@ class NotificationService {
   Timer? _desktopTicker;
   bool _ready = false;
   bool _checkingDesktop = false;
+  String? _pendingNoteId;
+  void Function(String noteId)? onReminderOpened;
+
+  String? takePendingNoteId() {
+    final value = _pendingNoteId;
+    _pendingNoteId = null;
+    return value;
+  }
+
+  void _handleNotificationResponse(NotificationResponse response) {
+    final noteId = response.payload;
+    if (noteId == null || noteId.isEmpty) return;
+    _pendingNoteId = noteId;
+    onReminderOpened?.call(noteId);
+  }
 
   bool get usesForegroundScheduling => Platform.isWindows || Platform.isLinux;
 
@@ -106,7 +121,14 @@ class NotificationService {
         linux: linux,
         windows: windows,
       ),
+      onDidReceiveNotificationResponse: _handleNotificationResponse,
     );
+    final launchDetails = await _plugin.getNotificationAppLaunchDetails();
+    final launchResponse = launchDetails?.notificationResponse;
+    if (launchDetails?.didNotificationLaunchApp == true &&
+        launchResponse != null) {
+      _handleNotificationResponse(launchResponse);
+    }
 
     if (Platform.isAndroid) {
       final androidPlugin = _plugin
