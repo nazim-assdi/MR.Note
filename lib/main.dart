@@ -2097,6 +2097,82 @@ class _SpreadsheetWorkspaceState extends State<SpreadsheetWorkspace> {
     _selectCell(address, book);
   }
 
+  double _columnWidth(SpreadsheetBook book, int column) =>
+      (book.columnWidths[_columnName(column)] ?? 136)
+          .clamp(72, 320)
+          .toDouble();
+
+  double _rowHeight(SpreadsheetBook book, int row) =>
+      (book.rowHeights[row.toString()] ?? 36)
+          .clamp(30, 160)
+          .toDouble();
+
+  void _autoFitDimensions(SpreadsheetBook book) {
+    final engine = SpreadsheetEngine(book.cells);
+    final widths = <String, double>{...book.columnWidths};
+    final heights = <String, double>{...book.rowHeights};
+    final longestByColumn = <int, double>{};
+
+    for (final entry in book.cells.entries) {
+      final position = _coordinates(entry.key);
+      if (position.$1 > _columnCount || position.$2 > _rowCount) continue;
+      final style = book.cellStyles[entry.key] ?? const <String, dynamic>{};
+      final fontSize = (style['fontSize'] as num?)?.toDouble() ?? 11;
+      final display = _formattedCell(book, engine, entry.key);
+      final longestLine = display
+          .split('\\n')
+          .map((line) => line.length)
+          .fold<int>(0, (max, count) => count > max ? count : max);
+      final estimate = longestLine * fontSize * .62 + 22;
+      final previous = longestByColumn[position.$1] ?? 72;
+      if (estimate > previous) longestByColumn[position.$1] = estimate;
+    }
+
+    for (var column = 1; column <= _columnCount; column++) {
+      final name = _columnName(column);
+      widths[name] =
+          (longestByColumn[column] ?? 92).clamp(72, 320).toDouble();
+    }
+
+    final linesByRow = <int, double>{};
+    for (final entry in book.cells.entries) {
+      final position = _coordinates(entry.key);
+      if (position.$2 > _rowCount) continue;
+      final style = book.cellStyles[entry.key] ?? const <String, dynamic>{};
+      if (style['wrap'] != true) continue;
+      final fontSize = (style['fontSize'] as num?)?.toDouble() ?? 11;
+      final text = _formattedCell(book, engine, entry.key);
+      final width = widths[_columnName(position.$1)] ?? 136;
+      final charsPerLine =
+          ((width - 18) / (fontSize * .58)).floor().clamp(1, 200);
+      final lines = (text.length / charsPerLine).ceil().clamp(1, 8);
+      final old = linesByRow[position.$2] ?? 1;
+      if (lines > old) linesByRow[position.$2] = lines.toDouble();
+    }
+    for (var row = 1; row <= _rowCount; row++) {
+      heights[row.toString()] =
+          ((linesByRow[row] ?? 1) * 19 + 16).clamp(36, 160).toDouble();
+    }
+    widget.controller.updateSpreadsheetDimensions(
+      book.id,
+      columnWidths: widths,
+      rowHeights: heights,
+    );
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Columns and wrapped rows fitted to their contents.')),
+      );
+    }
+  }
+
+  void _resetGridDimensions(SpreadsheetBook book) {
+    widget.controller.updateSpreadsheetDimensions(
+      book.id,
+      columnWidths: const {},
+      rowHeights: const {},
+    );
+  }
+
   void _updateSelectionFromGlobal(Offset globalPosition) {
     if (!_dragSelecting) return;
     final renderObject = _gridKey.currentContext?.findRenderObject();
@@ -2107,16 +2183,22 @@ class _SpreadsheetWorkspaceState extends State<SpreadsheetWorkspace> {
     final contentY = local.dy +
         (_vertical.hasClients ? _vertical.offset : 0);
     if (contentX < 48 || contentY < 36) return;
-    final column = (((contentX - 48) / 136).floor() + 1)
-        .clamp(1, _columnCount)
-        .toInt();
-    final row = (((contentY - 36) / 36).floor() + 1)
-        .clamp(1, _rowCount)
-        .toInt();
-    final address = _address(column, row);
-    if (address == _selectionExtent) return;
     final book = _book;
     if (book == null) return;
+    var remainingX = contentX - 48;
+    var column = 1;
+    while (column < _columnCount && remainingX >= _columnWidth(book, column)) {
+      remainingX -= _columnWidth(book, column);
+      column++;
+    }
+    var remainingY = contentY - 36;
+    var row = 1;
+    while (row < _rowCount && remainingY >= _rowHeight(book, row)) {
+      remainingY -= _rowHeight(book, row);
+      row++;
+    }
+    final address = _address(column, row);
+    if (address == _selectionExtent) return;
     setState(() {
       _selectionExtent = address;
       _selectedCell = address;
@@ -2978,6 +3060,7 @@ class _SpreadsheetWorkspaceState extends State<SpreadsheetWorkspace> {
       style['foreground'],
       shown == '#ERROR' ? const Color(0xFFC65D66) : fg,
     );
+    final position = _coordinates(address);
     final alignment = switch (style['align']?.toString()) {
       'center' => Alignment.center,
       'right' => Alignment.centerRight,
@@ -2995,8 +3078,8 @@ class _SpreadsheetWorkspaceState extends State<SpreadsheetWorkspace> {
         _startEditing();
       },
       child: Container(
-        width: 136,
-        height: 36,
+        width: _columnWidth(book, position.$1),
+        height: _rowHeight(book, position.$2),
         alignment: alignment,
         padding: const EdgeInsets.symmetric(horizontal: 7),
         decoration: BoxDecoration(
@@ -3049,8 +3132,11 @@ class _SpreadsheetWorkspaceState extends State<SpreadsheetWorkspace> {
               )
             : Text(
                 shown,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
+                maxLines: style['wrap'] == true ? null : 1,
+                softWrap: style['wrap'] == true,
+                overflow: style['wrap'] == true
+                    ? TextOverflow.visible
+                    : TextOverflow.ellipsis,
                 textAlign: style['align'] == 'center'
                     ? TextAlign.center
                     : style['align'] == 'right'
@@ -3238,7 +3324,7 @@ class _SpreadsheetWorkspaceState extends State<SpreadsheetWorkspace> {
                     tooltip: 'Font size',
                     onSelected: (value) => _applyStyle('fontSize', value),
                     itemBuilder: (context) => [
-                      for (final size in const [10, 11, 12, 14, 16, 18, 20, 24])
+                      for (final size in const [8, 9, 10, 11, 12, 14, 16, 18, 20, 24, 28, 32])
                         PopupMenuItem<int>(value: size, child: Text(size.toString(), style: TextStyle(fontSize: size.toDouble()))),
                     ],
                     child: Padding(padding: const EdgeInsets.all(9), child: Icon(Icons.format_size_rounded, color: muted, size: 19)),
@@ -3322,6 +3408,22 @@ class _SpreadsheetWorkspaceState extends State<SpreadsheetWorkspace> {
                         Text('Sort', style: TextStyle(fontSize: 11, color: fg)),
                       ]),
                     ),
+                  ),
+                  IconButton(
+                    tooltip: 'Wrap text',
+                    onPressed: () => _applyStyle('wrap', !_styleEnabled('wrap')),
+                    color: _styleEnabled('wrap') ? accent : muted,
+                    icon: const Icon(Icons.wrap_text_rounded, size: 20),
+                  ),
+                  OutlinedButton.icon(
+                    onPressed: () => _autoFitDimensions(book),
+                    icon: const Icon(Icons.fit_screen_rounded, size: 16),
+                    label: const Text('Auto fit'),
+                  ),
+                  OutlinedButton.icon(
+                    onPressed: () => _resetGridDimensions(book),
+                    icon: const Icon(Icons.restart_alt_rounded, size: 16),
+                    label: const Text('Reset size'),
                   ),
                   OutlinedButton.icon(onPressed: _autoSum, icon: const Icon(Icons.functions_rounded, size: 16), label: const Text('AutoSum')),
                   OutlinedButton.icon(onPressed: _pasteCells, icon: const Icon(Icons.file_download_outlined, size: 16), label: const Text('Paste CSV')),
@@ -3438,7 +3540,7 @@ class _SpreadsheetWorkspaceState extends State<SpreadsheetWorkspace> {
                                         GestureDetector(
                                           onTap: () => _selectWholeColumn(column),
                                           child: Container(
-                                            width: 136,
+                                            width: _columnWidth(book, column),
                                             height: 36,
                                             alignment: Alignment.center,
                                             decoration: BoxDecoration(
@@ -3472,7 +3574,7 @@ class _SpreadsheetWorkspaceState extends State<SpreadsheetWorkspace> {
                                           onTap: () => _selectWholeRow(row),
                                           child: Container(
                                             width: 48,
-                                            height: 36,
+                                            height: _rowHeight(book, row),
                                             alignment: Alignment.center,
                                             decoration: BoxDecoration(
                                               color: panel2,
