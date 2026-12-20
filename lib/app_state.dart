@@ -590,6 +590,33 @@ class AppController extends ChangeNotifier {
     return const ReminderScheduleResult(ReminderDelivery.disabled);
   }
 
+  Future<ReminderScheduleResult> snoozeReminder(
+    Reminder reminder, {
+    Duration delay = const Duration(minutes: 5),
+  }) async {
+    if (delay <= Duration.zero) {
+      return const ReminderScheduleResult(ReminderDelivery.expired);
+    }
+    final snoozed = Reminder(
+      id: _id(),
+      title: 'Snoozed · ${reminder.title}',
+      noteId: reminder.noteId,
+      dueAt: normalizeReminderTime(DateTime.now().add(delay)),
+      repeat: 'Never',
+      soundUri: reminder.soundUri,
+      soundLabel: reminder.soundLabel,
+    );
+    final result = await NotificationService.instance.schedule(
+      snoozed,
+      requestPermissions: true,
+    );
+    if (result.scheduled) {
+      reminders.add(snoozed);
+      _changed();
+    }
+    return result;
+  }
+
   Future<void> deleteReminder(Reminder reminder) async {
     await NotificationService.instance.cancel(reminder);
     reminders.removeWhere((r) => r.id == reminder.id);
