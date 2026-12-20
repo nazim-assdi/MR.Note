@@ -542,6 +542,7 @@ class AppController extends ChangeNotifier {
     required String repeat,
     String? soundUri,
     String soundLabel = 'Automatic',
+    bool vibrate = true,
   }) async {
     final normalizedDueAt = normalizeReminderTime(dueAt);
     final reminder = Reminder(
@@ -552,6 +553,7 @@ class AppController extends ChangeNotifier {
       repeat: repeat,
       soundUri: soundUri,
       soundLabel: soundLabel,
+      vibrate: vibrate,
     );
     final result = await NotificationService.instance.schedule(
       reminder,
@@ -605,6 +607,7 @@ class AppController extends ChangeNotifier {
       repeat: 'Never',
       soundUri: reminder.soundUri,
       soundLabel: reminder.soundLabel,
+      vibrate: reminder.vibrate,
     );
     final result = await NotificationService.instance.schedule(
       snoozed,
