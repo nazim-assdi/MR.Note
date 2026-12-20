@@ -2184,7 +2184,9 @@ class _SpreadsheetWorkspaceState extends State<SpreadsheetWorkspace> {
   }
 
   void _syncScrollOffset(ScrollController source, ScrollController target) {
-    if (_syncingGridScroll || !source.hasClients || !target.hasClients) return;
+    if (_syncingGridScroll || !source.hasClients || !target.hasClients) {
+      return;
+    }
     final position = target.position;
     final next = source.offset
         .clamp(position.minScrollExtent, position.maxScrollExtent)
