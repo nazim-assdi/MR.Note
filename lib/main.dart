@@ -242,6 +242,11 @@ class _AppShellState extends State<AppShell> {
   @override
   void initState() {
     super.initState();
+    NotificationService.instance.onReminderOpened = _openReminderNote;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final pending = NotificationService.instance.takePendingNoteId();
+      if (pending != null) _openReminderNote(pending);
+    });
     clock = Timer.periodic(const Duration(seconds: 1), (_) {
       if (mounted) {
         setState(() => now = DateTime.now());
@@ -252,7 +257,40 @@ class _AppShellState extends State<AppShell> {
   @override
   void dispose() {
     clock?.cancel();
+    NotificationService.instance.onReminderOpened = null;
     super.dispose();
+  }
+
+  void _openReminderNote(String noteId) {
+    Note? target;
+    for (final note in widget.controller.notes) {
+      if (note.id == noteId && !note.trashed) {
+        target = note;
+        break;
+      }
+    }
+    if (target == null || !mounted) return;
+    final note = target;
+    setState(() {
+      page = _Page.notes;
+      search = '';
+      widget.controller.setFolder('All notes');
+      widget.controller.selectNote(note.id);
+    });
+    if (MediaQuery.sizeOf(context).width < 760) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        Navigator.of(context).push(
+          MaterialPageRoute<void>(
+            builder: (_) => NoteDetailPage(
+              controller: widget.controller,
+              note: note,
+              onReminder: () => _addReminder(note),
+            ),
+          ),
+        );
+      });
+    }
   }
 
   void _go(_Page p) {
