@@ -412,6 +412,7 @@ class _AppShellState extends State<AppShell> {
     var repeat = 'Never';
     String? soundUri;
     var soundLabel = 'Automatic';
+    var vibrate = true;
     var validationMessage = '';
 
     final today = DateTime(now.year, now.month, now.day);
@@ -543,6 +544,15 @@ class _AppShellState extends State<AppShell> {
                     ],
                   ),
                 ),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  dense: true,
+                  value: vibrate,
+                  onChanged: (value) => refresh(() => vibrate = value),
+                  activeThumbColor: mint,
+                  secondary: Icon(Icons.vibration_rounded, color: muted),
+                  title: const Text('Vibrate on alarm'),
+                ),
                 Align(
                   alignment: Alignment.centerLeft,
                   child: TextButton.icon(
@@ -626,6 +636,7 @@ class _AppShellState extends State<AppShell> {
         repeat: repeat,
         soundUri: soundUri,
         soundLabel: soundLabel,
+        vibrate: vibrate,
       );
       if (mounted) {
         _message(result.message);
