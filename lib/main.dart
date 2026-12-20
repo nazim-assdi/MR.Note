@@ -1122,6 +1122,54 @@ class _NoteEditorState extends State<NoteEditor> {
     );
   }
 
+  void _insertText(String insertion) {
+    final current = body.text;
+    final selection = body.selection;
+    final start = selection.isValid
+        ? selection.start.clamp(0, current.length).toInt()
+        : current.length;
+    final end = selection.isValid
+        ? selection.end.clamp(start, current.length).toInt()
+        : current.length;
+    final next = current.replaceRange(start, end, insertion);
+    body.value = TextEditingValue(
+      text: next,
+      selection: TextSelection.collapsed(offset: start + insertion.length),
+    );
+    _save();
+    setState(() {});
+  }
+
+  void _insertLinePrefix(String prefix) {
+    final current = body.text;
+    final caret = body.selection.isValid
+        ? body.selection.start.clamp(0, current.length).toInt()
+        : current.length;
+    final lineStart = caret == 0 ? 0 : current.lastIndexOf('\\n', caret - 1) + 1;
+    body.value = TextEditingValue(
+      text: current.replaceRange(lineStart, lineStart, prefix),
+      selection: TextSelection.collapsed(offset: caret + prefix.length),
+    );
+    _save();
+    setState(() {});
+  }
+
+  Widget _noteQuickAction(IconData icon, String label, VoidCallback onPressed) {
+    return Padding(
+      padding: const EdgeInsets.only(right: 5),
+      child: Tooltip(
+        message: label,
+        child: IconButton(
+          visualDensity: VisualDensity.compact,
+          constraints: const BoxConstraints(minWidth: 34, minHeight: 32),
+          padding: EdgeInsets.zero,
+          onPressed: onPressed,
+          icon: Icon(icon, size: 17, color: muted),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final words = body.text.trim().isEmpty
@@ -1299,6 +1347,19 @@ class _NoteEditorState extends State<NoteEditor> {
                   Expanded(child: tagsField),
                 ],
               ),
+            SizedBox(height: compactKeyboard ? 1 : 4),
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  _noteQuickAction(Icons.title_rounded, 'Heading', () => _insertLinePrefix('## ')),
+                  _noteQuickAction(Icons.format_list_bulleted_rounded, 'Bullet list', () => _insertLinePrefix('• ')),
+                  _noteQuickAction(Icons.check_box_outline_blank_rounded, 'Checklist', () => _insertLinePrefix('[ ] ')),
+                  _noteQuickAction(Icons.horizontal_rule_rounded, 'Divider', () => _insertText('\\n────────\\n')),
+                  _noteQuickAction(Icons.today_rounded, 'Insert date', () => _insertText(DateFormat('d MMM yyyy').format(DateTime.now()))),
+                ],
+              ),
+            ),
             if (!compactKeyboard) ...[
               Divider(color: line, height: 20),
               Row(
@@ -1397,7 +1458,11 @@ class NoteDetailPage extends StatelessWidget {
     resizeToAvoidBottomInset: true,
     appBar: AppBar(
       toolbarHeight: 54,
-      title: const Text('Edit note'),
+      title: Text(
+        note.title.isEmpty ? 'Untitled note' : note.title,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+      ),
       backgroundColor: panel,
     ),
     body: SafeArea(
@@ -1476,6 +1541,17 @@ class ReminderWorkspace extends StatelessWidget {
                       );
                     },
                     activeThumbColor: mint,
+                  ),
+                  IconButton(
+                    tooltip: 'Snooze 5 minutes',
+                    onPressed: () async {
+                      final result = await controller.snoozeReminder(r);
+                      if (!context.mounted) return;
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(content: Text(result.message)),
+                      );
+                    },
+                    icon: Icon(Icons.snooze_rounded, color: accent, size: 18),
                   ),
                   IconButton(
                     tooltip: 'Delete reminder',
