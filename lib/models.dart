@@ -137,6 +137,8 @@ class SpreadsheetBook {
     required this.cells,
     required this.updatedAt,
     this.cellStyles = const {},
+    this.columnWidths = const {},
+    this.rowHeights = const {},
     this.workbookId,
     this.workbookTitle,
   });
@@ -150,6 +152,8 @@ class SpreadsheetBook {
   final String? workbookTitle;
   final Map<String, String> cells;
   final Map<String, Map<String, dynamic>> cellStyles;
+  final Map<String, double> columnWidths;
+  final Map<String, double> rowHeights;
   final DateTime updatedAt;
 
   String get parentId => workbookId ?? id;
@@ -161,6 +165,8 @@ class SpreadsheetBook {
     String? workbookTitle,
     Map<String, String>? cells,
     Map<String, Map<String, dynamic>>? cellStyles,
+    Map<String, double>? columnWidths,
+    Map<String, double>? rowHeights,
     DateTime? updatedAt,
   }) => SpreadsheetBook(
     id: id,
@@ -169,6 +175,8 @@ class SpreadsheetBook {
     workbookTitle: workbookTitle ?? this.workbookTitle,
     cells: cells ?? this.cells,
     cellStyles: cellStyles ?? this.cellStyles,
+    columnWidths: columnWidths ?? this.columnWidths,
+    rowHeights: rowHeights ?? this.rowHeights,
     updatedAt: updatedAt ?? this.updatedAt,
   );
 
@@ -179,6 +187,8 @@ class SpreadsheetBook {
     'workbookTitle': parentTitle,
     'cells': cells,
     'cellStyles': cellStyles,
+    'columnWidths': columnWidths,
+    'rowHeights': rowHeights,
     'updatedAt': updatedAt.toIso8601String(),
   };
 
@@ -206,6 +216,8 @@ class SpreadsheetBook {
         ? rawCells.map((key, value) => MapEntry(key.toString().toUpperCase(), value.toString()))
         : <String, String>{},
       cellStyles: styles,
+      columnWidths: _readDimensionMap(json['columnWidths'], 72, 320),
+      rowHeights: _readDimensionMap(json['rowHeights'], 30, 160),
       updatedAt: _readDate(json['updatedAt']),
     );
   }
@@ -217,6 +229,23 @@ class SpreadsheetBook {
     final decoded = jsonDecode(raw) as List<dynamic>;
     return decoded.map((item) => SpreadsheetBook.fromJson(item as Map<String, dynamic>)).toList();
   }
+}
+
+Map<String, double> _readDimensionMap(
+  dynamic value,
+  double minimum,
+  double maximum,
+) {
+  if (value is! Map) return const {};
+  final result = <String, double>{};
+  for (final entry in value.entries) {
+    final number = entry.value;
+    if (number is num && number.isFinite) {
+      result[entry.key.toString()] =
+          number.toDouble().clamp(minimum, maximum).toDouble();
+    }
+  }
+  return result;
 }
 
 DateTime _readDate(dynamic value) {
