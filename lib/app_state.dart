@@ -61,8 +61,16 @@ class AppController extends ChangeNotifier {
 
   Future<void> initialize() async {
     try {
-      themePreset = await _prefs.getString(_themePresetKey) ?? ((await _prefs.getBool(_themeKey) ?? true) ? 'eye' : 'paper');
-      darkMode = themePreset == 'midnight';
+      final savedTheme = await _prefs.getString(_themePresetKey);
+      themePreset = switch (savedTheme) {
+        'eye' => 'warm',
+        'paper' => 'formal',
+        'midnight' => 'premium',
+        'warm' || 'cool' || 'formal' || 'premium' => savedTheme!,
+        _ => ((await _prefs.getBool(_themeKey) ?? true) ? 'warm' : 'formal'),
+      };
+      darkMode = themePreset == 'premium';
+      await _prefs.setString(_themePresetKey, themePreset);
       accentPreset = await _prefs.getString(_accentPresetKey) ?? 'blue';
       fontScale = (await _prefs.getDouble(_fontScaleKey) ?? 1.0).clamp(0.9, 1.2).toDouble();
       cornerRadius = (await _prefs.getDouble(_cornerRadiusKey) ?? 16.0).clamp(10.0, 24.0).toDouble();
@@ -370,11 +378,11 @@ class AppController extends ChangeNotifier {
   void setTheme(bool isDark) => setThemePreset(isDark ? 'midnight' : 'paper');
 
   void setThemePreset(String preset) {
-    if (!const {'paper', 'eye', 'midnight'}.contains(preset)) {
+    if (!const {'warm', 'cool', 'formal', 'premium'}.contains(preset)) {
       return;
     }
     themePreset = preset;
-    darkMode = preset == 'midnight';
+    darkMode = preset == 'premium';
     unawaited(_prefs.setString(_themePresetKey, preset));
     unawaited(_prefs.setBool(_themeKey, darkMode));
     notifyListeners();
