@@ -19,10 +19,31 @@ class _ThemePalette {
   final Color bg, panel, panel2, line, muted, accent, mint, fg;
   final bool dark;
 }
-const _nightPalette = _ThemePalette(bg: Color(0xFF0C120F), panel: Color(0xFF141E18), panel2: Color(0xFF1B2921), line: Color(0xFF304237), muted: Color(0xFF9BAAA0), accent: Color(0xFFC0D2B5), mint: Color(0xFF91C3A7), fg: Color(0xFFE7EFE9), dark: true);
-const _paperPalette = _ThemePalette(bg: Color(0xFFF7F8FB), panel: Color(0xFFFFFFFF), panel2: Color(0xFFF0F2F6), line: Color(0xFFE1E5EC), muted: Color(0xFF697384), accent: Color(0xFF485CB8), mint: Color(0xFF477D9A), fg: Color(0xFF202838), dark: false);
-const _eyePalette = _ThemePalette(bg: Color(0xFFF0F3EC), panel: Color(0xFFFAFCF7), panel2: Color(0xFFE8EEE4), line: Color(0xFFD6E0D2), muted: Color(0xFF627064), accent: Color(0xFF52775B), mint: Color(0xFF648A6C), fg: Color(0xFF243328), dark: false);
-_ThemePalette _activePalette = _eyePalette;
+const _warmPalette = _ThemePalette(
+  bg: Color(0xFFF3EEE6), panel: Color(0xFFFFFCF7),
+  panel2: Color(0xFFECE4D9), line: Color(0xFFD9CEBF),
+  muted: Color(0xFF776D61), accent: Color(0xFF9B7047),
+  mint: Color(0xFF668573), fg: Color(0xFF2D2A25), dark: false,
+);
+const _coolPalette = _ThemePalette(
+  bg: Color(0xFFEDF3FA), panel: Color(0xFFFAFCFF),
+  panel2: Color(0xFFE4ECF6), line: Color(0xFFD0DBE9),
+  muted: Color(0xFF65758A), accent: Color(0xFF4775B7),
+  mint: Color(0xFF438D91), fg: Color(0xFF202B3A), dark: false,
+);
+const _formalPalette = _ThemePalette(
+  bg: Color(0xFFEFF1F4), panel: Color(0xFFFAFBFC),
+  panel2: Color(0xFFE5E8ED), line: Color(0xFFD2D7E0),
+  muted: Color(0xFF687384), accent: Color(0xFF465A76),
+  mint: Color(0xFF557D7A), fg: Color(0xFF252C36), dark: false,
+);
+const _premiumPalette = _ThemePalette(
+  bg: Color(0xFF111316), panel: Color(0xFF1A1D22),
+  panel2: Color(0xFF24282F), line: Color(0xFF373B43),
+  muted: Color(0xFFA7AAB1), accent: Color(0xFFD5B36A),
+  mint: Color(0xFF8CB7A2), fg: Color(0xFFF1EEE7), dark: true,
+);
+_ThemePalette _activePalette = _warmPalette;
 Color get bg => _activePalette.bg;
 Color get panel => _activePalette.panel;
 Color get panel2 => _activePalette.panel2;
@@ -106,9 +127,10 @@ class _MrNoteAppState extends State<MrNoteApp> with WidgetsBindingObserver {
       animation: controller,
       builder: (context, _) {
         _activePalette = switch (controller.themePreset) {
-          'paper' => _paperPalette,
-          'midnight' => _nightPalette,
-          _ => _eyePalette,
+          'cool' => _coolPalette,
+          'formal' => _formalPalette,
+          'premium' => _premiumPalette,
+          _ => _warmPalette,
         };
         final brightness = _activePalette.dark ? Brightness.dark : Brightness.light;
         final accentPair = switch (controller.accentPreset) {
@@ -3724,9 +3746,9 @@ class _SettingsWorkspaceState extends State<SettingsWorkspace> {
       ]),
       Slider(
         value: controller.fontScale,
-        min: .9,
-        max: 1.2,
-        divisions: 6,
+        min: .85,
+        max: 1.35,
+        divisions: 10,
         label: '${(controller.fontScale * 100).round()}%',
         onChanged: controller.setFontScale,
       ),
@@ -3858,13 +3880,11 @@ class _SettingsWorkspaceState extends State<SettingsWorkspace> {
         ),
       ),
     );
-    if (compact) {
-      return SizedBox(
-        width: (MediaQuery.sizeOf(context).width - 69) / 2,
-        child: card,
-      );
-    }
-    return Expanded(child: card);
+    final width = MediaQuery.sizeOf(context).width;
+    return SizedBox(
+      width: compact ? (width - 60) / 2 : (width < 900 ? 190 : 205),
+      child: card,
+    );
   }
 
   @override
@@ -3880,24 +3900,16 @@ class _SettingsWorkspaceState extends State<SettingsWorkspace> {
       SizedBox(height: 6),
       Text('Choose a clean white look or a softer eye-comfort palette for long sessions.', style: TextStyle(color: muted, fontSize: 11, height: 1.5)),
       SizedBox(height: 13),
-      if (compact)
-        Wrap(
-          spacing: 9,
-          runSpacing: 9,
-          children: [
-            _themeOption('paper', 'Paper White', 'Bright and minimal', Color(0xFF485CB8), Color(0xFFFFFFFF)),
-            _themeOption('eye', 'Eye Comfort', 'Soft sage · lower glare', Color(0xFF52775B), Color(0xFFFAFCF7)),
-            _themeOption('midnight', 'Midnight', 'Deep, muted contrast', Color(0xFFC0D2B5), Color(0xFF141E18)),
-          ],
-        )
-      else
-        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          _themeOption('paper', 'Paper White', 'Bright and minimal', Color(0xFF485CB8), Color(0xFFFFFFFF)),
-          SizedBox(width: 9),
-          _themeOption('eye', 'Eye Comfort', 'Soft sage · lower glare', Color(0xFF52775B), Color(0xFFFAFCF7)),
-          SizedBox(width: 9),
-          _themeOption('midnight', 'Midnight', 'Deep, muted contrast', Color(0xFFC0D2B5), Color(0xFF141E18)),
-        ]),
+      Wrap(
+        spacing: 9,
+        runSpacing: 9,
+        children: [
+          _themeOption('warm', 'Warm', 'Soft ivory · calm & natural', Color(0xFF9B7047), Color(0xFFFFFCF7)),
+          _themeOption('cool', 'Cool', 'Fresh blue · focused', Color(0xFF4775B7), Color(0xFFFAFCFF)),
+          _themeOption('formal', 'Formal', 'Slate · clean professional', Color(0xFF465A76), Color(0xFFFAFBFC)),
+          _themeOption('premium', 'Premium', 'Graphite · champagne gold', Color(0xFFD5B36A), Color(0xFF1A1D22)),
+        ],
+      ),
     ])),
     SizedBox(height: 12),
     _designStudio(),
