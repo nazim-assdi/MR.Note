@@ -410,6 +410,8 @@ class _AppShellState extends State<AppShell> {
     final now = DateTime.now();
     var due = normalizeReminderTime(now.add(const Duration(hours: 1)));
     var repeat = 'Never';
+    String? soundUri;
+    var soundLabel = 'Automatic';
     var validationMessage = '';
 
     final today = DateTime(now.year, now.month, now.day);
@@ -489,6 +491,88 @@ class _AppShellState extends State<AppShell> {
                     repeat = value ?? 'Never';
                   }),
                 ),
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: Icon(Icons.music_note_rounded, color: mint),
+                  title: const Text('Alarm sound'),
+                  subtitle: Text(
+                    soundUri == null
+                        ? 'Automatic · device alarm sound'
+                        : soundLabel,
+                    style: TextStyle(color: muted, fontSize: 11),
+                  ),
+                  trailing: Wrap(
+                    spacing: 0,
+                    children: [
+                      IconButton(
+                        tooltip: 'Choose a custom sound',
+                        onPressed: !Platform.isAndroid
+                            ? null
+                            : () async {
+                                try {
+                                  final picked = await NotificationService
+                                      .instance
+                                      .pickCustomAlarmSound();
+                                  if (picked != null && dialogContext.mounted) {
+                                    refresh(() {
+                                      soundUri = picked;
+                                      soundLabel = 'Custom device sound';
+                                    });
+                                  }
+                                } catch (error) {
+                                  if (dialogContext.mounted) {
+                                    ScaffoldMessenger.of(dialogContext)
+                                        .showSnackBar(
+                                      SnackBar(
+                                        content: Text('Could not choose sound: $error'),
+                                      ),
+                                    );
+                                  }
+                                }
+                              },
+                        icon: const Icon(Icons.folder_open_rounded, size: 19),
+                      ),
+                      IconButton(
+                        tooltip: 'Use automatic sound',
+                        onPressed: () => refresh(() {
+                          soundUri = null;
+                          soundLabel = 'Automatic';
+                        }),
+                        icon: const Icon(Icons.restart_alt_rounded, size: 19),
+                      ),
+                    ],
+                  ),
+                ),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton.icon(
+                    onPressed: () async {
+                      try {
+                        final shown = await NotificationService.instance
+                            .showTestNotification(soundUri: soundUri);
+                        if (dialogContext.mounted) {
+                          ScaffoldMessenger.of(dialogContext).showSnackBar(
+                            SnackBar(
+                              content: Text(
+                                shown
+                                    ? 'Test alarm sent. Check your notification sound.'
+                                    : 'Allow notifications to test the alarm.',
+                              ),
+                            ),
+                          );
+                        }
+                      } catch (error) {
+                        if (dialogContext.mounted) {
+                          ScaffoldMessenger.of(dialogContext).showSnackBar(
+                            SnackBar(content: Text('Test alarm failed: $error')),
+                          );
+                        }
+                      }
+                    },
+                    icon: const Icon(Icons.play_arrow_rounded, size: 18),
+                    label: const Text('Test alarm sound'),
+                  ),
+                ),
                 if (validationMessage.isNotEmpty) ...[
                   const SizedBox(height: 8),
                   Align(
@@ -540,6 +624,8 @@ class _AppShellState extends State<AppShell> {
         noteId: selected.id,
         dueAt: normalizeReminderTime(due),
         repeat: repeat,
+        soundUri: soundUri,
+        soundLabel: soundLabel,
       );
       if (mounted) {
         _message(result.message);
@@ -1367,6 +1453,10 @@ class ReminderWorkspace extends StatelessWidget {
                     Text(
                       note?.title ?? 'Note unavailable',
                       style: TextStyle(color: accent, fontSize: 10),
+                    ),
+                    Text(
+                      'Sound · ${r.soundLabel}',
+                      style: TextStyle(color: muted, fontSize: 9),
                     ),
                     if (desktopForegroundOnly)
                       const Text(
