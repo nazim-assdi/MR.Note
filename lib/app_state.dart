@@ -271,6 +271,22 @@ class AppController extends ChangeNotifier {
     _changed();
   }
 
+  void updateSpreadsheetDimensions(
+    String id, {
+    Map<String, double>? columnWidths,
+    Map<String, double>? rowHeights,
+  }) {
+    final index = spreadsheets.indexWhere((book) => book.id == id);
+    if (index < 0 || (columnWidths == null && rowHeights == null)) return;
+    final current = spreadsheets[index];
+    spreadsheets[index] = current.copyWith(
+      columnWidths: columnWidths ?? current.columnWidths,
+      rowHeights: rowHeights ?? current.rowHeights,
+      updatedAt: DateTime.now(),
+    );
+    _changed();
+  }
+
   void restoreSpreadsheetSnapshot(
     String id,
     Map<String, String> cells,
