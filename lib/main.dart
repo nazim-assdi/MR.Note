@@ -1145,7 +1145,7 @@ class _NoteEditorState extends State<NoteEditor> {
     final caret = body.selection.isValid
         ? body.selection.start.clamp(0, current.length).toInt()
         : current.length;
-    final lineStart = caret == 0 ? 0 : current.lastIndexOf('\\n', caret - 1) + 1;
+    final lineStart = caret == 0 ? 0 : current.lastIndexOf('\n', caret - 1) + 1;
     body.value = TextEditingValue(
       text: current.replaceRange(lineStart, lineStart, prefix),
       selection: TextSelection.collapsed(offset: caret + prefix.length),
@@ -1355,7 +1355,7 @@ class _NoteEditorState extends State<NoteEditor> {
                   _noteQuickAction(Icons.title_rounded, 'Heading', () => _insertLinePrefix('## ')),
                   _noteQuickAction(Icons.format_list_bulleted_rounded, 'Bullet list', () => _insertLinePrefix('• ')),
                   _noteQuickAction(Icons.check_box_outline_blank_rounded, 'Checklist', () => _insertLinePrefix('[ ] ')),
-                  _noteQuickAction(Icons.horizontal_rule_rounded, 'Divider', () => _insertText('\\n────────\\n')),
+                  _noteQuickAction(Icons.horizontal_rule_rounded, 'Divider', () => _insertText('\n────────\n')),
                   _noteQuickAction(Icons.today_rounded, 'Insert date', () => _insertText(DateFormat('d MMM yyyy').format(DateTime.now()))),
                 ],
               ),
@@ -2286,7 +2286,7 @@ class _SpreadsheetWorkspaceState extends State<SpreadsheetWorkspace> {
       final fontSize = (style['fontSize'] as num?)?.toDouble() ?? 11;
       final display = _formattedCell(book, engine, entry.key);
       final longestLine = display
-          .split('\\n')
+          .split('\n')
           .map((line) => line.length)
           .fold<int>(0, (max, count) => count > max ? count : max);
       final estimate = longestLine * fontSize * .62 + 22;
