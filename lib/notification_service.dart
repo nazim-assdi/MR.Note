@@ -219,10 +219,12 @@ class NotificationService {
     return hash == 0 ? 1 : hash;
   }
 
-  AndroidNotificationDetails _androidAlarmDetails({String? soundUri}) {
-    final channelId = soundUri == null
-        ? _androidAlarmChannelId
-        : 'mr_note_alarm_custom_${_notificationId(soundUri).toRadixString(16)}';
+  AndroidNotificationDetails _androidAlarmDetails({
+    String? soundUri,
+    bool vibrate = true,
+  }) {
+    final soundKey = '${soundUri ?? 'system'}:${vibrate ? 'vibrate' : 'silent'}';
+    final channelId = 'mr_note_alarm_${_notificationId(soundKey).toRadixString(16)}';
     return AndroidNotificationDetails(
       channelId,
       soundUri == null ? 'MR. Note alarms' : 'MR. Note custom alarm tone',
@@ -233,8 +235,8 @@ class NotificationService {
       category: AndroidNotificationCategory.alarm,
       audioAttributesUsage: AudioAttributesUsage.alarm,
       playSound: true,
-      enableVibration: true,
-      vibrationPattern: Int64List.fromList([0, 450, 180, 450]),
+      enableVibration: vibrate,
+      vibrationPattern: vibrate ? Int64List.fromList([0, 450, 180, 450]) : null,
       autoCancel: true,
       onlyAlertOnce: true,
     );
@@ -331,7 +333,7 @@ class NotificationService {
         scheduledDate: tz.TZDateTime.from(scheduledAt, tz.local),
         notificationDetails: NotificationDetails(
           android: Platform.isAndroid
-              ? _androidAlarmDetails(soundUri: reminder.soundUri)
+              ? _androidAlarmDetails(soundUri: reminder.soundUri, vibrate: reminder.vibrate)
               : null,
           iOS: const DarwinNotificationDetails(
             presentAlert: true,
@@ -482,7 +484,7 @@ class NotificationService {
       body: 'Your reminder sound and notification are ready on this device.',
       notificationDetails: NotificationDetails(
         android: Platform.isAndroid
-            ? _androidAlarmDetails(soundUri: soundUri)
+            ? _androidAlarmDetails(soundUri: soundUri, vibrate: true)
             : null,
         linux: _linuxAlarmDetails(),
         windows: _windowsAlarmDetails(),
