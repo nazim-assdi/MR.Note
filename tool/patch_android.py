@@ -215,6 +215,95 @@ def create_launcher_icons() -> None:
     )
 
 
+from pathlib import Path
+
+MAIN_ACTIVITY_KOTLIN = r"""package com.ntech.mr_note
+
+import android.app.Activity
+import android.content.Intent
+import android.net.Uri
+import io.flutter.embedding.android.FlutterActivity
+import io.flutter.embedding.engine.FlutterEngine
+import io.flutter.plugin.common.MethodChannel
+
+class MainActivity : FlutterActivity() {
+    private val channelName = "com.ntech.mrnote/alarm_sounds"
+    private val pickerRequestCode = 8731
+    private var pendingSoundResult: MethodChannel.Result? = null
+
+    override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
+        super.configureFlutterEngine(flutterEngine)
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, channelName)
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "pickAlarmSound" -> {
+                        if (pendingSoundResult != null) {
+                            result.error("picker_busy", "The sound picker is already open.", null)
+                        } else {
+                            openSoundPicker(result)
+                        }
+                    }
+                    else -> result.notImplemented()
+                }
+            }
+    }
+
+    private fun openSoundPicker(result: MethodChannel.Result) {
+        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE)
+            type = "audio/*"
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            addFlags(Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
+        }
+        pendingSoundResult = result
+        try {
+            startActivityForResult(intent, pickerRequestCode)
+        } catch (error: Exception) {
+            pendingSoundResult = null
+            result.error("sound_picker_unavailable", error.message, null)
+        }
+    }
+
+    @Deprecated("Deprecated by Android; retained for the document picker result.")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode != pickerRequestCode) return
+        val callback = pendingSoundResult ?: return
+        pendingSoundResult = null
+        if (resultCode != Activity.RESULT_OK) {
+            callback.success(null)
+            return
+        }
+        val uri: Uri? = data?.data
+        if (uri == null) {
+            callback.success(null)
+            return
+        }
+        try {
+            val flags = data.flags and Intent.FLAG_GRANT_READ_URI_PERMISSION
+            if (flags != 0) {
+                contentResolver.takePersistableUriPermission(uri, flags)
+            }
+        } catch (_: SecurityException) {
+            // The picker may already grant stable access through the provider.
+        }
+        callback.success(uri.toString())
+    }
+}
+"""
+
+def patch_main_activity() -> None:
+    package_dir = (
+        ROOT / "android" / "app" / "src" / "main" / "kotlin"
+        / "com" / "ntech" / "mr_note"
+    )
+    package_dir.mkdir(parents=True, exist_ok=True)
+    (package_dir / "MainActivity.kt").write_text(
+        MAIN_ACTIVITY_KOTLIN,
+        encoding="utf-8",
+    )
+
+
 def main() -> None:
     gradle = ROOT / 'android' / 'app' / 'build.gradle.kts'
     groovy = ROOT / 'android' / 'app' / 'build.gradle'
@@ -227,6 +316,7 @@ def main() -> None:
     patch_maven_mirrors()
     manifest = ROOT / 'android' / 'app' / 'src' / 'main' / 'AndroidManifest.xml'
     patch_manifest(manifest)
+    patch_main_activity()
     create_launcher_icons()
 
 
