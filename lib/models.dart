@@ -86,6 +86,7 @@ class Reminder {
     this.enabled = true,
     this.soundUri,
     this.soundLabel = 'Automatic',
+    this.vibrate = true,
   });
 
   final String id;
@@ -96,6 +97,7 @@ class Reminder {
   final bool enabled;
   final String? soundUri;
   final String soundLabel;
+  final bool vibrate;
 
   Reminder copyWith({
     DateTime? dueAt,
@@ -103,6 +105,7 @@ class Reminder {
     String? repeat,
     String? soundUri,
     String? soundLabel,
+    bool? vibrate,
     bool clearSound = false,
   }) => Reminder(
         id: id,
@@ -113,6 +116,7 @@ class Reminder {
         enabled: enabled ?? this.enabled,
         soundUri: clearSound ? null : soundUri ?? this.soundUri,
         soundLabel: clearSound ? 'Automatic' : soundLabel ?? this.soundLabel,
+        vibrate: vibrate ?? this.vibrate,
       );
 
   Map<String, dynamic> toJson() => {
@@ -124,6 +128,7 @@ class Reminder {
         'enabled': enabled,
         'soundUri': soundUri,
         'soundLabel': soundLabel,
+        'vibrate': vibrate,
       };
 
   factory Reminder.fromJson(Map<String, dynamic> json) => Reminder(
@@ -135,6 +140,7 @@ class Reminder {
         enabled: json['enabled'] as bool? ?? true,
         soundUri: json['soundUri']?.toString(),
         soundLabel: (json['soundLabel'] ?? 'Automatic').toString(),
+        vibrate: json['vibrate'] as bool? ?? true,
       );
 
   static String encodeAll(List<Reminder> items) => jsonEncode(items.map((r) => r.toJson()).toList());
