@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:timezone/data/latest_all.dart' as tzdata;
@@ -58,6 +59,7 @@ class NotificationService {
   static final NotificationService instance = NotificationService._();
 
   static const _androidAlarmChannelId = 'mr_note_alarm_v2';
+  static const _alarmSoundChannel = MethodChannel('com.ntech.mrnote/alarm_sounds');
   static const _notificationBody = 'A reminder from MR. Note';
 
   final FlutterLocalNotificationsPlugin _plugin =
@@ -217,21 +219,31 @@ class NotificationService {
     return hash == 0 ? 1 : hash;
   }
 
-  AndroidNotificationDetails _androidAlarmDetails() =>
-      AndroidNotificationDetails(
-        _androidAlarmChannelId,
-        'MR. Note alarms',
-        channelDescription: 'Sound and vibration for note reminders',
-        importance: Importance.max,
-        priority: Priority.max,
-        category: AndroidNotificationCategory.alarm,
-        audioAttributesUsage: AudioAttributesUsage.alarm,
-        playSound: true,
-        enableVibration: true,
-        vibrationPattern: Int64List.fromList([0, 450, 180, 450]),
-        autoCancel: true,
-        onlyAlertOnce: true,
-      );
+  AndroidNotificationDetails _androidAlarmDetails({String? soundUri}) {
+    final channelId = soundUri == null
+        ? _androidAlarmChannelId
+        : 'mr_note_alarm_custom_${_notificationId(soundUri).toRadixString(16)}';
+    return AndroidNotificationDetails(
+      channelId,
+      soundUri == null ? 'MR. Note alarms' : 'MR. Note custom alarm tone',
+      channelDescription: 'Sound and vibration for note reminders',
+      sound: soundUri == null ? null : UriAndroidNotificationSound(soundUri),
+      importance: Importance.max,
+      priority: Priority.max,
+      category: AndroidNotificationCategory.alarm,
+      audioAttributesUsage: AudioAttributesUsage.alarm,
+      playSound: true,
+      enableVibration: true,
+      vibrationPattern: Int64List.fromList([0, 450, 180, 450]),
+      autoCancel: true,
+      onlyAlertOnce: true,
+    );
+  }
+
+  Future<String?> pickCustomAlarmSound() async {
+    if (!Platform.isAndroid) return null;
+    return _alarmSoundChannel.invokeMethod<String>('pickAlarmSound');
+  }
 
   WindowsNotificationDetails _windowsAlarmDetails() =>
       const WindowsNotificationDetails(
@@ -318,7 +330,9 @@ class NotificationService {
         body: _notificationBody,
         scheduledDate: tz.TZDateTime.from(scheduledAt, tz.local),
         notificationDetails: NotificationDetails(
-          android: Platform.isAndroid ? _androidAlarmDetails() : null,
+          android: Platform.isAndroid
+              ? _androidAlarmDetails(soundUri: reminder.soundUri)
+              : null,
           iOS: const DarwinNotificationDetails(
             presentAlert: true,
             presentBadge: true,
@@ -455,7 +469,7 @@ class NotificationService {
     }
   }
 
-  Future<bool> showTestNotification() async {
+  Future<bool> showTestNotification({String? soundUri}) async {
     await initialize();
     final allowed = await requestPermissions();
     if (!allowed) {
@@ -467,7 +481,9 @@ class NotificationService {
       title: 'MR. Note is ready',
       body: 'Your reminder sound and notification are ready on this device.',
       notificationDetails: NotificationDetails(
-        android: Platform.isAndroid ? _androidAlarmDetails() : null,
+        android: Platform.isAndroid
+            ? _androidAlarmDetails(soundUri: soundUri)
+            : null,
         linux: _linuxAlarmDetails(),
         windows: _windowsAlarmDetails(),
         iOS: const DarwinNotificationDetails(
