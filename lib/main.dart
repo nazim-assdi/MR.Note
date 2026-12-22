@@ -2117,6 +2117,9 @@ class SpreadsheetWorkspace extends StatefulWidget {
 class _SpreadsheetWorkspaceState extends State<SpreadsheetWorkspace> {
   int _columnCount = 26;
   int _rowCount = 100;
+  bool _responsiveGridInitialized = false;
+  bool _lastGridWasMobile = false;
+  bool _autoFitAfterMobileEdit = true;
   String? _bookId;
   String _selectedCell = 'A1';
   String _selectionAnchor = 'A1';
@@ -2160,6 +2163,19 @@ class _SpreadsheetWorkspaceState extends State<SpreadsheetWorkspace> {
     _rowHeaderVertical.addListener(_syncBodyRows);
     _syncFormula();
     _ensureGridSize();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final mobile = MediaQuery.sizeOf(context).width < 600;
+    if (!_responsiveGridInitialized || mobile != _lastGridWasMobile) {
+      _responsiveGridInitialized = true;
+      _lastGridWasMobile = mobile;
+      _columnCount = mobile ? 12 : 26;
+      _rowCount = mobile ? 40 : 100;
+      _ensureGridSize();
+    }
   }
 
   @override
@@ -2314,17 +2330,19 @@ class _SpreadsheetWorkspaceState extends State<SpreadsheetWorkspace> {
     _selectCell(address, book);
   }
 
+  bool get _isMobile => MediaQuery.sizeOf(context).width < 600;
+
   double _columnWidth(SpreadsheetBook book, int column) =>
-      (book.columnWidths[_columnName(column)] ?? 136)
-          .clamp(72, 320)
+      (book.columnWidths[_columnName(column)] ?? (_isMobile ? 104 : 136))
+          .clamp(_isMobile ? 88 : 72, _isMobile ? 240 : 320)
           .toDouble();
 
   double _rowHeight(SpreadsheetBook book, int row) =>
-      (book.rowHeights[row.toString()] ?? 36)
-          .clamp(30, 160)
+      (book.rowHeights[row.toString()] ?? (_isMobile ? 38 : 36))
+          .clamp(32, 160)
           .toDouble();
 
-  void _autoFitDimensions(SpreadsheetBook book) {
+  void _autoFitDimensions(SpreadsheetBook book, {bool showMessage = true}) {
     final engine = SpreadsheetEngine(book.cells);
     final widths = <String, double>{...book.columnWidths};
     final heights = <String, double>{...book.rowHeights};
@@ -2347,8 +2365,10 @@ class _SpreadsheetWorkspaceState extends State<SpreadsheetWorkspace> {
 
     for (var column = 1; column <= _columnCount; column++) {
       final name = _columnName(column);
-      widths[name] =
-          (longestByColumn[column] ?? 92).clamp(72, 320).toDouble();
+      final fallbackWidth = _isMobile ? 104.0 : 136.0;
+      widths[name] = (longestByColumn[column] ?? fallbackWidth)
+          .clamp(_isMobile ? 88 : 72, _isMobile ? 240 : 320)
+          .toDouble();
     }
 
     final linesByRow = <int, double>{};
@@ -2375,7 +2395,7 @@ class _SpreadsheetWorkspaceState extends State<SpreadsheetWorkspace> {
       columnWidths: widths,
       rowHeights: heights,
     );
-    if (mounted) {
+    if (showMessage && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Columns and wrapped rows fitted to their contents.')),
       );
@@ -2743,6 +2763,10 @@ class _SpreadsheetWorkspaceState extends State<SpreadsheetWorkspace> {
     _editBefore = null;
     setState(() => _editingCell = null);
     _commitSnapshot(before);
+    final currentBook = _book;
+    if (_isMobile && _autoFitAfterMobileEdit && currentBook != null) {
+      _autoFitDimensions(currentBook, showMessage: false);
+    }
     if (moveDown) {
       _moveSelection(0, 1);
       return;
@@ -2764,6 +2788,8 @@ class _SpreadsheetWorkspaceState extends State<SpreadsheetWorkspace> {
       );
     }
     widget.controller.updateSpreadsheetCell(book.id, _selectedCell, value, notify: false);
+    // Refresh dependent formula cells while the user is still typing on mobile.
+    if (_isMobile && mounted) setState(() {});
   }
 
   void _onCellChanged(String value) {
@@ -3294,6 +3320,10 @@ class _SpreadsheetWorkspaceState extends State<SpreadsheetWorkspace> {
         _selectCell(address, book);
         _startEditing();
       },
+      onLongPress: () {
+        _selectCell(address, book);
+        _startEditing();
+      },
       child: Container(
         width: _columnWidth(book, position.$1),
         height: _rowHeight(book, position.$2),
@@ -3511,15 +3541,15 @@ class _SpreadsheetWorkspaceState extends State<SpreadsheetWorkspace> {
                     tooltip: 'Grid options',
                     onSelected: (value) => setState(() {
                       if (value == 'rows') {
-                        _rowCount += 100;
+                        _rowCount += mobile ? 20 : 100;
                       }
                       if (value == 'columns') {
-                        _columnCount += 5;
+                        _columnCount += mobile ? 3 : 5;
                       }
                     }),
-                    itemBuilder: (context) => const [
-                      PopupMenuItem(value: 'rows', child: Text('Add 100 rows')),
-                      PopupMenuItem(value: 'columns', child: Text('Add 5 columns')),
+                    itemBuilder: (context) => [
+                      PopupMenuItem(value: 'rows', child: Text(mobile ? 'Add 20 rows' : 'Add 100 rows')),
+                      PopupMenuItem(value: 'columns', child: Text(mobile ? 'Add 3 columns' : 'Add 5 columns')),
                     ],
                     icon: Icon(Icons.more_horiz_rounded, color: muted),
                   ),
@@ -3695,9 +3725,19 @@ class _SpreadsheetWorkspaceState extends State<SpreadsheetWorkspace> {
                       onSubmitted: (value) {
                         _applyFormula(value);
                         _commitFormulaEdit();
+                        final current = _book;
+                        if (_isMobile && _autoFitAfterMobileEdit && current != null) {
+                          _autoFitDimensions(current, showMessage: false);
+                        }
                         _gridFocus.requestFocus();
                       },
-                      onEditingComplete: _commitFormulaEdit,
+                      onEditingComplete: () {
+                        _commitFormulaEdit();
+                        final current = _book;
+                        if (_isMobile && _autoFitAfterMobileEdit && current != null) {
+                          _autoFitDimensions(current, showMessage: false);
+                        }
+                      },
                       decoration: const InputDecoration(
                         hintText: 'Type a value or formula, e.g. =SUM(B2:B8)',
                         filled: false,
@@ -3837,9 +3877,85 @@ class _SpreadsheetWorkspaceState extends State<SpreadsheetWorkspace> {
               ),
             ),
           ),
-          if (!compactKeyboard) const SizedBox(height: 8),
-          if (!compactKeyboard)
-          const SizedBox(height: 8),
+          if (mobile && !keyboardVisible)
+            Padding(
+              padding: const EdgeInsets.only(top: 5, bottom: 3),
+              child: SizedBox(
+                height: 42,
+                child: SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
+                    children: [
+                      IconButton(
+                        tooltip: 'Edit selected cell',
+                        onPressed: () => _startEditing(),
+                        icon: const Icon(Icons.edit_note_rounded),
+                      ),
+                      IconButton(
+                        tooltip: 'Undo',
+                        onPressed: _undoStack.isEmpty ? null : _undo,
+                        icon: const Icon(Icons.undo_rounded),
+                      ),
+                      IconButton(
+                        tooltip: 'Redo',
+                        onPressed: _redoStack.isEmpty ? null : _redo,
+                        icon: const Icon(Icons.redo_rounded),
+                      ),
+                      IconButton(
+                        tooltip: 'AutoSum',
+                        onPressed: _autoSum,
+                        icon: const Icon(Icons.functions_rounded),
+                      ),
+                      IconButton(
+                        tooltip: 'Wrap text',
+                        onPressed: () => _applyStyle('wrap', !_styleEnabled('wrap')),
+                        color: _styleEnabled('wrap') ? accent : muted,
+                        icon: const Icon(Icons.wrap_text_rounded),
+                      ),
+                      IconButton(
+                        tooltip: 'Auto fit columns and rows',
+                        onPressed: () => _autoFitDimensions(book),
+                        icon: const Icon(Icons.fit_screen_rounded),
+                      ),
+                      PopupMenuButton<String>(
+                        tooltip: 'More spreadsheet tools',
+                        onSelected: (value) {
+                          switch (value) {
+                            case 'fit_toggle':
+                              setState(() => _autoFitAfterMobileEdit = !_autoFitAfterMobileEdit);
+                              break;
+                            case 'paste':
+                              _pasteCells();
+                              break;
+                            case 'copy':
+                              _exportCsv();
+                              break;
+                            case 'add_row':
+                              setState(() => _rowCount += 20);
+                              break;
+                            case 'add_column':
+                              setState(() => _columnCount += 3);
+                              break;
+                          }
+                        },
+                        itemBuilder: (context) => [
+                          PopupMenuItem(
+                            value: 'fit_toggle',
+                            child: Text(_autoFitAfterMobileEdit ? 'Turn off auto-size after edit' : 'Turn on auto-size after edit'),
+                          ),
+                          const PopupMenuItem(value: 'paste', child: Text('Paste CSV / cells')),
+                          const PopupMenuItem(value: 'copy', child: Text('Copy as CSV')),
+                          const PopupMenuItem(value: 'add_row', child: Text('Add 20 rows')),
+                          const PopupMenuItem(value: 'add_column', child: Text('Add 3 columns')),
+                        ],
+                        icon: const Icon(Icons.more_horiz_rounded),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          if (!compactKeyboard) const SizedBox(height: 5),
           Container(
             height: 40,
             padding: const EdgeInsets.only(left: 5, right: 7),
