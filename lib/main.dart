@@ -1770,11 +1770,10 @@ class ReminderWorkspace extends StatelessWidget {
                   Switch(
                     value: r.enabled,
                     onChanged: (_) async {
+                      final messenger = ScaffoldMessenger.of(context);
                       final result = await controller.toggleReminder(r);
-                      if (!context.mounted) {
-                        return;
-                      }
-                      ScaffoldMessenger.of(context).showSnackBar(
+                      if (!messenger.mounted) return;
+                      messenger.showSnackBar(
                         SnackBar(content: Text(result.message)),
                       );
                     },
@@ -1787,9 +1786,10 @@ class ReminderWorkspace extends StatelessWidget {
                         if (action == 'edit') {
                           onEdit(r);
                         } else if (action == 'snooze') {
+                          final messenger = ScaffoldMessenger.of(context);
                           final result = await controller.snoozeReminder(r);
-                          if (!context.mounted) return;
-                          ScaffoldMessenger.of(context).showSnackBar(
+                          if (!messenger.mounted) return;
+                          messenger.showSnackBar(
                             SnackBar(content: Text(result.message)),
                           );
                         } else if (action == 'delete') {
@@ -1835,9 +1835,10 @@ class ReminderWorkspace extends StatelessWidget {
                     IconButton(
                       tooltip: 'Snooze 5 minutes',
                       onPressed: () async {
+                        final messenger = ScaffoldMessenger.of(context);
                         final result = await controller.snoozeReminder(r);
-                        if (!context.mounted) return;
-                        ScaffoldMessenger.of(context).showSnackBar(
+                        if (!messenger.mounted) return;
+                        messenger.showSnackBar(
                           SnackBar(content: Text(result.message)),
                         );
                       },
