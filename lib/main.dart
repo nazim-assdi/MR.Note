@@ -1632,21 +1632,43 @@ class ReminderWorkspace extends StatelessWidget {
                 final r = reminders[index];
                 final found = controller.notes.where((n) => n.id == r.noteId);
                 final note = found.isEmpty ? null : found.first;
+                final now = DateTime.now();
+                final nextAt = nextReminderOccurrence(
+                  dueAt: r.dueAt,
+                  repeat: r.repeat,
+                  now: now,
+                );
+                final remaining = nextAt?.difference(now);
+                final relativeTime = !r.enabled
+                    ? 'Paused'
+                    : remaining == null
+                        ? 'Missed'
+                        : remaining.inDays >= 1
+                            ? 'In ${remaining.inDays}d'
+                            : remaining.inHours >= 1
+                                ? 'In ${remaining.inHours}h'
+                                : remaining.inMinutes >= 1
+                                    ? 'In ${remaining.inMinutes}m'
+                                    : 'Due now';
                 return _Panel(child: Row(children: [
                   Container(width: 42, height: 42, decoration: BoxDecoration(color: mint.withValues(alpha: .12), borderRadius: BorderRadius.circular(uiRadius * .72)), child: Icon(Icons.alarm_rounded, color: mint)),
                   const SizedBox(width: 12),
                   Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text(r.title, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13)),
                     Text(
-                      '${DateFormat('EEE, d MMM • h:mm a').format(r.dueAt.toLocal())}  •  ${r.repeat}',
-                      style: TextStyle(color: muted, fontSize: 10),
+                      '${DateFormat('EEE, d MMM • h:mm a').format((nextAt ?? r.dueAt).toLocal())}  •  ${r.repeat}  ·  $relativeTime',
+                      style: TextStyle(
+                        color: relativeTime == 'Missed' ? const Color(0xFFC65D66) : muted,
+                        fontSize: 10,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
                     Text(
                       note?.title ?? 'Note unavailable',
                       style: TextStyle(color: accent, fontSize: 10),
                     ),
                     Text(
-                      'Sound · ${r.soundLabel}',
+                      'Sound · ${r.soundLabel}  ·  ${r.vibrate ? 'Vibration on' : 'Vibration off'}',
                       style: TextStyle(color: muted, fontSize: 9),
                     ),
                     if (desktopForegroundOnly)
@@ -1668,24 +1690,59 @@ class ReminderWorkspace extends StatelessWidget {
                     },
                     activeThumbColor: mint,
                   ),
-                  IconButton(
-                    tooltip: 'Snooze 5 minutes',
-                    onPressed: () async {
-                      final result = await controller.snoozeReminder(r);
-                      if (!context.mounted) {
-                        return;
-                      }
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(content: Text(result.message)),
-                      );
-                    },
-                    icon: Icon(Icons.snooze_rounded, color: accent, size: 18),
-                  ),
-                  IconButton(
-                    tooltip: 'Delete reminder',
-                    onPressed: () => controller.deleteReminder(r),
-                    icon: Icon(Icons.close_rounded, color: muted, size: 18),
-                  ),
+                  if (compact)
+                    PopupMenuButton<String>(
+                      tooltip: 'Reminder actions',
+                      onSelected: (action) async {
+                        if (action == 'snooze') {
+                          final result = await controller.snoozeReminder(r);
+                          if (!context.mounted) return;
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(content: Text(result.message)),
+                          );
+                        } else if (action == 'delete') {
+                          await controller.deleteReminder(r);
+                        }
+                      },
+                      itemBuilder: (context) => const [
+                        PopupMenuItem(
+                          value: 'snooze',
+                          child: ListTile(
+                            dense: true,
+                            contentPadding: EdgeInsets.zero,
+                            leading: Icon(Icons.snooze_rounded),
+                            title: Text('Snooze 5 minutes'),
+                          ),
+                        ),
+                        PopupMenuItem(
+                          value: 'delete',
+                          child: ListTile(
+                            dense: true,
+                            contentPadding: EdgeInsets.zero,
+                            leading: Icon(Icons.delete_outline_rounded),
+                            title: Text('Delete reminder'),
+                          ),
+                        ),
+                      ],
+                    )
+                  else ...[
+                    IconButton(
+                      tooltip: 'Snooze 5 minutes',
+                      onPressed: () async {
+                        final result = await controller.snoozeReminder(r);
+                        if (!context.mounted) return;
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(content: Text(result.message)),
+                        );
+                      },
+                      icon: Icon(Icons.snooze_rounded, color: accent, size: 18),
+                    ),
+                    IconButton(
+                      tooltip: 'Delete reminder',
+                      onPressed: () => controller.deleteReminder(r),
+                      icon: Icon(Icons.close_rounded, color: muted, size: 18),
+                    ),
+                  ],
                 ]));
               },
             )),
