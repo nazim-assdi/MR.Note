@@ -411,12 +411,13 @@ class _AppShellState extends State<AppShell> {
                           refresh(() => busy = true);
                           try {
                             await widget.controller.connectGoogleAccount();
-                            if (dialogContext.mounted) {
-                              Navigator.pop(dialogContext);
-                            }
+                            if (!mounted || !dialogContext.mounted) return;
+                            Navigator.pop(dialogContext);
                             _message('Google account connected. Automatic sync is on.');
                           } catch (error) {
-                            _message('Could not connect Google account: $error');
+                            if (mounted) {
+                              _message('Could not connect Google account: $error');
+                            }
                           } finally {
                             if (dialogContext.mounted) {
                               refresh(() => busy = false);
@@ -436,9 +437,8 @@ class _AppShellState extends State<AppShell> {
                 OutlinedButton.icon(
                   onPressed: () async {
                     await widget.controller.disconnectSupabase();
-                    if (dialogContext.mounted) {
-                      Navigator.pop(dialogContext);
-                    }
+                    if (!mounted || !dialogContext.mounted) return;
+                    Navigator.pop(dialogContext);
                     _message('Account disconnected. Your local data stays on this device.');
                   },
                   icon: Icon(Icons.logout_rounded),
