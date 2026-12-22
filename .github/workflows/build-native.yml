@@ -96,8 +96,6 @@ jobs:
       - name: Format, analyze and test
         run: |
           dart format lib test
-          echo '--- Formatted source around async-context lint ---'
-          nl -ba lib/main.dart | sed -n '2768,2800p'
           flutter analyze --no-pub
           flutter test --no-pub test/
       - name: Build universal release APK (retry transient Maven failures)
@@ -169,8 +167,6 @@ jobs:
       - name: Format, analyze and test
         run: |
           dart format lib test
-          echo '--- Formatted source around async-context lint ---'
-          nl -ba lib/main.dart | sed -n '2768,2800p'
           flutter analyze --no-pub
           flutter test --no-pub test/
       - name: Build Windows release
@@ -251,8 +247,6 @@ jobs:
       - name: Format, analyze and test
         run: |
           dart format lib test
-          echo '--- Formatted source around async-context lint ---'
-          nl -ba lib/main.dart | sed -n '2768,2800p'
           flutter analyze --no-pub
           flutter test --no-pub test/
       - name: Build Linux release
