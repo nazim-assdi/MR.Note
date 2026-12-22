@@ -1656,8 +1656,13 @@ class NoteDetailPage extends StatelessWidget {
 }
 
 class ReminderWorkspace extends StatelessWidget {
-  const ReminderWorkspace({super.key, required this.controller});
+  const ReminderWorkspace({
+    super.key,
+    required this.controller,
+    required this.onEdit,
+  });
   final AppController controller;
+  final ValueChanged<Reminder> onEdit;
   @override
   Widget build(BuildContext context) {
     final reminders = [...controller.reminders]
@@ -1747,7 +1752,9 @@ class ReminderWorkspace extends StatelessWidget {
                     PopupMenuButton<String>(
                       tooltip: 'Reminder actions',
                       onSelected: (action) async {
-                        if (action == 'snooze') {
+                        if (action == 'edit') {
+                          onEdit(r);
+                        } else if (action == 'snooze') {
                           final result = await controller.snoozeReminder(r);
                           if (!context.mounted) return;
                           ScaffoldMessenger.of(context).showSnackBar(
@@ -1758,6 +1765,15 @@ class ReminderWorkspace extends StatelessWidget {
                         }
                       },
                       itemBuilder: (context) => const [
+                        PopupMenuItem(
+                          value: 'edit',
+                          child: ListTile(
+                            dense: true,
+                            contentPadding: EdgeInsets.zero,
+                            leading: Icon(Icons.edit_outlined),
+                            title: Text('Edit reminder'),
+                          ),
+                        ),
                         PopupMenuItem(
                           value: 'snooze',
                           child: ListTile(
@@ -1779,6 +1795,11 @@ class ReminderWorkspace extends StatelessWidget {
                       ],
                     )
                   else ...[
+                    IconButton(
+                      tooltip: 'Edit reminder',
+                      onPressed: () => onEdit(r),
+                      icon: Icon(Icons.edit_outlined, color: muted, size: 18),
+                    ),
                     IconButton(
                       tooltip: 'Snooze 5 minutes',
                       onPressed: () async {
