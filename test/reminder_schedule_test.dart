@@ -10,6 +10,18 @@ void main() {
       );
     });
 
+    test('rounds snooze targets up so the five-minute delay is never shortened', () {
+      final target = DateTime(2026, 12, 22, 10, 0, 58, 400);
+      expect(
+        roundReminderTimeUp(target),
+        DateTime(2026, 12, 22, 10, 1),
+      );
+      expect(
+        roundReminderTimeUp(DateTime(2026, 12, 22, 10, 1)),
+        DateTime(2026, 12, 22, 10, 1),
+      );
+    });
+
     test('does not schedule a one-time reminder in the past', () {
       final next = nextReminderOccurrence(
         dueAt: DateTime(2026, 12, 15, 9, 30),
