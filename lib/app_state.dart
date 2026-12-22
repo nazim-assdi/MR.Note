@@ -627,7 +627,7 @@ class AppController extends ChangeNotifier {
       id: _id(),
       title: 'Snoozed · ${reminder.title}',
       noteId: reminder.noteId,
-      dueAt: normalizeReminderTime(DateTime.now().add(delay)),
+      dueAt: roundReminderTimeUp(DateTime.now().add(delay)),
       repeat: 'Never',
       soundUri: reminder.soundUri,
       soundLabel: reminder.soundLabel,
