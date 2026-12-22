@@ -2379,7 +2379,7 @@ class _SpreadsheetWorkspaceState extends State<SpreadsheetWorkspace> {
       if (style['wrap'] != true) continue;
       final fontSize = (style['fontSize'] as num?)?.toDouble() ?? 11;
       final text = _formattedCell(book, engine, entry.key);
-      final width = widths[_columnName(position.$1)] ?? 136;
+      final width = widths[_columnName(position.$1)] ?? (_isMobile ? 104 : 136);
       final charsPerLine =
           ((width - 18) / (fontSize * .58)).floor().clamp(1, 200);
       final lines = (text.length / charsPerLine).ceil().clamp(1, 8);
@@ -3353,7 +3353,7 @@ class _SpreadsheetWorkspaceState extends State<SpreadsheetWorkspace> {
                 maxLines: 1,
                 onChanged: _onCellChanged,
                 onSubmitted: (_) => _finishEditing(moveDown: true),
-                textInputAction: TextInputAction.done,
+                textInputAction: TextInputAction.next,
                 textAlign: style['align'] == 'center'
                     ? TextAlign.center
                     : style['align'] == 'right'
@@ -3516,8 +3516,8 @@ class _SpreadsheetWorkspaceState extends State<SpreadsheetWorkspace> {
                             _selectionExtent = 'A1';
                             _nameBox.text = 'A1';
                             _editingCell = null;
-                            _rowCount = 100;
-                            _columnCount = 26;
+                            _rowCount = mobile ? 40 : 100;
+                            _columnCount = mobile ? 12 : 26;
                             _syncFormula();
                             _ensureGridSize();
                           });
@@ -3881,7 +3881,7 @@ class _SpreadsheetWorkspaceState extends State<SpreadsheetWorkspace> {
             Padding(
               padding: const EdgeInsets.only(top: 5, bottom: 3),
               child: SizedBox(
-                height: 42,
+                height: 48,
                 child: SingleChildScrollView(
                   scrollDirection: Axis.horizontal,
                   child: Row(
