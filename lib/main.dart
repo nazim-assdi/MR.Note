@@ -1182,16 +1182,26 @@ class NoteEditor extends StatefulWidget {
   State<NoteEditor> createState() => _NoteEditorState();
 }
 
-class _NoteEditorState extends State<NoteEditor> {
+class _NoteEditorState extends State<NoteEditor> with WidgetsBindingObserver {
   late final TextEditingController title, body, tags;
   Timer? _saveTimer;
   String? _pendingFolder;
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     title = TextEditingController(text: widget.note.title);
     body = TextEditingController(text: widget.note.body);
     tags = TextEditingController(text: widget.note.tags.join(', '));
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.inactive ||
+        state == AppLifecycleState.paused ||
+        state == AppLifecycleState.detached) {
+      _save();
+    }
   }
 
   @override
@@ -1207,6 +1217,7 @@ class _NoteEditorState extends State<NoteEditor> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _flushNote(widget.note.id);
     title.dispose();
     body.dispose();
