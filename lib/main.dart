@@ -1192,6 +1192,7 @@ class _NoteEditorState extends State<NoteEditor> with WidgetsBindingObserver {
   late final TextEditingController title, body, tags;
   Timer? _saveTimer;
   String? _pendingFolder;
+  bool _hasPendingChanges = false;
   @override
   void initState() {
     super.initState();
@@ -1232,6 +1233,7 @@ class _NoteEditorState extends State<NoteEditor> with WidgetsBindingObserver {
   }
 
   void _queueSave({String? folder}) {
+    _hasPendingChanges = true;
     if (folder != null) _pendingFolder = folder;
     _saveTimer?.cancel();
     _saveTimer = Timer(const Duration(milliseconds: 450), () {
@@ -1240,11 +1242,16 @@ class _NoteEditorState extends State<NoteEditor> with WidgetsBindingObserver {
   }
 
   void _save({String? folder}) {
-    if (folder != null) _pendingFolder = folder;
+    if (folder != null) {
+      _hasPendingChanges = true;
+      _pendingFolder = folder;
+    }
     _flushNote(widget.note.id);
   }
 
   void _flushNote(String noteId) {
+    if (!_hasPendingChanges) return;
+    _hasPendingChanges = false;
     _saveTimer?.cancel();
     _saveTimer = null;
     final folder = _pendingFolder;
