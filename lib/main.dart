@@ -677,6 +677,7 @@ class _AppShellState extends State<AppShell> {
               ),
             ),
           ),
+          ),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(dialogContext, false),
