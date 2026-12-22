@@ -3346,10 +3346,13 @@ class _SpreadsheetWorkspaceState extends State<SpreadsheetWorkspace> {
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: () => _selectCell(address, book),
-      onPanStart: (_) => _beginRangeDrag(address, book),
-      onPanUpdate: (details) => _updateSelectionFromGlobal(details.globalPosition),
-      onPanEnd: (_) => _dragSelecting = false,
-      onPanCancel: () => _dragSelecting = false,
+      // On touch screens, reserve swipes for two-axis scrolling; desktop keeps drag selection.
+      onPanStart: _isMobile ? null : (_) => _beginRangeDrag(address, book),
+      onPanUpdate: _isMobile
+          ? null
+          : (details) => _updateSelectionFromGlobal(details.globalPosition),
+      onPanEnd: _isMobile ? null : (_) => _dragSelecting = false,
+      onPanCancel: _isMobile ? null : () => _dragSelecting = false,
       onDoubleTap: () {
         _selectCell(address, book);
         _startEditing();
