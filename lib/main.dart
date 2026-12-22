@@ -475,8 +475,13 @@ class _AppShellState extends State<AppShell> {
           title: const Text('Create a reminder'),
           content: SizedBox(
             width: 370,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                maxHeight: MediaQuery.sizeOf(dialogContext).height * .62,
+              ),
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
               children: [
                 TextField(
                   controller: title,
@@ -652,8 +657,9 @@ class _AppShellState extends State<AppShell> {
                 Text(
                   'Alarm uses this device’s local time.',
                   style: TextStyle(color: muted, fontSize: 10),
-                ),
-              ],
+                  ),
+                ],
+              ),
             ),
           ),
           actions: [
