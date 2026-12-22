@@ -450,21 +450,36 @@ class _AppShellState extends State<AppShell> {
       ),
     );
   }
-  Future<void> _addReminder(Note? note) async {
+  Future<void> _addReminder(Note? note, {Reminder? existing}) async {
     final notes = widget.controller.notes.where((n) => !n.trashed).toList();
     if (notes.isEmpty) {
       _message('Create a note before setting a reminder.');
       return;
     }
 
-    final selected = note ?? widget.controller.selectedNote ?? notes.first;
-    final title = TextEditingController(text: selected.title);
+    final selected = note ??
+        (existing == null
+            ? widget.controller.selectedNote ?? notes.first
+            : notes.firstWhere(
+                (item) => item.id == existing.noteId,
+                orElse: () => widget.controller.selectedNote ?? notes.first,
+              ));
+    final title = TextEditingController(text: existing?.title ?? selected.title);
     final now = DateTime.now();
-    var due = normalizeReminderTime(now.add(const Duration(hours: 1)));
-    var repeat = 'Never';
-    String? soundUri;
-    var soundLabel = 'Automatic';
-    var vibrate = true;
+    final nextExistingAt = existing == null
+        ? null
+        : nextReminderOccurrence(
+            dueAt: existing.dueAt,
+            repeat: existing.repeat,
+            now: now,
+          );
+    var due = nextExistingAt != null && nextExistingAt.isAfter(now)
+        ? normalizeReminderTime(nextExistingAt)
+        : normalizeReminderTime(now.add(const Duration(hours: 1)));
+    var repeat = existing?.repeat ?? 'Never';
+    String? soundUri = existing?.soundUri;
+    var soundLabel = existing?.soundLabel ?? 'Automatic';
+    var vibrate = existing?.vibrate ?? true;
     var validationMessage = '';
 
     final today = DateTime(now.year, now.month, now.day);
@@ -472,7 +487,7 @@ class _AppShellState extends State<AppShell> {
       context: context,
       builder: (dialogContext) => StatefulBuilder(
         builder: (dialogContext, refresh) => AlertDialog(
-          title: const Text('Create a reminder'),
+          title: Text(existing == null ? 'Create a reminder' : 'Edit reminder'),
           content: SizedBox(
             width: 370,
             child: ConstrainedBox(
@@ -687,15 +702,26 @@ class _AppShellState extends State<AppShell> {
     );
 
     if (ok == true) {
-      final result = await widget.controller.addReminder(
-        title: title.text.trim().isEmpty ? selected.title : title.text.trim(),
-        noteId: selected.id,
-        dueAt: normalizeReminderTime(due),
-        repeat: repeat,
-        soundUri: soundUri,
-        soundLabel: soundLabel,
-        vibrate: vibrate,
-      );
+      final reminderTitle = title.text.trim().isEmpty ? selected.title : title.text.trim();
+      final result = existing == null
+          ? await widget.controller.addReminder(
+              title: reminderTitle,
+              noteId: selected.id,
+              dueAt: normalizeReminderTime(due),
+              repeat: repeat,
+              soundUri: soundUri,
+              soundLabel: soundLabel,
+              vibrate: vibrate,
+            )
+          : await widget.controller.updateReminder(
+              existing,
+              title: reminderTitle,
+              dueAt: normalizeReminderTime(due),
+              repeat: repeat,
+              soundUri: soundUri,
+              soundLabel: soundLabel,
+              vibrate: vibrate,
+            );
       if (mounted) {
         _message(result.message);
       }
@@ -884,7 +910,10 @@ class _AppShellState extends State<AppShell> {
                   ),
           ),
       ]),
-      _Page.reminders => ReminderWorkspace(controller: c),
+      _Page.reminders => ReminderWorkspace(
+          controller: c,
+          onEdit: (reminder) => _addReminder(null, existing: reminder),
+        ),
       _Page.calculator => const CalculatorWorkspace(),
       _Page.spreadsheet => SpreadsheetWorkspace(controller: c),
       _Page.settings => SettingsWorkspace(controller: c, onMessage: _message),
