@@ -43,6 +43,8 @@ class AppController extends ChangeNotifier {
   String? supabaseEmail;
   Timer? _saveTimer;
   Timer? _supabaseTimer;
+  Future<void> _persistQueue = Future<void>.value();
+  Future<void> _cloudSaveQueue = Future<void>.value();
   RealtimeChannel? _realtimeSubscription;
   SupabaseWorkspaceService? _supabase;
 
@@ -72,7 +74,7 @@ class AppController extends ChangeNotifier {
       darkMode = themePreset == 'premium';
       await _prefs.setString(_themePresetKey, themePreset);
       accentPreset = await _prefs.getString(_accentPresetKey) ?? 'blue';
-      fontScale = (await _prefs.getDouble(_fontScaleKey) ?? 1.0).clamp(0.9, 1.2).toDouble();
+      fontScale = (await _prefs.getDouble(_fontScaleKey) ?? 1.0).clamp(0.85, 1.35).toDouble();
       cornerRadius = (await _prefs.getDouble(_cornerRadiusKey) ?? 16.0).clamp(10.0, 24.0).toDouble();
       compactLayout = await _prefs.getBool(_compactLayoutKey) ?? false;
       notes = Note.decodeAll(await _prefs.getString(_notesKey));
@@ -327,10 +329,32 @@ class AppController extends ChangeNotifier {
     _changed();
   }
 
-  Future<void> _persist() async {
-    await _prefs.setString(_notesKey, Note.encodeAll(notes));
-    await _prefs.setString(_remindersKey, Reminder.encodeAll(reminders));
-    await _prefs.setString(_sheetsKey, SpreadsheetBook.encodeAll(spreadsheets));
+  Future<void> _persist() {
+    // Capture each version before queueing it. Serial writes prevent a slower
+    // previous save from finishing after and overwriting a newer snapshot.
+    final notesSnapshot = Note.encodeAll(notes);
+    final remindersSnapshot = Reminder.encodeAll(reminders);
+    final sheetsSnapshot = SpreadsheetBook.encodeAll(spreadsheets);
+    final operation = _persistQueue.then((_) async {
+      await _prefs.setString(_notesKey, notesSnapshot);
+      await _prefs.setString(_remindersKey, remindersSnapshot);
+      await _prefs.setString(_sheetsKey, sheetsSnapshot);
+    });
+    _persistQueue = operation.catchError((Object _) {});
+    return operation;
+  }
+
+  Future<void> _uploadCloudBackup(
+    SupabaseWorkspaceService service,
+    Map<String, dynamic> payload,
+  ) {
+    final operation = _cloudSaveQueue.then((_) async {
+      if (service.isSignedIn) {
+        await service.uploadBackup(payload);
+      }
+    });
+    _cloudSaveQueue = operation.catchError((Object _) {});
+    return operation;
   }
 
   void _changed({bool cloud = true, bool notify = true}) {
@@ -372,7 +396,7 @@ class AppController extends ChangeNotifier {
       cloudSaveStatus = 'Syncing to Supabase…';
       notifyListeners();
       try {
-        await service.uploadBackup(_backupPayload());
+        await _uploadCloudBackup(service, _backupPayload());
         cloudSaveStatus = 'Synced to Supabase';
       } catch (_) {
         cloudSaveStatus = 'Cloud sync paused · retry on next edit';
@@ -414,7 +438,7 @@ class AppController extends ChangeNotifier {
   }
 
   void setFontScale(double value) {
-    fontScale = value.clamp(0.9, 1.2).toDouble();
+    fontScale = value.clamp(0.85, 1.35).toDouble();
     unawaited(_prefs.setDouble(_fontScaleKey, fontScale));
     notifyListeners();
   }
@@ -663,7 +687,7 @@ class AppController extends ChangeNotifier {
       if (remote != null) {
         await _mergeBackup(remote);
       } else {
-        await service.uploadBackup(_backupPayload());
+        await _uploadCloudBackup(service, _backupPayload());
       }
       await _startRealtimeSync();
       supabaseStatus = 'Connected';
@@ -721,7 +745,7 @@ class AppController extends ChangeNotifier {
       try {
         cloudSaveStatus = 'Syncing to Supabase…';
         notifyListeners();
-        await service.uploadBackup(_backupPayload());
+        await _uploadCloudBackup(service, _backupPayload());
         cloudSaveStatus = 'Synced to Supabase';
       } catch (_) {
         cloudSaveStatus = 'Cloud sync paused · retry on next edit';
