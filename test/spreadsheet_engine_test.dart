@@ -164,6 +164,31 @@ void main() {
       expect(legacy.cells['B2'], '25');
     });
 
+    test('re-evaluates dependent formulas after a source cell edit', () {
+      final cells = <String, String>{'A1': '2', 'B1': '=A1*5'};
+      final sheet = SpreadsheetEngine(cells);
+
+      expect(sheet.display('B1'), '10');
+      cells['A1'] = '7';
+      expect(sheet.display('B1'), '35');
+      cells['A1'] = '9';
+      expect(sheet.display('B1'), '45');
+    });
+
+    test('persists mobile auto-fit row and column dimensions', () {
+      final book = SpreadsheetBook(
+        id: 'mobile-grid',
+        title: 'Mobile budget',
+        cells: const {'A1': 'Income'},
+        columnWidths: const {'A': 118},
+        rowHeights: const {'1': 54},
+        updatedAt: DateTime.utc(2026, 12, 22),
+      );
+      final restored = SpreadsheetBook.fromJson(book.toJson());
+      expect(restored.columnWidths['A'], 118);
+      expect(restored.rowHeights['1'], 54);
+    });
+
     test('detects circular references', () {
       final sheet = SpreadsheetEngine({'A1': '=B1+1', 'B1': '=A1+1'});
       expect(() => sheet.evaluate('A1'), throwsFormatException);
