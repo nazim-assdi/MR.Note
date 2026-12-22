@@ -2223,6 +2223,37 @@ class _SpreadsheetWorkspaceState extends State<SpreadsheetWorkspace> {
 
   void _syncBodyRows() => _syncScrollOffset(_rowHeaderVertical, _vertical);
 
+  void _scrollCellIntoView(String address, SpreadsheetBook book) {
+    if (!_horizontal.hasClients || !_vertical.hasClients) return;
+    final position = _coordinates(address);
+    var left = 0.0;
+    var top = 0.0;
+    for (var column = 1; column < position.$1; column++) {
+      left += _columnWidth(book, column);
+    }
+    for (var row = 1; row < position.$2; row++) {
+      top += _rowHeight(book, row);
+    }
+    final right = left + _columnWidth(book, position.$1);
+    final bottom = top + _rowHeight(book, position.$2);
+    final horizontal = _horizontal.position;
+    final vertical = _vertical.position;
+    var nextX = horizontal.pixels;
+    var nextY = vertical.pixels;
+    if (left < nextX) nextX = left;
+    if (right > nextX + horizontal.viewportDimension) {
+      nextX = right - horizontal.viewportDimension;
+    }
+    if (top < nextY) nextY = top;
+    if (bottom > nextY + vertical.viewportDimension) {
+      nextY = bottom - vertical.viewportDimension;
+    }
+    nextX = nextX.clamp(0.0, horizontal.maxScrollExtent).toDouble();
+    nextY = nextY.clamp(0.0, vertical.maxScrollExtent).toDouble();
+    if ((nextX - horizontal.pixels).abs() > .5) _horizontal.jumpTo(nextX);
+    if ((nextY - vertical.pixels).abs() > .5) _vertical.jumpTo(nextY);
+  }
+
   SpreadsheetBook? get _book {
     for (final item in widget.controller.spreadsheets) {
       if (item.id == _bookId) return item;
@@ -2726,6 +2757,9 @@ class _SpreadsheetWorkspaceState extends State<SpreadsheetWorkspace> {
       );
     });
     _gridFocus.requestFocus();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _scrollCellIntoView(address, book);
+    });
   }
 
   void _startEditing({String? initialValue}) {
