@@ -2126,20 +2126,40 @@ class _CalculatorWorkspaceState extends State<CalculatorWorkspace> {
                         ),
                       ),
                       const SizedBox(height: 6),
-                      Align(
-                        alignment: Alignment.centerRight,
-                        child: Text(
-                          result,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 32,
-                            height: 1.1,
-                            fontWeight: FontWeight.w900,
-                            color: error == null ? accent : muted,
-                            letterSpacing: -.8,
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Align(
+                              alignment: Alignment.centerRight,
+                              child: Text(
+                                result,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 32,
+                                  height: 1.1,
+                                  fontWeight: FontWeight.w900,
+                                  color: error == null ? accent : muted,
+                                  letterSpacing: -.8,
+                                ),
+                              ),
+                            ),
                           ),
-                        ),
+                          IconButton(
+                            tooltip: 'Copy result',
+                            onPressed: error != null
+                                ? null
+                                : () async {
+                                    await Clipboard.setData(ClipboardData(text: result));
+                                    if (mounted) {
+                                      ScaffoldMessenger.of(context).showSnackBar(
+                                        const SnackBar(content: Text('Result copied.')),
+                                      );
+                                    }
+                                  },
+                            icon: const Icon(Icons.copy_rounded, size: 18),
+                          ),
+                        ],
                       ),
                       if (error != null) ...[
                         const SizedBox(height: 4),
