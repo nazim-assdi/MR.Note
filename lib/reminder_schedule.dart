@@ -11,6 +11,12 @@ DateTime normalizeReminderTime(DateTime value) => DateTime(
       value.minute,
     );
 
+/// Rounds a target time up to minute precision, so a snooze never fires early.
+DateTime roundReminderTimeUp(DateTime value) {
+  final minute = normalizeReminderTime(value);
+  return minute.isBefore(value) ? minute.add(const Duration(minutes: 1)) : minute;
+}
+
 /// Returns the next local-wall-clock occurrence for a reminder.
 ///
 /// - One-time reminders return null when their selected time has passed.
