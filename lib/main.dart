@@ -245,7 +245,9 @@ class _AppShellState extends State<AppShell> {
     NotificationService.instance.onReminderOpened = _openReminderNote;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final pending = NotificationService.instance.takePendingNoteId();
-      if (pending != null) _openReminderNote(pending);
+      if (pending != null) {
+        _openReminderNote(pending);
+      }
     });
     clock = Timer.periodic(const Duration(seconds: 1), (_) {
       if (mounted) {
@@ -269,7 +271,9 @@ class _AppShellState extends State<AppShell> {
         break;
       }
     }
-    if (target == null || !mounted) return;
+    if (target == null || !mounted) {
+      return;
+    }
     final note = target;
     setState(() {
       page = _Page.notes;
@@ -279,7 +283,9 @@ class _AppShellState extends State<AppShell> {
     });
     if (MediaQuery.sizeOf(context).width < 760) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!mounted) return;
+        if (!mounted) {
+          return;
+        }
         Navigator.of(context).push(
           MaterialPageRoute<void>(
             builder: (_) => NoteDetailPage(
@@ -1595,7 +1601,9 @@ class ReminderWorkspace extends StatelessWidget {
                     tooltip: 'Snooze 5 minutes',
                     onPressed: () async {
                       final result = await controller.snoozeReminder(r);
-                      if (!context.mounted) return;
+                      if (!context.mounted) {
+                        return;
+                      }
                       ScaffoldMessenger.of(context).showSnackBar(
                         SnackBar(content: Text(result.message)),
                       );
@@ -2091,7 +2099,9 @@ class _SheetSnapshot {
       return false;
     }
     for (final entry in cells.entries) {
-      if (other.cells[entry.key] != entry.value) return false;
+      if (other.cells[entry.key] != entry.value) {
+        return false;
+      }
     }
     for (final entry in styles.entries) {
       final otherStyle = other.styles[entry.key];
@@ -2099,7 +2109,9 @@ class _SheetSnapshot {
         return false;
       }
       for (final item in entry.value.entries) {
-        if (otherStyle[item.key] != item.value) return false;
+        if (otherStyle[item.key] != item.value) {
+          return false;
+        }
       }
     }
     return true;
@@ -2207,7 +2219,9 @@ class _SpreadsheetWorkspaceState extends State<SpreadsheetWorkspace> {
     final next = source.offset
         .clamp(position.minScrollExtent, position.maxScrollExtent)
         .toDouble();
-    if ((target.offset - next).abs() < .5) return;
+    if ((target.offset - next).abs() < .5) {
+      return;
+    }
     _syncingGridScroll = true;
     target.jumpTo(next);
     _syncingGridScroll = false;
@@ -2224,7 +2238,9 @@ class _SpreadsheetWorkspaceState extends State<SpreadsheetWorkspace> {
   void _syncBodyRows() => _syncScrollOffset(_rowHeaderVertical, _vertical);
 
   void _scrollCellIntoView(String address, SpreadsheetBook book) {
-    if (!_horizontal.hasClients || !_vertical.hasClients) return;
+    if (!_horizontal.hasClients || !_vertical.hasClients) {
+      return;
+    }
     final position = _coordinates(address);
     var left = 0.0;
     var top = 0.0;
@@ -2256,7 +2272,9 @@ class _SpreadsheetWorkspaceState extends State<SpreadsheetWorkspace> {
 
   SpreadsheetBook? get _book {
     for (final item in widget.controller.spreadsheets) {
-      if (item.id == _bookId) return item;
+      if (item.id == _bookId) {
+        return item;
+      }
     }
     return widget.controller.spreadsheets.isEmpty
         ? null
@@ -2287,7 +2305,9 @@ class _SpreadsheetWorkspaceState extends State<SpreadsheetWorkspace> {
   (int, int) _coordinates(String address) {
     final match = RegExp(r'^([A-Z]+)([1-9][0-9]*)$')
         .firstMatch(address.toUpperCase());
-    if (match == null) return (1, 1);
+    if (match == null) {
+      return (1, 1);
+    }
     return (_columnNumber(match.group(1)!), int.parse(match.group(2)!));
   }
 
@@ -2306,7 +2326,9 @@ class _SpreadsheetWorkspaceState extends State<SpreadsheetWorkspace> {
     final bounds = _selectionBounds();
     final width = bounds.$3 - bounds.$1 + 1;
     final height = bounds.$4 - bounds.$2 + 1;
-    if (width * height > 10000) return [_selectedCell];
+    if (width * height > 10000) {
+      return [_selectedCell];
+    }
     return [
       for (var row = bounds.$2; row <= bounds.$4; row++)
         for (var column = bounds.$1; column <= bounds.$3; column++)
@@ -2381,7 +2403,9 @@ class _SpreadsheetWorkspaceState extends State<SpreadsheetWorkspace> {
 
     for (final entry in book.cells.entries) {
       final position = _coordinates(entry.key);
-      if (position.$1 > _columnCount || position.$2 > _rowCount) continue;
+      if (position.$1 > _columnCount || position.$2 > _rowCount) {
+        continue;
+      }
       final style = book.cellStyles[entry.key] ?? const <String, dynamic>{};
       final fontSize = (style['fontSize'] as num?)?.toDouble() ?? 11;
       final display = _formattedCell(book, engine, entry.key);
@@ -2405,9 +2429,13 @@ class _SpreadsheetWorkspaceState extends State<SpreadsheetWorkspace> {
     final linesByRow = <int, double>{};
     for (final entry in book.cells.entries) {
       final position = _coordinates(entry.key);
-      if (position.$2 > _rowCount) continue;
+      if (position.$2 > _rowCount) {
+        continue;
+      }
       final style = book.cellStyles[entry.key] ?? const <String, dynamic>{};
-      if (style['wrap'] != true) continue;
+      if (style['wrap'] != true) {
+        continue;
+      }
       final fontSize = (style['fontSize'] as num?)?.toDouble() ?? 11;
       final text = _formattedCell(book, engine, entry.key);
       final width = widths[_columnName(position.$1)] ?? (_isMobile ? 104 : 136);
@@ -2442,17 +2470,25 @@ class _SpreadsheetWorkspaceState extends State<SpreadsheetWorkspace> {
   }
 
   void _updateSelectionFromGlobal(Offset globalPosition) {
-    if (!_dragSelecting) return;
+    if (!_dragSelecting) {
+      return;
+    }
     final renderObject = _gridKey.currentContext?.findRenderObject();
-    if (renderObject is! RenderBox) return;
+    if (renderObject is! RenderBox) {
+      return;
+    }
     final local = renderObject.globalToLocal(globalPosition);
     final contentX = local.dx +
         (_horizontal.hasClients ? _horizontal.offset : 0);
     final contentY = local.dy +
         (_vertical.hasClients ? _vertical.offset : 0);
-    if (contentX < 48 || contentY < 36) return;
+    if (contentX < 48 || contentY < 36) {
+      return;
+    }
     final book = _book;
-    if (book == null) return;
+    if (book == null) {
+      return;
+    }
     var remainingX = contentX - 48;
     var column = 1;
     while (column < _columnCount && remainingX >= _columnWidth(book, column)) {
@@ -2466,7 +2502,9 @@ class _SpreadsheetWorkspaceState extends State<SpreadsheetWorkspace> {
       row++;
     }
     final address = _address(column, row);
-    if (address == _selectionExtent) return;
+    if (address == _selectionExtent) {
+      return;
+    }
     setState(() {
       _selectionExtent = address;
       _selectedCell = address;
@@ -2481,7 +2519,9 @@ class _SpreadsheetWorkspaceState extends State<SpreadsheetWorkspace> {
 
   void _ensureGridSize() {
     final book = _book;
-    if (book == null) return;
+    if (book == null) {
+      return;
+    }
     for (final address in book.cells.keys) {
       final position = _coordinates(address);
       if (position.$1 > _columnCount) {
@@ -2506,7 +2546,9 @@ class _SpreadsheetWorkspaceState extends State<SpreadsheetWorkspace> {
   }
 
   void _commitSnapshot(_SheetSnapshot? before) {
-    if (before == null) return;
+    if (before == null) {
+      return;
+    }
     final after = _snapshot();
     if (after != null && !before.sameAs(after)) {
       _pushHistory(_undoStack, before);
@@ -2521,10 +2563,14 @@ class _SpreadsheetWorkspaceState extends State<SpreadsheetWorkspace> {
 
   void _undo() {
     final book = _book;
-    if (book == null) return;
+    if (book == null) {
+      return;
+    }
     _commitFormulaEdit();
     _finishEditing();
-    if (_undoStack.isEmpty) return;
+    if (_undoStack.isEmpty) {
+      return;
+    }
     final current = _snapshot();
     final previous = _undoStack.removeLast();
     if (current != null) {
@@ -2540,10 +2586,14 @@ class _SpreadsheetWorkspaceState extends State<SpreadsheetWorkspace> {
 
   void _redo() {
     final book = _book;
-    if (book == null) return;
+    if (book == null) {
+      return;
+    }
     _commitFormulaEdit();
     _finishEditing();
-    if (_redoStack.isEmpty) return;
+    if (_redoStack.isEmpty) {
+      return;
+    }
     final current = _snapshot();
     final next = _redoStack.removeLast();
     if (current != null) {
@@ -2559,7 +2609,9 @@ class _SpreadsheetWorkspaceState extends State<SpreadsheetWorkspace> {
 
   void _applyStyle(String key, dynamic value) {
     final book = _book;
-    if (book == null) return;
+    if (book == null) {
+      return;
+    }
     _commitFormulaEdit();
     _finishEditing();
     final before = _snapshot();
@@ -2579,7 +2631,9 @@ class _SpreadsheetWorkspaceState extends State<SpreadsheetWorkspace> {
 
   void _sortRows({required bool descending}) {
     final book = _book;
-    if (book == null) return;
+    if (book == null) {
+      return;
+    }
     _commitFormulaEdit();
     _finishEditing();
     final populated = <int>[];
@@ -2594,7 +2648,9 @@ class _SpreadsheetWorkspaceState extends State<SpreadsheetWorkspace> {
         lastColumn = position.$1;
       }
     }
-    if (lastRow < 3) return;
+    if (lastRow < 3) {
+      return;
+    }
     for (var row = 2; row <= lastRow; row++) {
       populated.add(row);
     }
@@ -2692,7 +2748,9 @@ class _SpreadsheetWorkspaceState extends State<SpreadsheetWorkspace> {
 
   Future<void> _exportCsv() async {
     final book = _book;
-    if (book == null) return;
+    if (book == null) {
+      return;
+    }
     var lastRow = 1;
     var lastColumn = 1;
     for (final address in book.cells.keys) {
@@ -2758,13 +2816,17 @@ class _SpreadsheetWorkspaceState extends State<SpreadsheetWorkspace> {
     });
     _gridFocus.requestFocus();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) _scrollCellIntoView(address, book);
+      if (mounted) {
+        _scrollCellIntoView(address, book);
+      }
     });
   }
 
   void _startEditing({String? initialValue}) {
     final book = _book;
-    if (book == null) return;
+    if (book == null) {
+      return;
+    }
     _editBefore ??= _snapshot();
     final address = _selectedCell;
     final value = initialValue ?? book.cells[address] ?? '';
@@ -2783,7 +2845,9 @@ class _SpreadsheetWorkspaceState extends State<SpreadsheetWorkspace> {
       _applyFormula(initialValue);
     }
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted || _editingCell != address) return;
+      if (!mounted || _editingCell != address) {
+        return;
+      }
       _cellFocus.requestFocus();
       _cellEditor.selection = TextSelection.collapsed(
         offset: _cellEditor.text.length,
@@ -2792,7 +2856,9 @@ class _SpreadsheetWorkspaceState extends State<SpreadsheetWorkspace> {
   }
 
   void _finishEditing({bool moveDown = false}) {
-    if (_editingCell == null) return;
+    if (_editingCell == null) {
+      return;
+    }
     final before = _editBefore;
     _editBefore = null;
     setState(() => _editingCell = null);
@@ -2814,7 +2880,9 @@ class _SpreadsheetWorkspaceState extends State<SpreadsheetWorkspace> {
 
   void _applyFormula(String value) {
     final book = _book;
-    if (book == null) return;
+    if (book == null) {
+      return;
+    }
     if (_editingCell == _selectedCell && _cellEditor.text != value) {
       _cellEditor.value = TextEditingValue(
         text: value,
@@ -2823,7 +2891,9 @@ class _SpreadsheetWorkspaceState extends State<SpreadsheetWorkspace> {
     }
     widget.controller.updateSpreadsheetCell(book.id, _selectedCell, value, notify: false);
     // Refresh dependent formula cells while the user is still typing on mobile.
-    if (_isMobile && mounted) setState(() {});
+    if (_isMobile && mounted) {
+      setState(() {});
+    }
   }
 
   void _onCellChanged(String value) {
@@ -2877,7 +2947,9 @@ class _SpreadsheetWorkspaceState extends State<SpreadsheetWorkspace> {
       });
     }
     final book = _book;
-    if (book == null) return;
+    if (book == null) {
+      return;
+    }
     _finishEditing();
     _selectCell(_address(column, row), book, extend: extend);
   }
@@ -2931,7 +3003,9 @@ class _SpreadsheetWorkspaceState extends State<SpreadsheetWorkspace> {
 
   void _clearSelection() {
     final book = _book;
-    if (book == null) return;
+    if (book == null) {
+      return;
+    }
     final before = _snapshot();
     widget.controller.updateSpreadsheetCells(
       book.id,
@@ -2943,7 +3017,9 @@ class _SpreadsheetWorkspaceState extends State<SpreadsheetWorkspace> {
 
   Future<void> _cutSelectedCell() async {
     final book = _book;
-    if (book == null) return;
+    if (book == null) {
+      return;
+    }
     await _copySelectedCell();
     final before = _snapshot();
     widget.controller.updateSpreadsheetCells(
@@ -2956,7 +3032,9 @@ class _SpreadsheetWorkspaceState extends State<SpreadsheetWorkspace> {
 
   Future<void> _copySelectedCell() async {
     final book = _book;
-    if (book == null) return;
+    if (book == null) {
+      return;
+    }
     final bounds = _selectionBounds();
     final rows = <String>[];
     for (var row = bounds.$2; row <= bounds.$4; row++) {
@@ -2972,12 +3050,18 @@ class _SpreadsheetWorkspaceState extends State<SpreadsheetWorkspace> {
 
   Future<void> _pasteCells() async {
     final book = _book;
-    if (book == null) return;
+    if (book == null) {
+      return;
+    }
     final data = await Clipboard.getData(Clipboard.kTextPlain);
     final raw = data?.text;
-    if (raw == null || raw.isEmpty) return;
+    if (raw == null || raw.isEmpty) {
+      return;
+    }
     final rows = _parseDelimited(raw);
-    if (rows.isEmpty) return;
+    if (rows.isEmpty) {
+      return;
+    }
     final origin = _coordinates(_selectedCell);
     final changes = <String, String>{};
     for (var row = 0; row < rows.length; row++) {
@@ -2986,7 +3070,9 @@ class _SpreadsheetWorkspaceState extends State<SpreadsheetWorkspace> {
             rows[row][column];
       }
     }
-    if (changes.isEmpty) return;
+    if (changes.isEmpty) {
+      return;
+    }
     final before = _snapshot();
     widget.controller.updateSpreadsheetCells(book.id, changes);
     setState(() {
@@ -3208,7 +3294,9 @@ class _SpreadsheetWorkspaceState extends State<SpreadsheetWorkspace> {
   }
 
   void _switchSheet(SpreadsheetBook sheet) {
-    if (sheet.id == _bookId) return;
+    if (sheet.id == _bookId) {
+      return;
+    }
     _commitFormulaEdit();
     _finishEditing();
     _undoStack.clear();
@@ -3259,7 +3347,9 @@ class _SpreadsheetWorkspaceState extends State<SpreadsheetWorkspace> {
   }
 
   void _deleteSheet(SpreadsheetBook sheet, List<SpreadsheetBook> workbookSheets) {
-    if (workbookSheets.length <= 1) return;
+    if (workbookSheets.length <= 1) {
+      return;
+    }
     final wasCurrent = _bookId == sheet.id;
     if (wasCurrent) {
       _commitFormulaEdit();
@@ -3299,7 +3389,9 @@ class _SpreadsheetWorkspaceState extends State<SpreadsheetWorkspace> {
     final style = book.cellStyles[address];
     final format = style?['format']?.toString() ?? 'general';
     final raw = engine.display(address);
-    if (format == 'general' || raw.isEmpty || raw == '#ERROR') return raw;
+    if (format == 'general' || raw.isEmpty || raw == '#ERROR') {
+      return raw;
+    }
     try {
       final number = engine.evaluate(address);
       return switch (format) {
@@ -3321,7 +3413,9 @@ class _SpreadsheetWorkspaceState extends State<SpreadsheetWorkspace> {
   }
 
   Color _styleColor(dynamic value, Color fallback) {
-    if (value is num) return Color(value.toInt());
+    if (value is num) {
+      return Color(value.toInt());
+    }
     return fallback;
   }
 
@@ -3515,7 +3609,9 @@ class _SpreadsheetWorkspaceState extends State<SpreadsheetWorkspace> {
                           )
                           .toList(),
                       onChanged: (value) {
-                        if (value == null) return;
+                        if (value == null) {
+                          return;
+                        }
                         final next = controller.spreadsheets
                             .where((item) => item.parentId == value)
                             .first;
@@ -3729,7 +3825,9 @@ class _SpreadsheetWorkspaceState extends State<SpreadsheetWorkspace> {
                       textAlign: TextAlign.center,
                       onSubmitted: (value) {
                         final address = value.trim().toUpperCase();
-                        if (!RegExp(r'^[A-Z]{1,3}[1-9][0-9]*$').hasMatch(address)) return;
+                        if (!RegExp(r'^[A-Z]{1,3}[1-9][0-9]*$').hasMatch(address)) {
+                          return;
+                        }
                         final position = _coordinates(address);
                         setState(() {
                           if (position.$1 > _columnCount) {
