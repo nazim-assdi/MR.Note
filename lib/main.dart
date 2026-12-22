@@ -797,6 +797,13 @@ class _AppShellState extends State<AppShell> {
             const Expanded(child: Text('Your notes', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15))),
             IconButton.filledTonal(
               onPressed: () {
+                if (page != _Page.notes) {
+                  setState(() {
+                    page = _Page.notes;
+                    search = '';
+                    _searchController.clear();
+                  });
+                }
                 final note = c.createNote(
                   folder: c.folders.contains(c.activeFolder) ? c.activeFolder : 'Personal',
                 );
