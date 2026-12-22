@@ -408,15 +408,22 @@ class _AppShellState extends State<AppShell> {
                   onPressed: busy
                       ? null
                       : () async {
+                          final messenger = ScaffoldMessenger.of(context);
                           refresh(() => busy = true);
                           try {
                             await widget.controller.connectGoogleAccount();
-                            if (!mounted || !dialogContext.mounted) return;
+                            if (!dialogContext.mounted) return;
                             Navigator.pop(dialogContext);
-                            _message('Google account connected. Automatic sync is on.');
+                            if (messenger.mounted) {
+                              messenger.showSnackBar(
+                                const SnackBar(content: Text('Google account connected. Automatic sync is on.')),
+                              );
+                            }
                           } catch (error) {
-                            if (mounted) {
-                              _message('Could not connect Google account: $error');
+                            if (messenger.mounted) {
+                              messenger.showSnackBar(
+                                SnackBar(content: Text('Could not connect Google account: $error')),
+                              );
                             }
                           } finally {
                             if (dialogContext.mounted) {
@@ -436,10 +443,15 @@ class _AppShellState extends State<AppShell> {
               else
                 OutlinedButton.icon(
                   onPressed: () async {
+                    final messenger = ScaffoldMessenger.of(context);
                     await widget.controller.disconnectSupabase();
-                    if (!mounted || !dialogContext.mounted) return;
+                    if (!dialogContext.mounted) return;
                     Navigator.pop(dialogContext);
-                    _message('Account disconnected. Your local data stays on this device.');
+                    if (messenger.mounted) {
+                      messenger.showSnackBar(
+                        const SnackBar(content: Text('Account disconnected. Your local data stays on this device.')),
+                      );
+                    }
                   },
                   icon: Icon(Icons.logout_rounded),
                   label: Text('Sign out'),
