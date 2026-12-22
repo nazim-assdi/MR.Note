@@ -238,10 +238,12 @@ class _AppShellState extends State<AppShell> {
   String search = '';
   DateTime now = DateTime.now();
   Timer? clock;
+  late final TextEditingController _searchController;
 
   @override
   void initState() {
     super.initState();
+    _searchController = TextEditingController();
     NotificationService.instance.onReminderOpened = _openReminderNote;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final pending = NotificationService.instance.takePendingNoteId();
@@ -249,7 +251,9 @@ class _AppShellState extends State<AppShell> {
         _openReminderNote(pending);
       }
     });
-    clock = Timer.periodic(const Duration(seconds: 1), (_) {
+    // The desktop header only displays hours and minutes; avoid rebuilding the
+    // entire workspace every second for a clock that cannot show seconds.
+    clock = Timer.periodic(const Duration(minutes: 1), (_) {
       if (mounted) {
         setState(() => now = DateTime.now());
       }
@@ -259,6 +263,7 @@ class _AppShellState extends State<AppShell> {
   @override
   void dispose() {
     clock?.cancel();
+    _searchController.dispose();
     NotificationService.instance.onReminderOpened = null;
     super.dispose();
   }
@@ -278,6 +283,7 @@ class _AppShellState extends State<AppShell> {
     setState(() {
       page = _Page.notes;
       search = '';
+      _searchController.clear();
       widget.controller.setFolder('All notes');
       widget.controller.selectNote(note.id);
     });
@@ -306,6 +312,7 @@ class _AppShellState extends State<AppShell> {
     setState(() {
       page = p;
       search = '';
+      _searchController.clear();
       if (p == _Page.notes) {
         widget.controller.setFolder('All notes');
       }
@@ -322,6 +329,7 @@ class _AppShellState extends State<AppShell> {
     setState(() {
       page = _Page.notes;
       search = '';
+      _searchController.clear();
       widget.controller.setFolder(value);
     });
   }
@@ -754,15 +762,45 @@ class _AppShellState extends State<AppShell> {
           ),
           child: Row(children: [
             const Expanded(child: Text('Your notes', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15))),
-            IconButton.filledTonal(onPressed: () => setState(() => c.createNote(folder: c.folders.contains(c.activeFolder) ? c.activeFolder : 'Personal')), icon: const Icon(Icons.add_rounded), tooltip: 'Create note'),
+            IconButton.filledTonal(
+              onPressed: () {
+                final note = c.createNote(
+                  folder: c.folders.contains(c.activeFolder) ? c.activeFolder : 'Personal',
+                );
+                if (!desktop) {
+                  Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => NoteDetailPage(
+                        controller: c,
+                        note: note,
+                        onReminder: () => _addReminder(note),
+                      ),
+                    ),
+                  );
+                }
+              },
+              icon: const Icon(Icons.add_rounded),
+              tooltip: 'Create note',
+            ),
           ]),
         ),
         Padding(
           padding: EdgeInsets.symmetric(horizontal: mobile ? 12 : 14),
           child: TextField(
+            controller: _searchController,
             onChanged: (v) => setState(() => search = v),
-            decoration: const InputDecoration(
-              prefixIcon: Icon(Icons.search_rounded, size: 19),
+            decoration: InputDecoration(
+              prefixIcon: const Icon(Icons.search_rounded, size: 19),
+              suffixIcon: search.isEmpty
+                  ? null
+                  : IconButton(
+                      tooltip: 'Clear search',
+                      onPressed: () {
+                        _searchController.clear();
+                        setState(() => search = '');
+                      },
+                      icon: const Icon(Icons.close_rounded, size: 18),
+                    ),
               hintText: 'Search notes',
               isDense: true,
             ),
@@ -1146,6 +1184,8 @@ class NoteEditor extends StatefulWidget {
 
 class _NoteEditorState extends State<NoteEditor> {
   late final TextEditingController title, body, tags;
+  Timer? _saveTimer;
+  String? _pendingFolder;
   @override
   void initState() {
     super.initState();
@@ -1158,6 +1198,7 @@ class _NoteEditorState extends State<NoteEditor> {
   void didUpdateWidget(covariant NoteEditor oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.note.id != widget.note.id) {
+      _flushNote(oldWidget.note.id);
       title.text = widget.note.title;
       body.text = widget.note.body;
       tags.text = widget.note.tags.join(', ');
@@ -1165,11 +1206,34 @@ class _NoteEditorState extends State<NoteEditor> {
   }
 
   @override
-  void dispose() { title.dispose(); body.dispose(); tags.dispose(); super.dispose(); }
+  void dispose() {
+    _flushNote(widget.note.id);
+    title.dispose();
+    body.dispose();
+    tags.dispose();
+    super.dispose();
+  }
+
+  void _queueSave({String? folder}) {
+    if (folder != null) _pendingFolder = folder;
+    _saveTimer?.cancel();
+    _saveTimer = Timer(const Duration(milliseconds: 450), () {
+      _flushNote(widget.note.id);
+    });
+  }
 
   void _save({String? folder}) {
+    if (folder != null) _pendingFolder = folder;
+    _flushNote(widget.note.id);
+  }
+
+  void _flushNote(String noteId) {
+    _saveTimer?.cancel();
+    _saveTimer = null;
+    final folder = _pendingFolder;
+    _pendingFolder = null;
     widget.controller.updateNote(
-      widget.note.id,
+      noteId,
       title: title.text,
       body: body.text,
       folder: folder,
@@ -1191,7 +1255,7 @@ class _NoteEditorState extends State<NoteEditor> {
       text: next,
       selection: TextSelection.collapsed(offset: start + insertion.length),
     );
-    _save();
+    _queueSave();
     setState(() {});
   }
 
@@ -1205,7 +1269,7 @@ class _NoteEditorState extends State<NoteEditor> {
       text: current.replaceRange(lineStart, lineStart, prefix),
       selection: TextSelection.collapsed(offset: caret + prefix.length),
     );
-    _save();
+    _queueSave();
     setState(() {});
   }
 
@@ -1257,7 +1321,7 @@ class _NoteEditorState extends State<NoteEditor> {
     final tagsField = TextField(
       controller: tags,
       onSubmitted: (_) => _save(),
-      onChanged: (_) => _save(),
+      onChanged: (_) => _queueSave(),
       maxLines: 1,
       textInputAction: TextInputAction.done,
       style: const TextStyle(fontSize: 11),
@@ -1274,7 +1338,7 @@ class _NoteEditorState extends State<NoteEditor> {
 
     final titleField = TextField(
       controller: title,
-      onChanged: (_) => _save(),
+      onChanged: (_) => _queueSave(),
       maxLines: 1,
       textInputAction: TextInputAction.next,
       style: TextStyle(
@@ -1342,7 +1406,10 @@ class _NoteEditorState extends State<NoteEditor> {
                   padding: compactKeyboard ? EdgeInsets.zero : null,
                   constraints: actionConstraints,
                   tooltip: 'Add reminder',
-                  onPressed: widget.onReminder,
+                  onPressed: () {
+                    _save();
+                    widget.onReminder();
+                  },
                   icon: Icon(Icons.alarm_add_rounded, color: mint),
                 ),
                 IconButton(
@@ -1350,8 +1417,10 @@ class _NoteEditorState extends State<NoteEditor> {
                   padding: compactKeyboard ? EdgeInsets.zero : null,
                   constraints: actionConstraints,
                   tooltip: widget.note.pinned ? 'Unpin note' : 'Pin note',
-                  onPressed: () =>
-                      widget.controller.togglePin(widget.note.id),
+                  onPressed: () {
+                    _save();
+                    widget.controller.togglePin(widget.note.id);
+                  },
                   icon: Icon(
                     widget.note.pinned
                         ? Icons.star_rounded
@@ -1366,8 +1435,10 @@ class _NoteEditorState extends State<NoteEditor> {
                   padding: compactKeyboard ? EdgeInsets.zero : null,
                   constraints: actionConstraints,
                   tooltip: 'Move to trash',
-                  onPressed: () =>
-                      widget.controller.trashNote(widget.note.id),
+                  onPressed: () {
+                    _save();
+                    widget.controller.trashNote(widget.note.id);
+                  },
                   icon: Icon(Icons.delete_outline_rounded, color: muted),
                 ),
               ],
@@ -1442,7 +1513,7 @@ class _NoteEditorState extends State<NoteEditor> {
                 controller: body,
                 onChanged: (_) {
                   setState(() {});
-                  _save();
+                  _queueSave();
                 },
                 expands: true,
                 minLines: null,
@@ -4463,12 +4534,12 @@ class _SettingsWorkspaceState extends State<SettingsWorkspace> {
     return ListView(
       padding: EdgeInsets.all(compact ? 12 : 22),
       children: [
-    _Intro(eyebrow: 'PREFERENCES', title: 'Make this space yours.', subtitle: 'A calm workspace for notes, numbers and everyday planning.'),
+    _Intro(eyebrow: 'PREFERENCES', title: 'Make this space yours.', subtitle: 'Warm, cool, formal and premium themes with responsive controls.'),
     SizedBox(height: 17),
     _Panel(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Row(children: [Icon(Icons.palette_outlined, color: accent), SizedBox(width: 10), Text('Appearance', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15))]),
       SizedBox(height: 6),
-      Text('Choose a clean white look or a softer eye-comfort palette for long sessions.', style: TextStyle(color: muted, fontSize: 11, height: 1.5)),
+      Text('Choose Warm, Cool, Formal or Premium, then tune color, type size and spacing.', style: TextStyle(color: muted, fontSize: 11, height: 1.5)),
       SizedBox(height: 13),
       Wrap(
         spacing: 9,
