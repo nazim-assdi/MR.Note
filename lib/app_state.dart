@@ -591,6 +591,57 @@ class AppController extends ChangeNotifier {
     return result;
   }
 
+  Future<ReminderScheduleResult> updateReminder(
+    Reminder reminder, {
+    required String title,
+    required DateTime dueAt,
+    required String repeat,
+    String? soundUri,
+    required String soundLabel,
+    required bool vibrate,
+  }) async {
+    final index = reminders.indexWhere((item) => item.id == reminder.id);
+    if (index < 0) {
+      return const ReminderScheduleResult(ReminderDelivery.unavailable);
+    }
+    final updated = Reminder(
+      id: reminder.id,
+      title: title,
+      noteId: reminder.noteId,
+      dueAt: normalizeReminderTime(dueAt),
+      repeat: repeat,
+      enabled: reminder.enabled,
+      soundUri: soundUri,
+      soundLabel: soundLabel,
+      vibrate: vibrate,
+    );
+    if (!updated.enabled) {
+      await NotificationService.instance.cancel(reminder);
+      reminders[index] = updated;
+      _changed();
+      return const ReminderScheduleResult(ReminderDelivery.disabled);
+    }
+    final result = await NotificationService.instance.schedule(
+      updated,
+      requestPermissions: true,
+    );
+    if (!result.scheduled) {
+      // Restore the previous schedule if replacing the alarm failed midway.
+      try {
+        await NotificationService.instance.schedule(
+          reminder,
+          requestPermissions: false,
+        );
+      } catch (_) {
+        // Keep the current stored reminder and surface the original failure.
+      }
+      return result;
+    }
+    reminders[index] = updated;
+    _changed();
+    return result;
+  }
+
   Future<ReminderScheduleResult> toggleReminder(Reminder reminder) async {
     final index = reminders.indexWhere((r) => r.id == reminder.id);
     if (index < 0) {
