@@ -1663,6 +1663,28 @@ class ReminderWorkspace extends StatelessWidget {
   });
   final AppController controller;
   final ValueChanged<Reminder> onEdit;
+
+  Future<void> _confirmDelete(BuildContext context, Reminder reminder) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Delete reminder?'),
+        content: Text('“${reminder.title}” will be removed from this device.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed == true) await controller.deleteReminder(reminder);
+  }
+
   @override
   Widget build(BuildContext context) {
     final now = DateTime.now();
@@ -1770,7 +1792,7 @@ class ReminderWorkspace extends StatelessWidget {
                             SnackBar(content: Text(result.message)),
                           );
                         } else if (action == 'delete') {
-                          await controller.deleteReminder(r);
+                          await _confirmDelete(context, r);
                         }
                       },
                       itemBuilder: (context) => const [
@@ -1822,7 +1844,7 @@ class ReminderWorkspace extends StatelessWidget {
                     ),
                     IconButton(
                       tooltip: 'Delete reminder',
-                      onPressed: () => controller.deleteReminder(r),
+                      onPressed: () => _confirmDelete(context, r),
                       icon: Icon(Icons.close_rounded, color: muted, size: 18),
                     ),
                   ],
