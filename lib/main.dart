@@ -1665,8 +1665,18 @@ class ReminderWorkspace extends StatelessWidget {
   final ValueChanged<Reminder> onEdit;
   @override
   Widget build(BuildContext context) {
+    final now = DateTime.now();
+    DateTime sortKey(Reminder reminder) {
+      if (!reminder.enabled) return DateTime(9999);
+      return nextReminderOccurrence(
+            dueAt: reminder.dueAt,
+            repeat: reminder.repeat,
+            now: now,
+          ) ??
+          DateTime(9999);
+    }
     final reminders = [...controller.reminders]
-      ..sort((a, b) => a.dueAt.toLocal().compareTo(b.dueAt.toLocal()));
+      ..sort((a, b) => sortKey(a).compareTo(sortKey(b)));
     final desktopForegroundOnly =
         NotificationService.instance.usesForegroundScheduling;
     final compact = MediaQuery.sizeOf(context).width < 600;
@@ -1690,7 +1700,6 @@ class ReminderWorkspace extends StatelessWidget {
                 final r = reminders[index];
                 final found = controller.notes.where((n) => n.id == r.noteId);
                 final note = found.isEmpty ? null : found.first;
-                final now = DateTime.now();
                 final nextAt = nextReminderOccurrence(
                   dueAt: r.dueAt,
                   repeat: r.repeat,
