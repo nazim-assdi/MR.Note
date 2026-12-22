@@ -2202,9 +2202,10 @@ class _CalculatorWorkspaceState extends State<CalculatorWorkspace> {
                             onPressed: error != null
                                 ? null
                                 : () async {
+                                    final messenger = ScaffoldMessenger.of(context);
                                     await Clipboard.setData(ClipboardData(text: result));
-                                    if (mounted) {
-                                      ScaffoldMessenger.of(context).showSnackBar(
+                                    if (messenger.mounted) {
+                                      messenger.showSnackBar(
                                         const SnackBar(content: Text('Result copied.')),
                                       );
                                     }
