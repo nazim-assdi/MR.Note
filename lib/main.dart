@@ -14,6 +14,13 @@ import 'models.dart';
 import 'notification_service.dart';
 import 'reminder_schedule.dart';
 
+// Android release builds disable the spreadsheet workspace with a build define.
+// Desktop builds keep it enabled by default.
+const bool _spreadsheetEnabled = bool.fromEnvironment(
+  'MR_NOTE_ENABLE_SPREADSHEET',
+  defaultValue: true,
+);
+
 class _ThemePalette {
   const _ThemePalette({required this.bg, required this.panel, required this.panel2, required this.line, required this.muted, required this.accent, required this.mint, required this.fg, required this.dark});
   final Color bg, panel, panel2, line, muted, accent, mint, fg;
@@ -359,7 +366,9 @@ class _AppShellState extends State<AppShell> {
                 children: [
                   Text(
                     email == null
-                        ? 'Connect your Google account to sync notes and spreadsheets across your devices.'
+                        ? (_spreadsheetEnabled
+                            ? 'Connect your Google account to sync notes and spreadsheets across your devices.'
+                            : 'Connect your Google account to sync your notes across your devices.')
                         : 'Signed in as',
                     style: TextStyle(color: muted, height: 1.5),
                   ),
@@ -747,7 +756,7 @@ class _AppShellState extends State<AppShell> {
     _Page.favorites => 'Favorites',
     _Page.reminders => 'Reminders',
     _Page.calculator => 'Calculator',
-    _Page.spreadsheet => 'Spreadsheet',
+    _Page.spreadsheet => _spreadsheetEnabled ? 'Spreadsheet' : 'Workspace',
     _Page.settings => 'Settings',
     _Page.trash => 'Recently deleted',
   };
@@ -777,7 +786,8 @@ class _AppShellState extends State<AppShell> {
         _Nav(icon: Icons.star_rounded, label: 'Favorites', active: page == _Page.favorites, compact: compact, onTap: () => _go(_Page.favorites)),
         _Nav(icon: Icons.notifications_active_rounded, label: 'Reminders', active: page == _Page.reminders, compact: compact, onTap: () => _go(_Page.reminders)),
         _Nav(icon: Icons.calculate_rounded, label: 'Calculator', active: page == _Page.calculator, compact: compact, onTap: () => _go(_Page.calculator)),
-        _Nav(icon: Icons.grid_on_rounded, label: 'Spreadsheet', active: page == _Page.spreadsheet, compact: compact, onTap: () => _go(_Page.spreadsheet)),
+        if (_spreadsheetEnabled)
+          _Nav(icon: Icons.grid_on_rounded, label: 'Spreadsheet', active: page == _Page.spreadsheet, compact: compact, onTap: () => _go(_Page.spreadsheet)),
         if (!compact) Padding(padding: EdgeInsets.fromLTRB(20, 17, 20, 7), child: Align(alignment: Alignment.centerLeft, child: Text('YOUR FOLDERS', style: TextStyle(color: muted, fontSize: 9, letterSpacing: 1.2, fontWeight: FontWeight.w800)))),
         Expanded(child: ListView(
           padding: const EdgeInsets.symmetric(horizontal: 8),
@@ -935,7 +945,9 @@ class _AppShellState extends State<AppShell> {
           onEdit: (reminder) => _addReminder(null, existing: reminder),
         ),
       _Page.calculator => const CalculatorWorkspace(),
-      _Page.spreadsheet => SpreadsheetWorkspace(controller: c),
+      _Page.spreadsheet => _spreadsheetEnabled
+          ? SpreadsheetWorkspace(controller: c)
+          : const SizedBox.shrink(),
       _Page.settings => SettingsWorkspace(controller: c, onMessage: _message),
     };
 
@@ -943,8 +955,8 @@ class _AppShellState extends State<AppShell> {
       _Page.notes || _Page.favorites || _Page.trash => 0,
       _Page.reminders => 1,
       _Page.calculator => 2,
-      _Page.spreadsheet => 3,
-      _Page.settings => 4,
+      _Page.spreadsheet => _spreadsheetEnabled ? 3 : 2,
+      _Page.settings => _spreadsheetEnabled ? 4 : 3,
     };
 
     return Scaffold(
@@ -1011,31 +1023,32 @@ class _AppShellState extends State<AppShell> {
                 0 => _Page.notes,
                 1 => _Page.reminders,
                 2 => _Page.calculator,
-                3 => _Page.spreadsheet,
+                3 when _spreadsheetEnabled => _Page.spreadsheet,
                 _ => _Page.settings,
               }),
-              destinations: const [
-                NavigationDestination(
+              destinations: [
+                const NavigationDestination(
                   icon: Icon(Icons.notes_rounded),
                   selectedIcon: Icon(Icons.notes_rounded),
                   label: 'Notes',
                 ),
-                NavigationDestination(
+                const NavigationDestination(
                   icon: Icon(Icons.notifications_active_outlined),
                   selectedIcon: Icon(Icons.notifications_active_rounded),
                   label: 'Reminders',
                 ),
-                NavigationDestination(
+                const NavigationDestination(
                   icon: Icon(Icons.calculate_outlined),
                   selectedIcon: Icon(Icons.calculate_rounded),
                   label: 'Calculate',
                 ),
-                NavigationDestination(
-                  icon: Icon(Icons.grid_on_outlined),
-                  selectedIcon: Icon(Icons.grid_on_rounded),
-                  label: 'Sheets',
-                ),
-                NavigationDestination(
+                if (_spreadsheetEnabled)
+                  const NavigationDestination(
+                    icon: Icon(Icons.grid_on_outlined),
+                    selectedIcon: Icon(Icons.grid_on_rounded),
+                    label: 'Sheets',
+                  ),
+                const NavigationDestination(
                   icon: Icon(Icons.tune_outlined),
                   selectedIcon: Icon(Icons.tune_rounded),
                   label: 'Settings',
