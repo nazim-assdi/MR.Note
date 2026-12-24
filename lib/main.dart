@@ -1239,6 +1239,8 @@ class NoteEditor extends StatefulWidget {
 
 class _NoteEditorState extends State<NoteEditor> with WidgetsBindingObserver {
   late final TextEditingController title, body, tags;
+  late final FocusNode _titleFocus;
+  late final FocusNode _bodyFocus;
   Timer? _saveTimer;
   String? _pendingFolder;
   bool _hasPendingChanges = false;
@@ -1249,6 +1251,8 @@ class _NoteEditorState extends State<NoteEditor> with WidgetsBindingObserver {
     title = TextEditingController(text: widget.note.title);
     body = TextEditingController(text: widget.note.body);
     tags = TextEditingController(text: widget.note.tags.join(', '));
+    _titleFocus = FocusNode(debugLabel: 'Note title');
+    _bodyFocus = FocusNode(debugLabel: 'Note body');
   }
 
   @override
@@ -1278,6 +1282,8 @@ class _NoteEditorState extends State<NoteEditor> with WidgetsBindingObserver {
     title.dispose();
     body.dispose();
     tags.dispose();
+    _titleFocus.dispose();
+    _bodyFocus.dispose();
     super.dispose();
   }
 
@@ -1369,7 +1375,8 @@ class _NoteEditorState extends State<NoteEditor> with WidgetsBindingObserver {
         : body.text.trim().split(RegExp(r'\s+')).length;
     final compact = MediaQuery.sizeOf(context).width < 600;
     final keyboardVisible = MediaQuery.viewInsetsOf(context).bottom > 0;
-    final compactKeyboard = compact && keyboardVisible;
+    final compactKeyboard = keyboardVisible &&
+        (compact || MediaQuery.sizeOf(context).height < 700);
     final currentFolder = widget.controller.folders.contains(widget.note.folder)
         ? widget.note.folder
         : widget.controller.folders.first;
@@ -1411,22 +1418,26 @@ class _NoteEditorState extends State<NoteEditor> with WidgetsBindingObserver {
 
     final titleField = TextField(
       controller: title,
+      focusNode: _titleFocus,
+      onSubmitted: (_) => _bodyFocus.requestFocus(),
       onChanged: (_) => _queueSave(),
       maxLines: 1,
       textInputAction: TextInputAction.next,
       style: TextStyle(
-        fontSize: compactKeyboard ? 19 : compact ? 21 : 25,
-        fontWeight: FontWeight.w900,
-        letterSpacing: -.7,
+        fontSize: compactKeyboard ? 15 : compact ? 21 : 25,
+        fontWeight: compactKeyboard ? FontWeight.w700 : FontWeight.w900,
+        letterSpacing: compactKeyboard ? -.2 : -.7,
       ),
-      decoration: const InputDecoration(
+      decoration: InputDecoration(
         hintText: 'Note title',
         isDense: true,
         filled: false,
         border: InputBorder.none,
         enabledBorder: InputBorder.none,
         focusedBorder: InputBorder.none,
-        contentPadding: EdgeInsets.symmetric(vertical: 4),
+        contentPadding: EdgeInsets.symmetric(
+          vertical: compactKeyboard ? 0 : 4,
+        ),
       ),
     );
 
@@ -1437,32 +1448,25 @@ class _NoteEditorState extends State<NoteEditor> with WidgetsBindingObserver {
         compactKeyboard ? VisualDensity.compact : VisualDensity.standard;
 
     return Padding(
-      padding: EdgeInsets.all(compactKeyboard ? 4 : compact ? 10 : 22),
+      padding: EdgeInsets.fromLTRB(
+        compactKeyboard ? 1 : compact ? 10 : 22,
+        compactKeyboard ? 1 : compact ? 10 : 22,
+        compactKeyboard ? 1 : compact ? 10 : 22,
+        compactKeyboard ? 1 : compact ? 10 : 22,
+      ),
       child: _Panel(
         padding: EdgeInsets.fromLTRB(
-          compactKeyboard ? 9 : compact ? 13 : 22,
-          compactKeyboard ? 7 : compact ? 11 : 16,
-          compactKeyboard ? 9 : compact ? 13 : 22,
-          compactKeyboard ? 6 : compact ? 9 : 12,
+          compactKeyboard ? 8 : compact ? 13 : 22,
+          compactKeyboard ? 2 : compact ? 11 : 16,
+          compactKeyboard ? 8 : compact ? 13 : 22,
+          compactKeyboard ? 2 : compact ? 9 : 12,
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
-              children: [
-                if (compactKeyboard)
-                  Expanded(
-                    child: Text(
-                      'EDITING NOTE',
-                      style: TextStyle(
-                        color: muted,
-                        fontSize: 9,
-                        fontWeight: FontWeight.w900,
-                        letterSpacing: 1,
-                      ),
-                    ),
-                  )
-                else ...[
+            if (!compactKeyboard)
+              Row(
+                children: [
                   _Pill(widget.note.folder),
                   const SizedBox(width: 8),
                   Expanded(
@@ -1473,8 +1477,17 @@ class _NoteEditorState extends State<NoteEditor> with WidgetsBindingObserver {
                       overflow: TextOverflow.ellipsis,
                     ),
                   ),
-                ],
-                IconButton(
+                  _Pill(widget.note.folder),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      'Edited ${DateFormat('MMM d • h:mm a').format(widget.note.updatedAt)}',
+                      style: TextStyle(fontSize: 10, color: muted),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  IconButton(
                   visualDensity: actionDensity,
                   padding: compactKeyboard ? EdgeInsets.zero : null,
                   constraints: actionConstraints,
@@ -1516,49 +1529,39 @@ class _NoteEditorState extends State<NoteEditor> with WidgetsBindingObserver {
                 ),
               ],
             ),
-            SizedBox(height: compactKeyboard ? 2 : 8),
+            SizedBox(height: compactKeyboard ? 0 : 8),
             titleField,
-            if (compactKeyboard)
-              SizedBox(
-                height: 34,
-                child: Row(
+            if (!compactKeyboard) ...[
+              if (compact)
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    SizedBox(width: 112, child: folderPicker),
-                    Container(width: 1, height: 22, color: line),
-                    const SizedBox(width: 8),
+                    folderPicker,
+                    tagsField,
+                  ],
+                )
+              else
+                Row(
+                  children: [
+                    folderPicker,
+                    const SizedBox(width: 12),
                     Expanded(child: tagsField),
                   ],
                 ),
-              )
-            else if (compact)
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  folderPicker,
-                  tagsField,
-                ],
-              )
-            else
-              Row(
-                children: [
-                  folderPicker,
-                  const SizedBox(width: 12),
-                  Expanded(child: tagsField),
-                ],
+              const SizedBox(height: 4),
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  children: [
+                    _noteQuickAction(Icons.title_rounded, 'Heading', () => _insertLinePrefix('## ')),
+                    _noteQuickAction(Icons.format_list_bulleted_rounded, 'Bullet list', () => _insertLinePrefix('• ')),
+                    _noteQuickAction(Icons.check_box_outline_blank_rounded, 'Checklist', () => _insertLinePrefix('[ ] ')),
+                    _noteQuickAction(Icons.horizontal_rule_rounded, 'Divider', () => _insertText('\n────────\n')),
+                    _noteQuickAction(Icons.today_rounded, 'Insert date', () => _insertText(DateFormat('d MMM yyyy').format(DateTime.now()))),
+                  ],
+                ),
               ),
-            SizedBox(height: compactKeyboard ? 1 : 4),
-            SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: Row(
-                children: [
-                  _noteQuickAction(Icons.title_rounded, 'Heading', () => _insertLinePrefix('## ')),
-                  _noteQuickAction(Icons.format_list_bulleted_rounded, 'Bullet list', () => _insertLinePrefix('• ')),
-                  _noteQuickAction(Icons.check_box_outline_blank_rounded, 'Checklist', () => _insertLinePrefix('[ ] ')),
-                  _noteQuickAction(Icons.horizontal_rule_rounded, 'Divider', () => _insertText('\n────────\n')),
-                  _noteQuickAction(Icons.today_rounded, 'Insert date', () => _insertText(DateFormat('d MMM yyyy').format(DateTime.now()))),
-                ],
-              ),
-            ),
+            ],
             if (!compactKeyboard) ...[
               Divider(color: line, height: 20),
               Row(
@@ -1584,6 +1587,7 @@ class _NoteEditorState extends State<NoteEditor> with WidgetsBindingObserver {
             Expanded(
               child: TextField(
                 controller: body,
+                focusNode: _bodyFocus,
                 onChanged: (_) {
                   setState(() {});
                   _queueSave();
