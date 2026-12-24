@@ -1477,58 +1477,45 @@ class _NoteEditorState extends State<NoteEditor> with WidgetsBindingObserver {
                       overflow: TextOverflow.ellipsis,
                     ),
                   ),
-                  _Pill(widget.note.folder),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      'Edited ${DateFormat('MMM d • h:mm a').format(widget.note.updatedAt)}',
-                      style: TextStyle(fontSize: 10, color: muted),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
+                  IconButton(
+                    visualDensity: actionDensity,
+                    constraints: actionConstraints,
+                    tooltip: 'Add reminder',
+                    onPressed: () {
+                      _save();
+                      widget.onReminder();
+                    },
+                    icon: Icon(Icons.alarm_add_rounded, color: mint),
+                  ),
+                  IconButton(
+                    visualDensity: actionDensity,
+                    constraints: actionConstraints,
+                    tooltip: widget.note.pinned ? 'Unpin note' : 'Pin note',
+                    onPressed: () {
+                      _save();
+                      widget.controller.togglePin(widget.note.id);
+                    },
+                    icon: Icon(
+                      widget.note.pinned
+                          ? Icons.star_rounded
+                          : Icons.star_border_rounded,
+                      color: widget.note.pinned
+                          ? const Color(0xFFF1C879)
+                          : muted,
                     ),
                   ),
                   IconButton(
-                  visualDensity: actionDensity,
-                  padding: compactKeyboard ? EdgeInsets.zero : null,
-                  constraints: actionConstraints,
-                  tooltip: 'Add reminder',
-                  onPressed: () {
-                    _save();
-                    widget.onReminder();
-                  },
-                  icon: Icon(Icons.alarm_add_rounded, color: mint),
-                ),
-                IconButton(
-                  visualDensity: actionDensity,
-                  padding: compactKeyboard ? EdgeInsets.zero : null,
-                  constraints: actionConstraints,
-                  tooltip: widget.note.pinned ? 'Unpin note' : 'Pin note',
-                  onPressed: () {
-                    _save();
-                    widget.controller.togglePin(widget.note.id);
-                  },
-                  icon: Icon(
-                    widget.note.pinned
-                        ? Icons.star_rounded
-                        : Icons.star_border_rounded,
-                    color: widget.note.pinned
-                        ? const Color(0xFFF1C879)
-                        : muted,
+                    visualDensity: actionDensity,
+                    constraints: actionConstraints,
+                    tooltip: 'Move to trash',
+                    onPressed: () {
+                      _save();
+                      widget.controller.trashNote(widget.note.id);
+                    },
+                    icon: Icon(Icons.delete_outline_rounded, color: muted),
                   ),
-                ),
-                IconButton(
-                  visualDensity: actionDensity,
-                  padding: compactKeyboard ? EdgeInsets.zero : null,
-                  constraints: actionConstraints,
-                  tooltip: 'Move to trash',
-                  onPressed: () {
-                    _save();
-                    widget.controller.trashNote(widget.note.id);
-                  },
-                  icon: Icon(Icons.delete_outline_rounded, color: muted),
-                ),
-              ],
-            ),
+                ],
+              ),
             SizedBox(height: compactKeyboard ? 0 : 8),
             titleField,
             if (!compactKeyboard) ...[
