@@ -1644,26 +1644,30 @@ class NoteDetailPage extends StatelessWidget {
   final Note note;
   final VoidCallback onReminder;
   @override
-  Widget build(BuildContext context) => Scaffold(
-    resizeToAvoidBottomInset: true,
-    appBar: AppBar(
-      toolbarHeight: 54,
-      title: Text(
-        note.title.isEmpty ? 'Untitled note' : note.title,
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
+  Widget build(BuildContext context) {
+    final keyboardVisible = MediaQuery.viewInsetsOf(context).bottom > 0;
+    return Scaffold(
+      resizeToAvoidBottomInset: true,
+      appBar: AppBar(
+        toolbarHeight: keyboardVisible ? 42 : 54,
+        title: Text(
+          note.title.isEmpty ? 'Untitled note' : note.title,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(fontSize: keyboardVisible ? 13 : 18),
+        ),
+        backgroundColor: panel,
       ),
-      backgroundColor: panel,
-    ),
-    body: SafeArea(
-      top: false,
-      child: NoteEditor(
-        controller: controller,
-        note: note,
-        onReminder: onReminder,
+      body: SafeArea(
+        top: false,
+        child: NoteEditor(
+          controller: controller,
+          note: note,
+          onReminder: onReminder,
+        ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 class ReminderWorkspace extends StatelessWidget {
